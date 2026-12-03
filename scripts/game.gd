@@ -271,6 +271,14 @@ const GEM_CODES := {
 	"c315d9cc30342e6ecb562cb6ea183e35e0fe508f0d58b07319d69df873d3c8d9": 500000,
 }
 
+## Collab codes (also only SHA-256 hashes): hash -> collab id. A collab code
+## gives every shop skin (SKINS and SEASONAL tabs, not packs or MAKE YOUR OWN)
+## plus that collab's skins (the ones with that "collab" in Skins.SKINS).
+## "hallow" = Hallow Heads, a friend's game that has the same code for its skins.
+const COLLAB_CODES := {
+	"83cd49db0fb0fac6e9b820c1248782d074c43630a8d9ba015302ae2e62cd3739": "hallow",
+}
+
 
 static func _code_hash(code: String) -> String:
 	return code.strip_edges().to_lower().replace(" ", "").sha256_text()
@@ -279,7 +287,8 @@ static func _code_hash(code: String) -> String:
 ## True if `code` is any secret code (a level code, a gem code or the
 ## player's own infinite-gems number).
 func is_code(code: String) -> bool:
-	return code_time(code) >= 0.0 or GEM_CODES.has(_code_hash(code)) or is_infinite_code(code)
+	var h := _code_hash(code)
+	return code_time(code) >= 0.0 or GEM_CODES.has(h) or COLLAB_CODES.has(h) or is_infinite_code(code)
 
 
 func is_infinite_code(code: String) -> bool:
@@ -292,7 +301,7 @@ func set_infinite_code(number: String) -> String:
 	number = number.strip_edges()
 	if number.length() < 3 or not number.is_valid_int() or "-" in number or "+" in number:
 		return "Use at least 3 numbers."
-	if code_time(number) >= 0.0 or GEM_CODES.has(_code_hash(number)):
+	if code_time(number) >= 0.0 or GEM_CODES.has(_code_hash(number)) or COLLAB_CODES.has(_code_hash(number)):
 		return "That's already a code. Pick another number!"
 	infinite_code = _code_hash(number)
 	save_progress()
@@ -323,6 +332,23 @@ func try_gem_code(code: String) -> int:
 	gem_bag += int(GEM_CODES[h])
 	save_progress()
 	return int(GEM_CODES[h])
+
+
+## Gives a collab code's skins. Returns how many new skins you got (0 if you
+## had them all already), or -1 if `code` isn't a collab code.
+func try_collab_code(code: String) -> int:
+	var collab: String = COLLAB_CODES.get(_code_hash(code), "")
+	if collab == "":
+		return -1
+	var added := 0
+	for s in Skins.SKINS:
+		if s.has("pack") or s.get("collab", collab) != collab:
+			continue
+		if not owns_skin(s["id"]):
+			owned_skins.append(s["id"])
+			added += 1
+	save_progress()
+	return added
 
 
 ## The best time a code gives (seconds), or -1 if `code` isn't a code.

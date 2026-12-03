@@ -282,6 +282,13 @@ func _submit_code(code: String) -> void:
 		_code_message.add_theme_color_override("font_color", Config.COLOR_GEM)
 		Sfx.play("win" if infinite > 0 else "click")
 		return
+	var skins := Game.try_collab_code(code)
+	if skins >= 0:
+		_code_message.text = "COLLAB CODE!\n+%d skins from SKULLRUN and HALLOW HEADS!\nWear them in the SHOP (BOUGHT tab)." % skins if skins > 0 \
+			else "You already have all the skins from that code."
+		_code_message.add_theme_color_override("font_color", Config.COLOR_GEM if skins > 0 else Config.COLOR_MUTED)
+		Sfx.play("win" if skins > 0 else "click", 1.0 if skins > 0 else 0.6)
+		return
 	var gems := Game.try_gem_code(code)
 	if gems >= 0:
 		# the gem code also opens the secret tab

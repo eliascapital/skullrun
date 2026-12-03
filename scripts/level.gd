@@ -45,6 +45,7 @@ const FallingStalactite = preload("res://scripts/objects/falling_stalactite.gd")
 const Jett = preload("res://scripts/objects/jett.gd")
 const ReaperBoss = preload("res://scripts/objects/reaper_boss.gd")
 const Griselda = preload("res://scripts/objects/griselda.gd")
+const CollabPicture = preload("res://scripts/objects/collab_picture.gd")
 
 ## Warp portal pairs: map letter -> colour.
 const WARP_COLORS := {
@@ -151,7 +152,7 @@ func is_solid_at(world_pos: Vector2) -> bool:
 	if y >= height:
 		return true
 	var c: String = (grid[y] as String)[x]
-	return c == "#" or c == "-" or c == "X" or c == "I" or c == "H" or c == "m"
+	return c == "#" or c == "-" or c == "X" or c == "I" or c == "H" or c == "m" or c == "*"
 
 
 ## The map character at a world position ("." outside the map).
@@ -217,7 +218,7 @@ func _build_tiles() -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	add_child(body)
-	for ch in ["#", "I", "-", "m"]:
+	for ch in ["#", "I", "-", "m", "*"]:
 		var open := {}  # "x0,x1" -> Rect2i of rows above that can grow down
 		var done: Array[Rect2i] = []
 		for y in height:
@@ -496,6 +497,10 @@ func _build_objects() -> Vector2:
 					mp.color = colors["platform"]
 					mp.position = corner
 					objects.add_child(mp)
+				"$":
+					var cpic := CollabPicture.new()
+					cpic.position = center
+					objects.add_child(cpic)
 				_:
 					if c.is_valid_int() and c != "0":
 						var s := HintSign.new()
