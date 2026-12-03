@@ -629,7 +629,7 @@ func _draw() -> void:
 	var body_offset := Vector2(0, (13.0 * (1.0 - _squash.y) + bob) * g)
 	var body_scale := Vector2(_squash.x, _squash.y * g) * _warp_scale * draw_scale
 	draw_set_transform(body_offset, lean, body_scale)
-	var eye := Skins.eye_color(_skin, _time)
+	var eye := Color(0, 0, 0, 0)  # the skin's own eyes
 	if not _dash_ready and can_dash:
 		# purple eyes = dash used up (grey if the skin's eyes are purple already)
 		var own: Color = _skin.get("eye", Config.COLOR_ACCENT)

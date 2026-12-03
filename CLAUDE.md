@@ -31,6 +31,13 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
   card counts as one). Skins with a `"season"` go on the SEASONAL tab under that season's
   heading (`SEASONS`: Thanksgiving and Christmas, 3 each, side by side; keep the tab 6 wide).
+  When a season is over, set its "on sale" flag in `SEASONS` to false; never delete its skins
+  (owners keep them on the BOUGHT tab, which lists every skin you own).
+- **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack and The Skullsons) can't be
+  bought alone; opening the pack picks one by its `"chance"` (%, the owner gives these) and
+  `"rarity"` (`RARITIES`, colours from the owner's slides). They're pixel art: an `"art"` painter
+  in `scripts/pixel_skins.gd` (a small grid, head radius 8 px, shaded and outlined, cached as runs).
+  Re-render `website/img/packs.webp` (both packs, names and chances, transparent, 900 wide).
 - **New world/theme:** consider adding a screenshot to the gallery (`website/img/<name>.webp`,
   1280×720 in-game capture with the HUD). The gallery is 3 wide: add shots in threes.
 - Also update the level table in `README.md`, and hint signs that name keys should
@@ -63,7 +70,8 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   put gems in the gem bag instead, once per save (`used_gem_codes`); `Game.is_code()` checks both kinds. The level menu's SCORES: REAL / CODE button
   (only there once a code was used) flips `Game.show_code_scores`; `Game.shown_best(i)` picks. `Game.CODES` holds only SHA-256 hashes of the codes. **Never write a code itself
   anywhere on GitHub** (code, comments, docs, commit messages, PRs): the owner keeps them secret.
-- Skins (`scripts/skins.gd`, shop in `scripts/ui/shop.gd`, title screen → SHOP): gems carried
+- Skins (`scripts/skins.gd`, shop in `scripts/ui/shop.gd`, title screen → SHOP; tabs SKINS,
+  SEASONAL, PACKS, BOUGHT): gems carried
   into the exit portal go in `Game.gem_bag` (`complete_level`). `Skins.draw_skin(ci, c, r, skin, time, look)`
   draws a skull wearing a skin (bone, eye, hat, fx `rainbow`/`ghost`; `draw_hat_back` for hat parts
   behind the head, like the turkey's feathers); the player draws itself

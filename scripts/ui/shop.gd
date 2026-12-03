@@ -1,22 +1,37 @@
 extends Control
 ## The skin shop (title screen → SHOP). Spend soul gems from the gem bag on
-## skull skins, or save up for MAKE YOUR OWN, which opens the skull maker.
-## The skins themselves are listed in scripts/skins.gd. Skins with a "season"
-## go on the SEASONAL tab, grouped under each season's heading.
+## skull skins. Four tabs:
+##   SKINS     skins to buy, and MAKE YOUR OWN (opens the skull maker)
+##   SEASONAL  each season's skins, while that season is on sale
+##   PACKS     packs that give a random skin (rarer skins are harder to get)
+##   BOUGHT    every skin you own, so seasonal and pack skins are never lost
+## The skins, seasons and packs themselves are listed in scripts/skins.gd.
 
 const UI = preload("res://scripts/ui/ui.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 const Skins = preload("res://scripts/skins.gd")
+const SkullArt = preload("res://scripts/skull_art.gd")
 
+const TABS := ["SKINS", "SEASONAL", "PACKS", "BOUGHT"]
+const TAB_HINTS := [
+	"Every gem you carry into an exit portal goes in your gem bag.",
+	"Seasonal skins are only here for their season. Once you buy one, it's yours for good!",
+	"Open a pack to get a random skin! Already have it? You get half your gems back.",
+	"All your skins, even when their season is over. Pick one to wear it!",
+]
 const COLUMNS := 6
 const CARD := Vector2(136, 132)
+const TILE := Vector2(96, 98)  # a skin inside a pack
+const SHAKE_TIME := 1.3  # how long a pack shakes before it opens
 
-var _ids: Array = []  # one skin id per card (both tabs)
-var _cards: Array = []
+var _cards: Array = []  # skin card Buttons (meta "skin" = id, "tile" = a skin in a pack)
 var _bag_label: Label
-var _main_page: Control
-var _season_page: Control
-var _tab_buttons: Array = []  # SKINS, SEASONAL
+var _hint: Label
+var _pages: Array = []  # one Control per tab
+var _tab_buttons: Array = []
+var _tab := 0
+var _bought_grid: GridContainer
+var _pack_buttons := {}  # pack id -> its OPEN button
 var _back: Button
 var _time := 0.0
 var _pics: Array = []  # skull pictures, redrawn every frame
@@ -24,6 +39,20 @@ var _pics: Array = []  # skull pictures, redrawn every frame
 var _confirm_layer: ColorRect
 var _confirm_box: VBoxContainer
 var _confirm_id := ""
+var _return_focus: Control
+
+var _pack_layer: ColorRect
+var _pull := {}  # the last pack opened: "pack", "id", "new", "refund"
+var _pull_t := 0.0
+var _revealed := false
+var _reveal_title: Label
+var _reveal_rarity: Label
+var _reveal_name: Label
+var _reveal_note: Label
+var _reveal_buttons: HBoxContainer
+var _reveal_spacer: Control
+var _again: Button
+var _wear: Button
 
 var _maker_layer: ColorRect
 var _bone_swatches: Array = []
@@ -52,19 +81,20 @@ func _ready() -> void:
 	bag_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	bag_row.add_theme_constant_override("separation", 8)
 	box.add_child(bag_row)
-	for t in ["SKINS", "SEASONAL"]:
-		var tab := UI.make_button(t, false, 150)
+	for t in TABS.size():
+		var tab := UI.make_button(TABS[t], false, 128)
 		tab.custom_minimum_size.y = 42
-		tab.pressed.connect(_set_tab.bind(t == "SEASONAL", true))
+		tab.pressed.connect(_set_tab.bind(t, true))
 		bag_row.add_child(tab)
 		_tab_buttons.append(tab)
 	var gap := Control.new()
-	gap.custom_minimum_size.x = 36
+	gap.custom_minimum_size.x = 26
 	bag_row.add_child(gap)
 	bag_row.add_child(_gem_icon())
 	_bag_label = UI.make_label("", 24, Config.COLOR_GEM)
 	bag_row.add_child(_bag_label)
-	box.add_child(UI.make_label("Every gem you carry into an exit portal goes in your gem bag.", 14, Config.COLOR_MUTED))
+	_hint = UI.make_label("", 14, Config.COLOR_MUTED)
+	box.add_child(_hint)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -77,24 +107,23 @@ func _ready() -> void:
 	var pages := VBoxContainer.new()
 	center.add_child(pages)
 
-	# the SKINS tab: every skin without a season, then MAKE YOUR OWN
-	var grid := GridContainer.new()
-	grid.columns = COLUMNS
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	# SKINS: every skin without a season or a pack, then MAKE YOUR OWN
+	var grid := _grid()
 	pages.add_child(grid)
-	_main_page = grid
+	_pages.append(grid)
 	for s in Skins.SKINS:
-		if not s.has("season"):
-			grid.add_child(_add_card(s["id"]))
-	grid.add_child(_add_card(Skins.CUSTOM_ID))
+		if not s.has("season") and not s.has("pack"):
+			grid.add_child(_card(s["id"]))
+	grid.add_child(_card(Skins.CUSTOM_ID))
 
-	# the SEASONAL tab: a heading and a row of cards for each season
+	# SEASONAL: a heading and a row of cards for each season on sale
 	var seasons := HBoxContainer.new()
 	seasons.add_theme_constant_override("separation", 30)
 	pages.add_child(seasons)
-	_season_page = seasons
+	_pages.append(seasons)
 	for season in Skins.SEASONS:
+		if not season[3]:
+			continue
 		var group := VBoxContainer.new()
 		group.add_theme_constant_override("separation", 8)
 		seasons.add_child(group)
@@ -104,7 +133,22 @@ func _ready() -> void:
 		group.add_child(row)
 		for s in Skins.SKINS:
 			if s.get("season", "") == season[0]:
-				row.add_child(_add_card(s["id"]))
+				row.add_child(_card(s["id"]))
+	if seasons.get_child_count() == 0:
+		seasons.add_child(UI.make_label("No seasonal skins right now. Check back soon!", 20, Config.COLOR_MUTED))
+
+	# PACKS: each pack with its skins and their chances
+	var packs := HBoxContainer.new()
+	packs.add_theme_constant_override("separation", 16)
+	pages.add_child(packs)
+	_pages.append(packs)
+	for pack in Skins.PACKS:
+		packs.add_child(_pack_panel(pack))
+
+	# BOUGHT: filled in by _fill_bought
+	_bought_grid = _grid()
+	pages.add_child(_bought_grid)
+	_pages.append(_bought_grid)
 
 	var bottom := HBoxContainer.new()
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -114,10 +158,17 @@ func _ready() -> void:
 	bottom.add_child(_back)
 
 	_build_confirm()
+	_build_pack_layer()
 	_build_maker()
-	_update_cards()
-	_set_tab(Skins.find(Game.skin_id).has("season"), false)
-	(_cards[_ids.find(Game.skin_id)] as Button).grab_focus()
+	_fill_bought()
+	var wearing := Skins.find(Game.skin_id)
+	var start := 0
+	if wearing.has("pack") or (wearing.has("season") and not Skins.season_on_sale(wearing["season"])):
+		start = 3
+	elif wearing.has("season"):
+		start = 1
+	_set_tab(start, false)
+	_focus_skin(Game.skin_id)
 
 
 func _process(delta: float) -> void:
@@ -125,14 +176,27 @@ func _process(delta: float) -> void:
 	for p in _pics:
 		if is_instance_valid(p) and p.is_visible_in_tree():
 			p.queue_redraw()
+	if _pack_layer.visible:
+		_pull_t += delta
+		if not _revealed and _pull_t >= SHAKE_TIME:
+			_reveal()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _pack_layer.visible and not _revealed and (event.is_action_pressed("ui_accept") or event.is_action_pressed("jump")):
+		get_viewport().set_input_as_handled()
+		_pull_t = SHAKE_TIME  # skip the shaking
+		return
 	if not (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
 		return
 	get_viewport().set_input_as_handled()
 	if _maker_layer.visible:
 		_close_maker()
+	elif _pack_layer.visible:
+		if _revealed:
+			_close_pack()
+		else:
+			_pull_t = SHAKE_TIME
 	elif _confirm_layer.visible:
 		_close_confirm()
 	else:
@@ -142,97 +206,144 @@ func _unhandled_input(event: InputEvent) -> void:
 # ---------------------------------------------------------------------
 #  Tabs and skin cards
 # ---------------------------------------------------------------------
-func _set_tab(seasonal: bool, focus: bool) -> void:
-	_main_page.visible = not seasonal
-	_season_page.visible = seasonal
+func _set_tab(tab: int, focus: bool) -> void:
+	_tab = tab
+	if tab == 3:
+		_fill_bought()
+	for t in _pages.size():
+		(_pages[t] as Control).visible = t == tab
+	_hint.text = TAB_HINTS[tab]
 	for t in _tab_buttons.size():
-		var on := (t == 1) == seasonal
+		var on := t == tab
 		var b: Button = _tab_buttons[t]
 		b.add_theme_stylebox_override("normal", UI.style_box(Color(Config.COLOR_ACCENT, 0.9) if on else Color(0, 0, 0, 0.25),
 			Config.COLOR_ACCENT if on else Color(Config.COLOR_BONE, 0.35)))
 	if focus:
-		(_tab_buttons[1 if seasonal else 0] as Button).grab_focus()
+		(_tab_buttons[tab] as Button).grab_focus()
 
 
-func _add_card(id: String) -> Button:
-	_ids.append(id)
-	var b := _card(_ids.size() - 1)
+func _grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = COLUMNS
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	return grid
+
+
+## A skin card: the skull drawn above its name. `tile` = the small kind shown
+## inside a pack, with the skin's rarity and chance.
+func _card(id: String, tile: bool = false) -> Button:
+	var size := TILE if tile else CARD
+	var b := UI.make_button("", false, size.x)
+	b.custom_minimum_size = size
+	b.add_theme_font_size_override("font_size", 11 if tile else 15)
+	b.set_meta("skin", id)
+	b.set_meta("tile", tile)
+	b.set_meta("phase", _cards.size() * 0.9)
+	for state in ["hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, _card_style(b.get_theme_stylebox(state), tile))
+	b.pressed.connect(_on_card.bind(id))
+	var pic := Control.new()
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.position = Vector2(0, 2 if tile else 4)
+	pic.size = Vector2(size.x, 56 if tile else 72)
+	pic.draw.connect(_draw_card_skull.bind(pic, b))
+	_pics.append(pic)
+	b.add_child(pic)
 	_cards.append(b)
 	return b
 
 
-func _card(i: int) -> Button:
-	var b := UI.make_button("", false, CARD.x)
-	b.custom_minimum_size = CARD
-	b.add_theme_font_size_override("font_size", 15)
-	for state in ["hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(state, _card_style(b.get_theme_stylebox(state)))
-	b.pressed.connect(_on_card.bind(i))
-	# the skull, drawn above the text
-	var pic := Control.new()
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.position = Vector2(0, 4)
-	pic.size = Vector2(CARD.x, 72)
-	pic.draw.connect(_draw_card_skull.bind(pic, i))
-	_pics.append(pic)
-	b.add_child(pic)
-	return b
-
-
 ## Text sits at the bottom of a card, under the skull.
-func _card_style(sb: StyleBox) -> StyleBoxFlat:
+func _card_style(sb: StyleBox, tile: bool = false) -> StyleBoxFlat:
 	var out: StyleBoxFlat = sb.duplicate()
-	out.content_margin_top = 74
-	out.content_margin_bottom = 6
-	out.content_margin_left = 4
-	out.content_margin_right = 4
+	out.content_margin_top = 58 if tile else 74
+	out.content_margin_bottom = 5 if tile else 6
+	out.content_margin_left = 3
+	out.content_margin_right = 3
 	return out
 
 
-func _draw_card_skull(pic: Control, i: int) -> void:
-	var id: String = _ids[i]
-	var look := sin(_time * 1.3 + i * 0.9) * 0.7
-	var c := Vector2(pic.size.x * 0.5, 46)
-	if id == Skins.CUSTOM_ID and not Game.owns_skin(id):
+func _draw_card_skull(pic: Control, b: Button) -> void:
+	var id: String = b.get_meta("skin")
+	var tile: bool = b.get_meta("tile")
+	var look := sin(_time * 1.3 + float(b.get_meta("phase"))) * 0.7
+	var r := 15.5 if tile else 20.0
+	var c := Vector2(pic.size.x * 0.5, 35.0 if tile else 46.0)
+	var skin: Dictionary
+	if id == Skins.CUSTOM_ID:
 		# not bought yet: show off what the skull maker can do
-		var k := int(_time * 1.2)
-		var demo := {"bone": Skins.BONE_COLORS[(k * 5) % Skins.BONE_COLORS.size()],
-			"eye": Skins.EYE_COLORS[(k * 3) % Skins.EYE_COLORS.size()],
-			"hat": Skins.HATS[1 + k % (Skins.HATS.size() - 1)], "fx": ""}
-		Skins.draw_skin(pic, c, 20.0, demo, _time, look)
-		return
-	var skin: Dictionary = Game.custom_skin if id == Skins.CUSTOM_ID else Skins.find(id)
-	Skins.draw_skin(pic, c, 20.0, skin, _time, look)
+		skin = Game.custom_skin if Game.owns_skin(id) else _maker_demo()
+	else:
+		skin = Skins.find(id)
+	var r2 := Skins.preview_radius(skin, r)
+	Skins.draw_skin(pic, c + Vector2(0, (r - r2) * 0.9), r2, skin, _time, look)
 
 
 func _update_cards() -> void:
 	_bag_label.text = "%s gems" % Game.gem_text()
-	for i in _ids.size():
-		var id: String = _ids[i]
-		var b: Button = _cards[i]
-		var skin_name := "Make your own" if id == Skins.CUSTOM_ID else str(Skins.find(id)["name"])
-		var status := ""
-		if id == Game.skin_id:
-			status = "WEARING"
-		elif Game.owns_skin(id):
-			status = "EDIT" if id == Skins.CUSTOM_ID else "WEAR"
-		else:
-			status = "%s gems" % Skins.format_gems(Skins.price(id))
-		if id == Skins.CUSTOM_ID and id == Game.skin_id:
-			status = "WEARING • EDIT"
-		b.text = "%s\n%s" % [skin_name, status]
+	_cards = _cards.filter(func(b): return is_instance_valid(b) and not b.is_queued_for_deletion())
+	for b in _cards:
+		var id: String = b.get_meta("skin")
+		var owned := Game.owns_skin(id)
 		var wearing := id == Game.skin_id
 		var bg := Color(Config.COLOR_ACCENT, 0.9) if wearing else Color(0, 0, 0, 0.25)
 		var border := Config.COLOR_ACCENT if wearing else Color(Config.COLOR_BONE, 0.35)
-		if not Game.owns_skin(id) and Game.can_afford(Skins.price(id)):
+		if b.get_meta("tile"):
+			var s := Skins.find(id)
+			var rarity: Array = Skins.RARITIES[s["rarity"]]
+			b.text = "%s\n%s %s%%" % [s["name"], rarity[0], str(s["chance"])]
+			if not wearing:
+				border = Color(rarity[1], 0.85 if owned else 0.35)
+			b.add_theme_stylebox_override("normal", _card_style(UI.style_box(bg, border), true))
+			b.add_theme_color_override("font_color", Config.COLOR_BONE if owned else Config.COLOR_MUTED)
+			(b.get_child(0) as Control).modulate = Color(1, 1, 1, 1.0 if owned else 0.4)
+			continue
+		var skin_name := "Make your own" if id == Skins.CUSTOM_ID else str(Skins.find(id)["name"])
+		var status := ""
+		if wearing:
+			status = "WEARING"
+		elif owned:
+			status = "EDIT" if id == Skins.CUSTOM_ID else "WEAR"
+		else:
+			status = "%s gems" % Skins.format_gems(Skins.price(id))
+		if id == Skins.CUSTOM_ID and wearing:
+			status = "WEARING • EDIT"
+		b.text = "%s\n%s" % [skin_name, status]
+		if not owned and Game.can_afford(Skins.price(id)):
 			border = Config.COLOR_GEM  # you can buy this one now
 		b.add_theme_stylebox_override("normal", _card_style(UI.style_box(bg, border)))
-		b.add_theme_color_override("font_color", Config.COLOR_BONE if Game.owns_skin(id) or wearing
+		b.add_theme_color_override("font_color", Config.COLOR_BONE if owned or wearing
 			else (Config.COLOR_GEM if Game.can_afford(Skins.price(id)) else Config.COLOR_MUTED))
+	for pack_id in _pack_buttons:
+		var ok := Game.can_afford(Skins.find_pack(pack_id)["price"])
+		(_pack_buttons[pack_id] as Button).add_theme_color_override("font_color", Color.WHITE if ok else Color(Config.COLOR_BONE, 0.6))
 
 
-func _on_card(i: int) -> void:
-	var id: String = _ids[i]
+## Puts a card for every skin you own on the BOUGHT tab.
+func _fill_bought() -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	for b in _bought_grid.get_children():
+		_bought_grid.remove_child(b)
+		b.queue_free()
+	for id in Game.owned_skin_ids():
+		_bought_grid.add_child(_card(id))
+	_pics = _pics.filter(func(p): return is_instance_valid(p) and not p.is_queued_for_deletion())
+	_update_cards()
+	if focused != null and not is_instance_valid(focused):
+		_focus_skin(Game.skin_id)
+
+
+## Focuses the card for this skin on the tab that's showing (or the tab button).
+func _focus_skin(id: String) -> void:
+	for b in _cards:
+		if is_instance_valid(b) and not b.is_queued_for_deletion() and b.get_meta("skin") == id and b.is_visible_in_tree():
+			(b as Button).grab_focus()
+			return
+	(_tab_buttons[_tab] as Button).grab_focus()
+
+
+func _on_card(id: String) -> void:
 	if Game.owns_skin(id):
 		Game.wear_skin(id)
 		_update_cards()
@@ -240,8 +351,221 @@ func _on_card(i: int) -> void:
 			_open_maker()
 		else:
 			Sfx.play("checkpoint")
-	else:
+	elif Skins.price(id) >= 0:
 		_open_confirm(id)
+
+
+# ---------------------------------------------------------------------
+#  Packs
+# ---------------------------------------------------------------------
+func _pack_panel(pack: Dictionary) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var sb := UI.style_box(Color(0, 0, 0, 0.3), Color(pack["color"], 0.6), 2, 12)
+	for side in ["left", "right", "top", "bottom"]:
+		sb.set("content_margin_" + side, 12)
+	panel.add_theme_stylebox_override("panel", sb)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+	var title := UI.make_label(pack["name"], 22, pack["color"], HORIZONTAL_ALIGNMENT_LEFT)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var open := UI.make_button("OPEN • %s gems" % Skins.format_gems(pack["price"]), true, 150)
+	open.custom_minimum_size.y = 40
+	open.add_theme_font_size_override("font_size", 16)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var st: StyleBoxFlat = open.get_theme_stylebox(state).duplicate()
+		st.content_margin_left = 10
+		st.content_margin_right = 10
+		st.content_margin_top = 4
+		st.content_margin_bottom = 4
+		open.add_theme_stylebox_override(state, st)
+	open.pressed.connect(_open_pack.bind(pack["id"]))
+	head.add_child(open)
+	_pack_buttons[pack["id"]] = open
+	var skins := Skins.pack_skins(pack["id"])
+	var grid := GridContainer.new()
+	grid.columns = ceili(skins.size() / 2.0)
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
+	for s in skins:
+		grid.add_child(_card(s["id"], true))
+	return panel
+
+
+func _open_pack(pack_id: String) -> void:
+	var pack := Skins.find_pack(pack_id)
+	if not Game.can_afford(pack["price"]):
+		_return_focus = _pack_buttons[pack_id]
+		_show_need(pack["name"], pack["price"])
+		return
+	_pull = Game.open_pack(pack_id)
+	_pull["pack"] = pack_id
+	_pull_t = 0.0
+	_revealed = false
+	_reveal_title.text = pack["name"]
+	for l in [_reveal_rarity, _reveal_name]:
+		(l as Label).modulate.a = 0.0
+	_reveal_note.text = "Tap to open it!"
+	_reveal_note.add_theme_color_override("font_color", Config.COLOR_MUTED)
+	_reveal_buttons.visible = false
+	_reveal_spacer.visible = true
+	_pack_layer.visible = true
+	_update_cards()
+	Sfx.play("cast")
+
+
+func _reveal() -> void:
+	_revealed = true
+	var s := Skins.find(_pull["id"])
+	var rarity: Array = Skins.RARITIES[s["rarity"]]
+	_reveal_rarity.text = rarity[0].to_upper() + "!"
+	_reveal_rarity.add_theme_color_override("font_color", rarity[1])
+	_reveal_name.text = s["name"]
+	if _pull["new"]:
+		_reveal_note.text = "NEW! It's on your BOUGHT tab."
+		_reveal_note.add_theme_color_override("font_color", Config.COLOR_GEM)
+	else:
+		_reveal_note.text = "You already have it, so you get %s gems back." % Skins.format_gems(_pull["refund"])
+		_reveal_note.add_theme_color_override("font_color", Config.COLOR_MUTED)
+	for l in [_reveal_rarity, _reveal_name, _reveal_note]:
+		(l as Label).modulate.a = 1.0
+	_reveal_spacer.visible = false
+	_reveal_buttons.visible = true
+	var price: int = Skins.find_pack(_pull["pack"])["price"]
+	_again.text = "OPEN ANOTHER" if Game.can_afford(price) else "NEED %s" % Skins.format_gems(price)
+	_again.disabled = not Game.can_afford(price)
+	_wear.disabled = Game.skin_id == _pull["id"]
+	_wear.text = "WEARING" if _wear.disabled else "WEAR IT"
+	_update_cards()
+	if s["rarity"] in ["rare", "epic", "legendary"]:
+		Sfx.play("win")
+	else:
+		Sfx.play("checkpoint")
+	if not _wear.disabled:
+		_wear.grab_focus()
+	elif not _again.disabled:
+		_again.grab_focus()
+	else:
+		(_reveal_buttons.get_child(2) as Button).grab_focus()
+
+
+func _close_pack() -> void:
+	_pack_layer.visible = false
+	(_pack_buttons[_pull.get("pack", Skins.PACKS[0]["id"])] as Button).grab_focus()
+
+
+func _build_pack_layer() -> void:
+	_pack_layer = _dim_layer()
+	_pack_layer.gui_input.connect(_skip_shake)
+	var panel := UI.make_panel(470)
+	_pack_layer.get_child(0).add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	panel.add_child(box)
+	_reveal_title = UI.make_label("", 20, Config.COLOR_MUTED)
+	box.add_child(_reveal_title)
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(400, 170)
+	pic.mouse_filter = Control.MOUSE_FILTER_STOP
+	pic.gui_input.connect(_skip_shake)
+	pic.draw.connect(_draw_pull.bind(pic))
+	_pics.append(pic)
+	box.add_child(pic)
+	_reveal_rarity = UI.make_label("", 24, Config.COLOR_BONE)
+	box.add_child(_reveal_rarity)
+	_reveal_name = UI.make_title("", 46)
+	box.add_child(_reveal_name)
+	_reveal_note = UI.make_label("", 16, Config.COLOR_MUTED)
+	box.add_child(_reveal_note)
+	_reveal_spacer = Control.new()
+	_reveal_spacer.custom_minimum_size.y = 52
+	box.add_child(_reveal_spacer)
+	_reveal_buttons = HBoxContainer.new()
+	_reveal_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_reveal_buttons.add_theme_constant_override("separation", 10)
+	box.add_child(_reveal_buttons)
+	_wear = UI.make_button("WEAR IT", true, 130)
+	_wear.pressed.connect(func():
+		Game.wear_skin(_pull["id"])
+		_update_cards()
+		_close_pack()
+	)
+	_again = UI.make_button("OPEN ANOTHER", false, 170)
+	_again.pressed.connect(func(): _open_pack(_pull["pack"]))
+	var ok := UI.make_button("OK", false, 90)
+	ok.pressed.connect(_close_pack)
+	for b in [_wear, _again, ok]:
+		_reveal_buttons.add_child(b)
+
+
+func _skip_shake(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and not _revealed:
+		_pull_t = SHAKE_TIME
+
+
+## The pack shaking, then bursting open to show the skin.
+func _draw_pull(pic: Control) -> void:
+	if _pull.is_empty():
+		return
+	var c := pic.size * 0.5 + Vector2(0, 6)
+	var pack := Skins.find_pack(_pull["pack"])
+	if not _revealed:
+		var t := _pull_t / SHAKE_TIME
+		var off := Vector2(sin(_pull_t * 53.0), cos(_pull_t * 41.0)) * t * t * 7.0
+		pic.draw_set_transform(c + off, sin(_pull_t * 37.0) * 0.09 * t, Vector2.ONE * (1.0 + t * 0.08))
+		_draw_pack(pic, pack)
+		pic.draw_set_transform(Vector2.ZERO)
+		return
+	var dt := _pull_t - SHAKE_TIME
+	var s := Skins.find(_pull["id"])
+	var col: Color = Skins.RARITIES[s["rarity"]][1]
+	var big: bool = s["rarity"] in ["epic", "legendary"]
+	# spinning rays and a glow in the rarity's colour
+	var rays := 16 if big else 10
+	for i in rays:
+		var a := _time * (0.5 if big else 0.3) + TAU * i / rays
+		var w := 0.11
+		pic.draw_colored_polygon(PackedVector2Array([c, c + Vector2(cos(a - w), sin(a - w)) * 185.0,
+			c + Vector2(cos(a + w), sin(a + w)) * 185.0]), Color(col, 0.16))
+	pic.draw_circle(c, 70.0, Color(col, 0.18))
+	pic.draw_circle(c, 48.0, Color(col, 0.22))
+	var pop := minf(1.0, dt * 5.0) * (1.0 + 0.18 * sin(minf(dt, 1.0) * 14.0) * exp(-dt * 4.0))
+	var r := Skins.preview_radius(s, 38.0, 1.9) * pop
+	if r > 0.5:
+		Skins.draw_skin(pic, c + Vector2(0, 10), r, s, _time, sin(_time * 1.3) * 0.7)
+	if dt < 0.3:
+		pic.draw_rect(Rect2(Vector2.ZERO, pic.size), Color(1, 1, 1, (0.3 - dt) * 2.5))
+
+
+## A sealed pack: a foil packet in the pack's colour with a big "?".
+func _draw_pack(pic: Control, pack: Dictionary) -> void:
+	var col: Color = pack["color"]
+	var w := 92.0
+	var h := 124.0
+	var body := Rect2(-w * 0.5, -h * 0.5, w, h)
+	pic.draw_rect(body.grow(4), Color(0, 0, 0, 0.45))
+	pic.draw_rect(body, col.darkened(0.25))
+	pic.draw_rect(Rect2(body.position + Vector2(6, 14), Vector2(w - 12, h - 28)), col)
+	pic.draw_rect(Rect2(body.position + Vector2(10, 18), Vector2(12, h - 36)), Color(1, 1, 1, 0.22))
+	# crimped ends
+	for end in [-1.0, 1.0]:
+		var y: float = end * h * 0.5
+		var pts := PackedVector2Array()
+		for i in 9:
+			var x := -w * 0.5 + w * i / 8.0
+			pts.append(Vector2(x, y + end * (5.0 if i % 2 == 0 else 0.0)))
+		pts.append(Vector2(w * 0.5, y - end * 6.0))
+		pts.append(Vector2(-w * 0.5, y - end * 6.0))
+		pic.draw_colored_polygon(pts, col.darkened(0.45))
+	pic.draw_circle(Vector2(0, -2), 30.0, Color(0, 0, 0, 0.55))
+	SkullArt.draw_skull(pic, Vector2(0, 2), 17.0, Color(0.15, 0.13, 0.2), Color(col, 0.9))
+	var font := ThemeDB.fallback_font
+	pic.draw_string(font, Vector2(-30, 54), "?", HORIZONTAL_ALIGNMENT_CENTER, 60, 26, Color.WHITE)
 
 
 # ---------------------------------------------------------------------
@@ -258,6 +582,7 @@ func _build_confirm() -> void:
 
 func _open_confirm(id: String) -> void:
 	_confirm_id = id
+	_return_focus = null
 	for c in _confirm_box.get_children():
 		c.queue_free()
 	var custom := id == Skins.CUSTOM_ID
@@ -298,17 +623,34 @@ func _buy() -> void:
 		return
 	Sfx.play("win")
 	_confirm_layer.visible = false
-	_update_cards()
+	_fill_bought()
 	if id == Skins.CUSTOM_ID:
 		_open_maker()
 	else:
-		(_cards[_ids.find(id)] as Button).grab_focus()
+		_focus_skin(id)
+
+
+## "You need more gems" for something you can't buy yet.
+func _show_need(what: String, cost: int) -> void:
+	for c in _confirm_box.get_children():
+		c.queue_free()
+	_confirm_box.add_child(UI.make_title(what, 44))
+	_confirm_box.add_child(UI.make_label("%s gems" % Skins.format_gems(cost), 22, Config.COLOR_GEM))
+	_confirm_box.add_child(UI.make_label("You need %s more gems.\nFinish levels to fill your gem bag!"
+		% Skins.format_gems(cost - Game.gem_bag), 17, Config.COLOR_ACCENT))
+	var ok := UI.make_button("OK", true, 140)
+	ok.pressed.connect(_close_confirm)
+	_confirm_box.add_child(_centered(ok))
+	_confirm_layer.visible = true
+	ok.grab_focus()
 
 
 func _close_confirm() -> void:
 	_confirm_layer.visible = false
-	var i := _ids.find(_confirm_id)
-	(_cards[maxi(i, 0)] as Button).grab_focus()
+	if is_instance_valid(_return_focus):
+		_return_focus.grab_focus()
+	else:
+		_focus_skin(_confirm_id)
 
 
 func _maker_demo() -> Dictionary:
@@ -368,8 +710,8 @@ func _open_maker() -> void:
 func _close_maker() -> void:
 	_maker_layer.visible = false
 	Game.wear_skin(Skins.CUSTOM_ID)  # also saves
-	_update_cards()
-	(_cards[_ids.find(Skins.CUSTOM_ID)] as Button).grab_focus()
+	_fill_bought()
+	_focus_skin(Skins.CUSTOM_ID)
 
 
 func _update_maker() -> void:

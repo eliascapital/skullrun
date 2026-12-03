@@ -1,0 +1,650 @@
+extends RefCounted
+## Pixel-art skins: the skins that come out of packs (the shop's PACKS tab,
+## `Skins.PACKS`). A pack skin has an "art" name, and its painter below paints
+## it once on a little grid (the head's radius is GRID pixels, the middle of the
+## head is pixel (0, 0), y goes down), lit from the top left like the other
+## skulls, with a bit of texture and a dark outline. The painting is kept as a
+## list of one-row runs of the same colour, so drawing it is just a few
+## draw_rect calls (cheap enough for the player and a full shop).
+##
+## To add a pack skin: add it to `Skins.SKINS` with "pack", "rarity", "chance"
+## and "art", and add a painter here (a branch in `paint`).
+
+const GRID := 8.0  # pixels in one head radius
+const DARK := Color("0b0a10")
+const GOLD := Color("ffd35a")
+
+static var _cache := {}  # "id|look step|facing|eye" -> runs
+
+
+## Draws pack skin `skin` centred on `c` (`r` = head radius, `look` -1 … 1 =
+## where it's facing). `eye` replaces the eye colour when it isn't transparent.
+static func draw(ci: CanvasItem, c: Vector2, r: float, skin: Dictionary, time: float,
+		look: float = 0.0, eye: Color = Color(0, 0, 0, 0)) -> void:
+	var runs := _runs(skin, look, eye)
+	var p := r / GRID
+	var legendary: bool = skin.get("rarity", "") == "legendary"
+	if legendary:
+		ci.draw_circle(c, r * 1.55, Color(GOLD, 0.07 + 0.03 * sin(time * 3.0)))
+	for run in runs:
+		var rc: Rect2 = run[0]
+		ci.draw_rect(Rect2(c + (rc.position - Vector2(0.5, 0.5)) * p, rc.size * p), run[1])
+	if legendary:
+		_draw_sparkles(ci, c, p, time)
+
+
+## How far the painting reaches above the middle of the head, in head radii.
+static func top(skin: Dictionary) -> float:
+	var min_y := 0.0
+	for run in _runs(skin, 0.0, Color(0, 0, 0, 0)):
+		min_y = minf(min_y, (run[0] as Rect2).position.y)
+	return (0.5 - min_y) / GRID
+
+
+static func _runs(skin: Dictionary, look: float, eye: Color) -> Array:
+	var step := clampi(roundi(look * 1.4), -1, 1)
+	var face := -1 if look < -0.05 else 1
+	var key := "%s|%d|%d|%s" % [skin.get("id", ""), step, face, eye.to_html() if eye.a > 0.0 else ""]
+	if not _cache.has(key):
+		_cache[key] = paint(skin, step, face, eye).runs()
+	return _cache[key]
+
+
+## Little gold twinkles around a legendary skin.
+static func _draw_sparkles(ci: CanvasItem, c: Vector2, p: float, time: float) -> void:
+	for i in 4:
+		var k := time * 0.8 + i * 0.25
+		var t := fmod(k, 1.0)
+		var a := sin(t * PI)
+		var ang := i * 1.9 + floorf(k) * 2.3
+		var cell := Vector2(roundf(cos(ang) * 11.0), roundf(sin(ang) * 10.0 - 2.0))
+		var pos := c + (cell - Vector2(0.5, 0.5)) * p
+		var col := Color(GOLD, a)
+		ci.draw_rect(Rect2(pos, Vector2(p, p)), col)
+		if a > 0.55:
+			for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+				ci.draw_rect(Rect2(pos + d * p, Vector2(p, p)), Color(GOLD, (a - 0.55) * 1.8))
+
+
+# ---------------------------------------------------------------------
+#  The pixel grid
+# ---------------------------------------------------------------------
+class Canvas:
+	const INK := Color("0b0a10")
+	var cells := {}  # Vector2i -> Color
+
+	func put(x: int, y: int, col: Color) -> void:
+		cells[Vector2i(x, y)] = col
+
+	func has_px(x: int, y: int) -> bool:
+		return cells.has(Vector2i(x, y))
+
+	func get_px(x: int, y: int) -> Color:
+		return cells.get(Vector2i(x, y), Color(0, 0, 0, 0))
+
+	## The colour of a pixel lit from the top left. `n` is where it sits on the
+	## shape (0 in the middle, length 1 at the edge); `rough` adds texture.
+	func lit(col: Color, n: Vector2, x: int, y: int, rough: float = 0.0) -> Color:
+		var nz := sqrt(maxf(0.0, 1.0 - minf(n.length_squared(), 1.0)))
+		var d := n.x * -0.5 + n.y * -0.68 + nz * 0.54
+		var out := col
+		if d > 0.9:
+			out = col.lightened(0.3)
+		elif d > 0.7:
+			out = col.lightened(0.13)
+		elif d > 0.12:
+			out = col
+		elif d > -0.22:
+			out = col.darkened(0.2)
+		else:
+			out = col.darkened(0.36)
+		if rough > 0.0:
+			var h := Canvas.noise(x, y)
+			if h < rough * 0.5:
+				out = out.darkened(0.08)
+			elif h > 1.0 - rough * 0.3:
+				out = out.lightened(0.07)
+		return out
+
+	static func noise(x: int, y: int) -> float:
+		var h := (x * 374761393 + y * 668265263) & 0xffffffff
+		h = ((h ^ (h >> 13)) * 1274126177) & 0xffffffff
+		return float((h >> 7) & 1023) / 1023.0
+
+	## A filled ellipse. Rows outside y_min … y_max are left alone.
+	func ellipse(cx: float, cy: float, rx: float, ry: float, col: Color, shade: bool = true,
+			rough: float = 0.0, y_max: int = 999, y_min: int = -999) -> void:
+		for y in range(floori(cy - ry), ceili(cy + ry) + 1):
+			if y > y_max or y < y_min:
+				continue
+			for x in range(floori(cx - rx), ceili(cx + rx) + 1):
+				var n := Vector2((x - cx) / rx, (y - cy) / ry)
+				if n.length_squared() <= 1.0:
+					put(x, y, lit(col, n, x, y, rough) if shade else col)
+
+	## A filled box from (x0, y0) to (x1, y1), both corners included.
+	func box(x0: int, y0: int, x1: int, y1: int, col: Color, shade: bool = true, rough: float = 0.0) -> void:
+		var cx := (x0 + x1) * 0.5
+		var cy := (y0 + y1) * 0.5
+		var hw := (x1 - x0) * 0.5 + 0.5
+		var hh := (y1 - y0) * 0.5 + 0.5
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var n := Vector2((x - cx) / hw, (y - cy) / hh) * 0.85
+				put(x, y, lit(col, n, x, y, rough) if shade else col)
+
+	## A filled polygon (points in pixels).
+	func poly(pts: Array, col: Color, shade: bool = true, rough: float = 0.0) -> void:
+		var shape := PackedVector2Array(pts)
+		var lo := shape[0]
+		var hi := shape[0]
+		for q in shape:
+			lo = lo.min(q)
+			hi = hi.max(q)
+		var mid := (lo + hi) * 0.5
+		var half := ((hi - lo) * 0.5).max(Vector2(0.5, 0.5))
+		for y in range(floori(lo.y), ceili(hi.y) + 1):
+			for x in range(floori(lo.x), ceili(hi.x) + 1):
+				if Geometry2D.is_point_in_polygon(Vector2(x, y), shape):
+					var n := Vector2((x - mid.x) / half.x, (y - mid.y) / half.y) * 0.9
+					put(x, y, lit(col, n, x, y, rough) if shade else col)
+
+	## A one-pixel line through the points.
+	func line(pts: Array, col: Color) -> void:
+		for i in pts.size() - 1:
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[i + 1]
+			var n := maxi(1, ceili(maxf(absf(b.x - a.x), absf(b.y - a.y))))
+			for k in n + 1:
+				var q := a.lerp(b, float(k) / n)
+				put(roundi(q.x), roundi(q.y), col)
+
+	## Makes every pixel with that colour darker (for patterns painted on top).
+	func darken(x: int, y: int, amount: float) -> void:
+		if has_px(x, y):
+			put(x, y, get_px(x, y).darkened(amount))
+
+	## A dark outline around the whole painting, tinted by what it's next to.
+	func outline() -> void:
+		var add := {}
+		for k in cells:
+			var col: Color = cells[k]
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nb: Vector2i = k + d
+				if not cells.has(nb) and not add.has(nb):
+					add[nb] = INK.lerp(col.darkened(0.6), 0.3)
+		for k in add:
+			cells[k] = add[k]
+
+	## The painting as one-row runs: [Rect2 in pixels, Color].
+	func runs() -> Array:
+		var keys := cells.keys()
+		keys.sort_custom(func(a: Vector2i, b: Vector2i): return a.y < b.y or (a.y == b.y and a.x < b.x))
+		var out := []
+		var i := 0
+		while i < keys.size():
+			var k: Vector2i = keys[i]
+			var col: Color = cells[k]
+			var n := 1
+			while i + n < keys.size():
+				var k2: Vector2i = keys[i + n]
+				if k2.y != k.y or k2.x != k.x + n or cells[k2] != col:
+					break
+				n += 1
+			out.append([Rect2(k.x, k.y, n, 1), col])
+			i += n
+		return out
+
+
+# ---------------------------------------------------------------------
+#  The skull itself
+# ---------------------------------------------------------------------
+## Jaw and cranium (the face goes on with `_face`, so hats and hoods can go
+## in between).
+static func _skull(cv: Canvas, bone: Color, rough: float = 0.3) -> void:
+	cv.box(-4, 2, 4, 7, bone.darkened(0.05), true, rough)
+	cv.ellipse(0, -1.5, 8.0, 8.0, bone, true, rough)
+
+
+## Eye sockets, eyes, nose and teeth. Eye styles: "iris" (a coloured glow),
+## "veins" (a white eyeball with a red middle), "big" (big round eyes, no sockets).
+static func _face(cv: Canvas, eye: Color, step: int, style: String = "iris", socket: float = 2.4,
+		bone: Color = Color.WHITE) -> void:
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		if style == "big":
+			cv.ellipse(sx, 0, 3.1, 3.1, bone.darkened(0.3), false)
+			cv.ellipse(sx, 0, 2.6, 2.6, Color("fbfaf4"), true)
+			cv.put(sx + step, 0, eye)
+			continue
+		cv.ellipse(sx, 1, socket, socket * 0.95, DARK, false)
+		cv.put(sx - 1, -1 + int(socket < 2.6), Color("221a2a"))  # a little depth at the top
+		if style == "veins":
+			cv.box(sx - 1, 0, sx + 1, 2, Color("f6f2ea"), false)
+			cv.put(sx - 1, 0, Color("f2c4c0"))
+			cv.put(sx + 1, 2, Color("f2c4c0"))
+			cv.put(sx + 1, 0, Color("e88c8c"))
+			cv.put(sx, 1, eye)
+		else:
+			# a round glowing eye: bright middle, darker corners, a shine
+			cv.box(sx - 1, 0, sx + 1, 2, eye, false)
+			for d in [Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+				cv.put(sx + d.x, 1 + d.y, eye.darkened(0.5))
+			cv.put(sx, 1, eye.lightened(0.35))
+			cv.put(sx - 1, 0, Color(1, 1, 1, 0.9))
+	# nose
+	cv.put(step, 3, DARK)
+	for x in range(-1, 2):
+		cv.put(step + x, 4, DARK)
+	# teeth
+	for x in [-2, 0, 2]:
+		cv.put(x, 5, DARK)
+		cv.put(x, 6, DARK)
+
+
+## Mirrors a list of points when `m` is -1.
+static func _flip(pts: Array, m: int) -> Array:
+	var out := []
+	for q in pts:
+		out.append(Vector2(q.x * m, q.y))
+	return out
+
+
+# ---------------------------------------------------------------------
+#  The painters
+# ---------------------------------------------------------------------
+static func paint(skin: Dictionary, step: int, face: int, eye_in: Color) -> Canvas:
+	var cv := Canvas.new()
+	var bone: Color = skin.get("bone", Color("ece4d0"))
+	var eye: Color = eye_in if eye_in.a > 0.0 else skin.get("eye", Color("e63946"))
+	match str(skin.get("art", "")):
+		"peasant": _peasant(cv, bone, eye, step, face)
+		"knight": _knight(cv, bone, eye, step)
+		"wizard": _wizard(cv, bone, eye, step, face)
+		"dark_knight": _dark_knight(cv, bone, eye, step)
+		"ogre": _ogre(cv, bone, eye, step)
+		"archer": _archer(cv, bone, eye, step)
+		"royal_king": _royal_king(cv, bone, eye, step)
+		"jester": _jester(cv, bone, eye, step)
+		"dragon": _dragon(cv, bone, eye, step, face)
+		"executioner": _executioner(cv, bone, eye, step, face)
+		"baby": _baby(cv, bone, eye, step)
+		"sis": _sis(cv, bone, eye, step)
+		"bro": _bro(cv, bone, eye, step)
+		"mom": _mom(cv, bone, eye, step)
+		"dad": _dad(cv, bone, eye, step)
+		"donut": _donut(cv, eye, step)
+		_:
+			_skull(cv, bone)
+			_face(cv, eye, step)
+	cv.outline()
+	return cv
+
+
+# --- Medieval Pack ---------------------------------------------------
+static func _peasant(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	_skull(cv, bone, 0.45)
+	# a woven straw hat
+	var straw := Color("b07a40")
+	cv.ellipse(0, -8.5, 5.5, 3.2, straw.lightened(0.1), true, 0.5)
+	cv.box(-8, -7, 8, -5, straw, true)
+	for x in range(-8, 9, 2):
+		for y in range(-7, -4):
+			cv.darken(x, y, 0.3)
+	for x in range(-6, 7):
+		cv.put(x, -4, bone.darkened(0.35))  # shadow under the brim
+	_face(cv, eye, step)
+	# tired eyes and grubby green spots
+	for side in [-1, 1]:
+		for x in range(-1, 2):
+			cv.put(side * 3 + step + x, 4, Color("d6c97a"))
+	for q in [Vector2i(-6, 1), Vector2i(6, 0), Vector2i(5, 4), Vector2i(-5, -2)]:
+		cv.put(q.x, q.y, Color("6fd08a"))
+	# a bit of straw to chew on
+	var s := face
+	cv.line([Vector2(s * 2, 6), Vector2(s * 9, 8)], Color("6a4a2a"))
+	for q in [Vector2(10, 8), Vector2(11, 7), Vector2(11, 9), Vector2(12, 8), Vector2(12, 6)]:
+		cv.put(int(q.x) * s, int(q.y), Color("ffd040"))
+
+
+static func _knight(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone)
+	var steel := Color("9aa0ad")
+	cv.ellipse(0, -1.5, 8.8, 8.8, steel, true, 0.15, -3)
+	cv.box(-9, -3, -7, 3, steel, true, 0.15)
+	cv.box(7, -3, 9, 3, steel, true, 0.15)
+	# the visor grille, and a rim with rivets
+	for x in range(-5, 6):
+		for y in range(-7, -3):
+			cv.put(x, y, Color("eef0f4").darkened(0.06 * (y + 7)) if posmod(x, 2) == 0 else Color("4e5462"))
+	for x in range(-8, 9):
+		cv.put(x, -3, steel.darkened(0.25))
+	for x in [-6, -3, 0, 3, 6]:
+		cv.put(x, -3, DARK)
+	# a red plume
+	var red := Color("e0242a")
+	cv.box(0, -12, 0, -10, red.darkened(0.2), false)
+	cv.ellipse(0, -14, 2.8, 1.8, red, true)
+	for q in [Vector2i(-3, -15), Vector2i(3, -15), Vector2i(-2, -16), Vector2i(1, -16), Vector2i(-4, -13), Vector2i(4, -13)]:
+		cv.put(q.x, q.y, red.lightened(0.1))
+	_face(cv, eye, step)
+
+
+static func _wizard(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	_skull(cv, bone)
+	# a floppy blue hat with pink spots; the tip hangs down behind
+	var m := 1 if face >= 0 else -1
+	var blue := Color("1f3fbf")
+	cv.poly(_flip([Vector2(-8, -6), Vector2(8, -6), Vector2(6.5, -10), Vector2(2, -14),
+		Vector2(-3, -15.5), Vector2(-7.5, -13.5), Vector2(-10, -10), Vector2(-10.5, -7),
+		Vector2(-8.5, -9)], m), blue, true, 0.1)
+	for q in [Vector2i(-4, -12), Vector2i(0, -12), Vector2i(3, -10), Vector2i(-6, -10),
+			Vector2i(-1, -9), Vector2i(5, -8), Vector2i(-4, -8), Vector2i(2, -8), Vector2i(-9, -9)]:
+		cv.put(q.x * m, q.y, Color("e040c0"))
+	cv.ellipse(-10.5 * m, -5.5, 1.8, 1.8, Color("ffb020"), true)
+	for x in range(-7, 8):
+		cv.put(x, -7, DARK)
+	cv.box(-8, -6, 8, -5, Color("ffe830"), true)
+	for x in range(-6, 7):
+		cv.put(x, -4, bone.darkened(0.4))
+	_face(cv, eye, step)
+	# bushy grey eyebrows, moustache and beard
+	var grey := Color("8a94a8")
+	for side in [-1, 1]:
+		for x in range(-2, 3):
+			cv.put(side * 3 + step + x, -2, grey.lightened(0.15))
+		cv.put(side * 6 + step, -3, grey)
+	for x in range(-5, 6):
+		cv.put(x, 5, grey.lightened(0.1) if x < 0 else grey)
+	for x in [-5, -3, -1, 1, 3, 5]:
+		for y in range(6, 9 - int(absi(x) == 5)):
+			cv.put(x, y, grey.darkened(0.08 * (y - 5)))
+
+
+static func _dark_knight(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone)
+	_face(cv, eye, step)
+	# a full helmet over most of the skull
+	var steel := Color("858da0")
+	cv.ellipse(0, -1.5, 8.8, 8.8, steel, true, 0.2, -1)
+	for side in [-1, 1]:
+		for x in range(-2, 3):
+			cv.put(side * 3 + step + x, -2, DARK)
+		# cheek plates
+		cv.poly(_flip([Vector2(-9, -1), Vector2(-4.5, 1.5), Vector2(-2.5, 4.5), Vector2(-5.5, 6.5),
+			Vector2(-9, 4)], side), steel.darkened(0.1), true)
+		cv.poly(_flip([Vector2(-7.5, 1.5), Vector2(-4.5, 3.5), Vector2(-6, 5)], side), Color("2a2a35"), false)
+		cv.line(_flip([Vector2(-3, -7), Vector2(-2, -5)], side), steel.darkened(0.5))
+	for y in range(-8, -2):
+		cv.put(0, y, steel.darkened(0.5))
+	cv.put(0, -5, DARK)
+	# a blue crest
+	var blue := Color("1e8fff")
+	for y in range(-12, -9):
+		cv.put(0, y, blue)
+	for x in range(-2, 3):
+		cv.put(x, -12, blue.lightened(0.15))
+	cv.put(-3, -13, blue)
+	cv.put(3, -13, blue)
+	cv.put(0, -13, blue.lightened(0.3))
+
+
+static func _ogre(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.55)
+	var wrinkle := bone.darkened(0.3)
+	for x in range(-4, 5):
+		cv.put(x, -6 + int(posmod(x, 3) == 0), wrinkle)
+	for x in range(-5, 5):
+		cv.put(x, -4 + int(posmod(x + 1, 3) == 0), wrinkle)
+	_face(cv, eye, step)
+	# a grumpy brown brow
+	var brow := Color("8a6a40")
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		for q in [Vector2i(-2, -2), Vector2i(-1, -3), Vector2i(0, -3), Vector2i(1, -3), Vector2i(2, -2)]:
+			cv.put(sx + q.x, q.y, brow)
+	# warts and a leaf stuck on top
+	cv.put(6, 3, bone.darkened(0.45))
+	cv.put(-6, -1, bone.darkened(0.45))
+	var leaf := Color("5ec890")
+	cv.put(0, -10, Color("4a7a30"))
+	cv.ellipse(2.5, -11, 2.4, 1.3, leaf, true)
+	cv.line([Vector2(1, -11), Vector2(4, -11)], leaf.darkened(0.3))
+
+
+static func _archer(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone)
+	# brown hair down the sides
+	var hair := Color("8a6038")
+	cv.box(-9, -4, -7, 2, hair, true, 0.5)
+	cv.box(7, -4, 9, 2, hair, true, 0.5)
+	# a pointy blue hat with green spots and a red feather
+	var blue := Color("1a3a9a")
+	cv.poly([Vector2(-7.5, -6), Vector2(7.5, -6), Vector2(4, -10), Vector2(0, -13.5), Vector2(-4, -10.5)], blue, true, 0.1)
+	for q in [Vector2i(-4, -8), Vector2i(-1, -10), Vector2i(2, -8), Vector2i(0, -12), Vector2i(4, -7), Vector2i(-2, -7), Vector2i(1, -10)]:
+		cv.put(q.x, q.y, Color("40c080"))
+	var red := Color("e0242a")
+	cv.line([Vector2(0, -14), Vector2(2, -16), Vector2(5, -17), Vector2(7, -16), Vector2(6, -14)], red)
+	cv.line([Vector2(1, -14), Vector2(3, -16)], red.lightened(0.15))
+	for x in range(-6, 7):
+		cv.put(x, -7, DARK.lerp(blue, 0.25))
+	cv.box(-7, -6, 7, -5, Color("ffb020"), true)
+	for x in range(-6, 7):
+		cv.put(x, -4, bone.darkened(0.4))
+	_face(cv, eye, step)
+	for side in [-1, 1]:
+		cv.put(side * 3 + step + 1, 2, Color("e05a5a"))
+
+
+static func _royal_king(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone)
+	var gold := Color("ffe830")
+	var orange := Color("ffa020")
+	cv.box(-7, -9, 7, -5, gold, true, 0.15)
+	var gems := [Color("e0242a"), Color("8ad040"), Color("1e9bff"), Color("9a3aa0")]
+	var tips := [-7, -3, 2, 6]
+	for i in 4:
+		cv.box(tips[i], -11, tips[i] + 1, -10, gold, true)
+		cv.put(tips[i], -12, gems[i].lightened(0.25))
+		cv.put(tips[i] + 1, -12, gems[i])
+	for x in range(-7, 8):
+		cv.put(x, -6, orange)
+	for x in [-4, 4]:
+		for y in range(-8, -5):
+			cv.put(x, y, orange)
+	cv.put(0, -8, Color("ff5a5a"))
+	for x in range(-1, 2):
+		cv.put(x, -7, Color("e0242a"))
+	cv.put(0, -6, Color("a01018"))
+	for x in range(-6, 7):
+		cv.put(x, -4, bone.darkened(0.4))
+	_face(cv, eye, step)
+
+
+static func _jester(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone)
+	cv.poly([Vector2(-7.5, -6.5), Vector2(-1.5, -6.5), Vector2(-3, -10), Vector2(-7, -12.5),
+		Vector2(-11.5, -12.5), Vector2(-9.5, -10)], Color("e0242a"), true, 0.1)
+	cv.poly([Vector2(7.5, -6.5), Vector2(1.5, -6.5), Vector2(3, -10), Vector2(7, -12.5),
+		Vector2(11.5, -12.5), Vector2(9.5, -10)], Color("3aa060"), true, 0.1)
+	cv.poly([Vector2(-2.5, -6.5), Vector2(2.5, -6.5), Vector2(1.2, -11), Vector2(0, -15.5),
+		Vector2(-1.2, -11)], Color("1f4fc0"), true, 0.1)
+	var bell := Color("ffb020")
+	for q in [Vector2(-11.5, -12.5), Vector2(0, -16.5), Vector2(11.5, -12.5)]:
+		cv.ellipse(q.x, q.y, 1.5, 1.5, bell, true)
+	for x in [-5, 0, 5]:
+		cv.put(x, -8, bell)
+	for x in range(-7, 8):
+		cv.put(x, -7, DARK)
+	cv.box(-8, -6, 8, -5, Color("ffe830"), true)
+	for x in range(-6, 7):
+		cv.put(x, -4, bone.darkened(0.4))
+	_face(cv, eye, step)
+
+
+static func _dragon(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	# a tail curling up behind, and grey horns
+	var m := 1 if face >= 0 else -1
+	var tail := Color("60c8a0")
+	var path := _flip([Vector2(-6, 6), Vector2(-9, 7), Vector2(-11, 6), Vector2(-12, 4),
+		Vector2(-12, 1), Vector2(-13, -1)], m)
+	cv.line(path, tail)
+	for q in path:
+		cv.put(int(q.x), int(q.y) + 1, tail.darkened(0.2))
+	cv.poly(_flip([Vector2(-13, -5), Vector2(-16, -0.5), Vector2(-10.5, -0.5)], m), tail.lightened(0.05), true)
+	var horn := Color("8c95a5")
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-3.5, -8), Vector2(-6.5, -6.5), Vector2(-9, -10), Vector2(-9.5, -14),
+			Vector2(-7.5, -11.5)], side), horn, true)
+	_skull(cv, bone, 0.2)
+	# scales
+	for y in range(-9, 4):
+		for x in range(-8, 9):
+			if x * x + (y + 1.5) * (y + 1.5) > 56.0:
+				continue
+			var u := posmod(x + posmod(floori(y / 3.0), 2) * 2, 4)
+			var v := posmod(y, 3)
+			if (v == 2 and (u == 1 or u == 2)) or (v == 1 and (u == 0 or u == 3)):
+				cv.darken(x, y, 0.22)
+	_face(cv, eye, step)
+	var brow := Color("2f7a4a")
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		for q in [Vector2i(-2, -3), Vector2i(-1, -2), Vector2i(0, -2), Vector2i(1, -1)]:
+			cv.put(sx + q.x * side * -1, q.y, brow)
+	# a teal plate under the chin
+	var plate := Color("20a080")
+	for x in range(-5, 6):
+		cv.put(x, 7, plate.lightened(0.1) if x < 0 else plate)
+	for x in range(-4, 5):
+		cv.put(x, 8, plate.darkened(0.15))
+
+
+static func _executioner(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	# an axe behind
+	var m := 1 if face >= 0 else -1
+	cv.line(_flip([Vector2(-10, 9), Vector2(-10, -7)], m), Color("5a3a22"))
+	cv.poly(_flip([Vector2(-10.5, -6.5), Vector2(-14, -9), Vector2(-15.5, -4), Vector2(-14, 0.5),
+		Vector2(-10.5, -2)], m), Color("3a3a46"), true)
+	for q in [Vector2(-15, -6), Vector2(-15, -5), Vector2(-15, -4), Vector2(-15, -3), Vector2(-14, -8), Vector2(-14, -1)]:
+		cv.put(int(q.x) * m, int(q.y), Color("c0c4d0"))
+	_skull(cv, bone)
+	# a slate-grey hood, tied in a knot on top
+	var hood := Color("5a6278")
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-0.5, -9), Vector2(-3, -12.5), Vector2(-6.5, -14), Vector2(-6, -11.5),
+			Vector2(-3, -8.5)], side), hood, true)
+	cv.ellipse(0, -1.5, 9.0, 9.0, hood, true, 0.3, 4)
+	cv.put(0, -10, hood.darkened(0.3))
+	var stitch := hood.darkened(0.55)
+	cv.line([Vector2(-3, -8), Vector2(3, -3)], stitch)
+	cv.line([Vector2(3, -8), Vector2(-3, -3)], stitch)
+	for q in [Vector2i(-4, -7), Vector2i(-4, -6), Vector2i(4, -7), Vector2i(5, -6)]:
+		cv.put(q.x, q.y, Color("dde4ee"))
+	_face(cv, eye, step)
+
+
+# --- The Skullsons ---------------------------------------------------
+static func _baby(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.2)
+	var fluff := bone.lightened(0.06)
+	for q in [Vector3(-7, -3, 2.6), Vector3(7, -3, 2.6), Vector3(-6, -7, 3.0), Vector3(6, -7, 3.0),
+			Vector3(-2, -9.5, 3.2), Vector3(2.5, -9.5, 3.2), Vector3(0, -6, 3.0)]:
+		cv.ellipse(q.x, q.y, q.z, q.z * 0.9, fluff, true, 0.15)
+	_face(cv, eye, step, "veins", 2.7)
+	# a dummy
+	var blue := Color("2050f0")
+	cv.ellipse(-2, 6, 2.1, 1.8, blue, true)
+	cv.ellipse(2, 6, 2.1, 1.8, blue, true)
+	var red := Color("e8202a")
+	cv.put(0, 5, red)
+	for x in range(-1, 2):
+		cv.put(x, 6, red.darkened(0.1))
+
+
+static func _sis(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# star-shaped spiky hair
+	var pts := []
+	for i in 19:
+		var a := PI * 0.82 + PI * 1.36 * i / 18.0
+		var rad := 11.5 if i % 2 == 1 else 7.0
+		pts.append(Vector2(cos(a) * rad, sin(a) * rad - 2.5))
+	pts.append(Vector2(6, 2))
+	pts.append(Vector2(-6, 2))
+	cv.poly(pts, bone.lightened(0.04), true, 0.15)
+	_skull(cv, bone, 0.2)
+	_face(cv, eye, step, "veins", 2.7)
+	cv.box(-6, 7, 6, 8, Color("e8202a"), true)
+
+
+static func _bro(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.2)
+	# spiky flat-top hair
+	for x in range(-8, 9):
+		var h := absi(posmod(x + 8, 4) - 2)
+		for y in range(-13 + h, -3):
+			cv.put(x, y, cv.lit(bone.lightened(0.04), Vector2(x / 9.5, (y + 8.0) / 6.5) * 0.85, x, y, 0.15))
+	for x in range(-8, 9):
+		cv.put(x, -3, bone.darkened(0.18))
+	_face(cv, eye, step, "veins", 2.7)
+
+
+static func _mom(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.2)
+	# a very tall blue beehive
+	var blue := Color("1496ff")
+	cv.ellipse(0, -13, 6.8, 9.8, blue, true, 0.1)
+	for q in [Vector3(-5, -6, 3.2), Vector3(5, -6, 3.2), Vector3(-6, -12, 2.6), Vector3(6, -13, 2.6),
+			Vector3(-4, -19, 2.8), Vector3(4, -19, 2.8)]:
+		cv.ellipse(q.x, q.y, q.z, q.z, blue, true, 0.1)
+	var curl := Color("0a3eb0")
+	for q in [Vector2i(-3, -18), Vector2i(2, -16), Vector2i(-2, -12), Vector2i(3, -10),
+			Vector2i(-5, -8), Vector2i(1, -7), Vector2i(4, -20), Vector2i(-1, -21), Vector2i(-5, -14), Vector2i(5, -14)]:
+		cv.put(q.x, q.y, curl)
+		cv.put(q.x + 1, q.y + 1, curl)
+		cv.put(q.x, q.y + 2, curl)
+	_face(cv, eye, step, "veins", 2.7)
+
+
+static func _dad(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a tall, bald head with stubble round the mouth
+	cv.box(-5, 3, 5, 7, bone.darkened(0.05), true, 0.2)
+	cv.ellipse(0, -5.5, 7.4, 12.0, bone, true, 0.2)
+	cv.ellipse(0, 4.5, 6.6, 3.6, Color("c8b850"), true, 0.8, 99, 2)
+	_face(cv, eye, step, "big", 2.4, bone)
+	cv.line([Vector2(-3, -15), Vector2(-2, -17), Vector2(0, -18), Vector2(2, -17)], DARK)
+	cv.line([Vector2(0, -14), Vector2(1, -16), Vector2(3, -17), Vector2(5, -16)], DARK)
+
+
+static func _donut(cv: Canvas, eye: Color, step: int) -> void:
+	var dough := Color("e8dcc8")
+	cv.ellipse(0, 0, 9.6, 9.6, dough, true, 0.25)
+	# pink icing with a wavy edge
+	var pink := Color("e88090")
+	for y in range(-10, 11):
+		for x in range(-10, 11):
+			var q := Vector2(x, y)
+			var edge := 8.2 + 0.7 * sin(q.angle() * 6.0)
+			if q.length() <= edge:
+				cv.put(x, y, cv.lit(pink, q / 9.6, x, y, 0.1))
+	cv.ellipse(0, 1.5, 3.1, 3.1, Color("a87848"), true)
+	for q in [Vector3(-6, -5, 0), Vector3(-1, -7, 1), Vector3(3, -7, 0), Vector3(7, -3, 1),
+			Vector3(-8, 1, 1), Vector3(6, 3, 0), Vector3(-6, 5, 0), Vector3(4, 6, 1), Vector3(-3, 8, 0)]:
+		cv.put(int(q.x), int(q.y), Color("f5e070"))
+		cv.put(int(q.x) + int(q.z == 0), int(q.y) + int(q.z), Color("e0c850"))
+	for q in [Vector2i(-4, -7), Vector2i(5, -6), Vector2i(-8, -2), Vector2i(8, 0), Vector2i(-5, 7), Vector2i(2, 8), Vector2i(7, 5)]:
+		cv.put(q.x, q.y, Color("4aa0e0"))
+	# face: ring eyes, a nose in the hole, and teeth
+	for side in [-1, 1]:
+		var ex: int = side * 4 + step
+		cv.ellipse(ex, -2, 2.3, 2.3, DARK, false)
+		cv.put(ex, -2, eye)
+		cv.put(ex - 1, -3, Color(1, 1, 1, 0.8))
+	cv.put(step, 0, DARK)
+	for x in range(-1, 2):
+		cv.put(step + x, 1, DARK)
+	for x in range(-2, 3):
+		cv.put(step + x, 2, DARK)
+	for x in [-2, 0, 2]:
+		cv.put(x, 6, DARK)
+		cv.put(x, 7, DARK)

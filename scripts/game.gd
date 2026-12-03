@@ -207,6 +207,38 @@ func buy_skin(id: String) -> bool:
 	return true
 
 
+## Opens a pack: spends its price and gives a random skin from it. A skin
+## you already own gives back half the price instead. Returns {"id", "new",
+## "refund"}, or an empty Dictionary if there aren't enough gems.
+func open_pack(pack_id: String) -> Dictionary:
+	var pack := Skins.find_pack(pack_id)
+	if pack.is_empty() or not can_afford(pack["price"]):
+		return {}
+	if not infinite_gems:
+		gem_bag -= int(pack["price"])
+	var id := Skins.roll(pack_id)
+	var out := {"id": id, "new": not owns_skin(id), "refund": 0}
+	if out["new"]:
+		owned_skins.append(id)
+	else:
+		out["refund"] = int(pack["price"]) / 2
+		if not infinite_gems:
+			gem_bag += out["refund"]
+	save_progress()
+	return out
+
+
+## Every skin you own, in shop order (MAKE YOUR OWN last).
+func owned_skin_ids() -> Array:
+	var out := []
+	for s in Skins.SKINS:
+		if owns_skin(s["id"]):
+			out.append(s["id"])
+	if owns_skin(Skins.CUSTOM_ID):
+		out.append(Skins.CUSTOM_ID)
+	return out
+
+
 func can_afford(cost: int) -> bool:
 	return infinite_gems or gem_bag >= cost
 
