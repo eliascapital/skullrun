@@ -280,6 +280,34 @@ func _draw() -> void:
 			for i in 3:
 				var x := rng.randf_range(0, SEGMENT - 80)
 				draw_rect(Rect2(x, ground - 34, 70, 44), color)
+		"fields":
+			# the Reaper's lands: his castle far away, dead trees, broken fences and old windmills
+			if depth < 0.5:
+				_castle(rng.randf_range(SEGMENT * 0.35, SEGMENT * 0.6), ground - 20.0)
+			for i in 3:
+				_tree(rng.randf_range(0, SEGMENT), ground - 20, rng)
+			for i in 3:
+				var x := rng.randf_range(0, SEGMENT - 160)
+				var fy := ground - 22.0
+				for k in 6:
+					var px := x + k * 28.0
+					var lean := rng.randf_range(-0.2, 0.2)
+					draw_line(Vector2(px, fy + 10), Vector2(px + lean * 20.0, fy - 24 - rng.randf_range(0, 8)), color, 4.0)
+				if rng.randf() < 0.8:
+					draw_line(Vector2(x, fy - 14), Vector2(x + 140, fy - 10), color, 3.0)
+				draw_line(Vector2(x, fy - 2), Vector2(x + 90, fy - 4), color, 3.0)
+			if depth > 0.5:
+				var mx := rng.randf_range(80, SEGMENT - 80)
+				var mh := 150.0
+				draw_colored_polygon(PackedVector2Array([Vector2(mx - 24, ground - 10), Vector2(mx - 12, ground - mh),
+					Vector2(mx + 12, ground - mh), Vector2(mx + 24, ground - 10)]), color)
+				var hub := Vector2(mx, ground - mh + 6)
+				for k in 4:
+					var a := k * TAU / 4.0 + 0.4
+					var tip := hub + Vector2(cos(a), sin(a)) * 70.0
+					var side := Vector2(cos(a + PI / 2), sin(a + PI / 2)) * 9.0
+					draw_line(hub, tip, color, 4.0)
+					draw_colored_polygon(PackedVector2Array([hub + (tip - hub) * 0.35, tip, tip + side, hub + (tip - hub) * 0.35 + side]), color)
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)
@@ -299,6 +327,25 @@ func _cave_roof(rng: RandomNumberGenerator) -> void:
 		var slen := rng.randf_range(30, 120) * (0.6 + depth * 0.6)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - w, 20), Vector2(x + w, 20), Vector2(x + w * 0.3, 20 + slen * 0.4),
 			Vector2(x, 20 + slen)]), color)
+
+
+## The Reaper's castle on a hill, far away, with a red light in its tower.
+func _castle(x: float, base: float) -> void:
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 180, base + 20), Vector2(x - 60, base - 50),
+		Vector2(x + 70, base - 56), Vector2(x + 190, base + 20)]), color)
+	var b := base - 50.0
+	draw_rect(Rect2(x - 70, b - 70, 140, 72), color)
+	for k in 8:
+		draw_rect(Rect2(x - 70 + k * 19.0, b - 80, 11, 12), color)
+	for s in [-1.0, 1.0]:
+		var tx: float = x + s * 78.0
+		draw_rect(Rect2(tx - 16, b - 120, 32, 122), color)
+		draw_colored_polygon(PackedVector2Array([Vector2(tx - 21, b - 120), Vector2(tx, b - 168), Vector2(tx + 21, b - 120)]), color)
+	draw_rect(Rect2(x - 14, b - 170, 28, 110), color)
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 19, b - 170), Vector2(x, b - 230), Vector2(x + 19, b - 170)]), color)
+	draw_rect(Rect2(x - 4, b - 150, 8, 12), Color(Config.COLOR_ACCENT, 0.35))
+	draw_rect(Rect2(x - 70 + 20, b - 40, 6, 9), Color(Config.COLOR_ACCENT, 0.18))
+	draw_rect(Rect2(x + 40, b - 34, 6, 9), Color(Config.COLOR_ACCENT, 0.18))
 
 
 func _tree(x: float, base: float, rng: RandomNumberGenerator) -> void:

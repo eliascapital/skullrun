@@ -193,6 +193,11 @@ a { color: inherit; }
 /* a wide card fills two columns, so count it as two when keeping rows full */
 .enemies .wide { grid-column: span 2; }
 @media (max-width: 460px) { .enemies .wide { grid-column: auto; } }
+/* a full card fills a whole row (picture on the left), so it never leaves a hole */
+.enemies .full { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 28px; text-align: left; }
+.enemies .full img { margin: 0; height: 130px; }
+.enemies .full div { max-width: 520px; }
+@media (max-width: 460px) { .enemies .full { flex-direction: column; text-align: center; gap: 4px; } }
 .enemies .boss-card {
   background: radial-gradient(circle at 50% 30%, rgba(230, 57, 70, 0.22), var(--panel) 70%);
   border-color: rgba(255, 209, 102, 0.45);

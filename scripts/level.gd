@@ -40,6 +40,7 @@ const Snake = preload("res://scripts/objects/snake.gd")
 const Olive = preload("res://scripts/objects/olive.gd")
 const FakeWall = preload("res://scripts/objects/fake_wall.gd")
 const Troll = preload("res://scripts/objects/troll.gd")
+const HorseRider = preload("res://scripts/objects/horse_rider.gd")
 const FallingStalactite = preload("res://scripts/objects/falling_stalactite.gd")
 const Jett = preload("res://scripts/objects/jett.gd")
 const ReaperBoss = preload("res://scripts/objects/reaper_boss.gd")
@@ -72,7 +73,7 @@ var flame_jets: Array = []
 var witches: Array = []
 var magma: Array = []
 var guards: Array = []
-var critters: Array = []  # snakes and olives (they need to know where the player is)
+var critters: Array = []  # snakes, olives and horse riders (they need to know where the player is)
 var trolls: Array = []
 var stalactites: Array = []
 var fake_walls: Node2D
@@ -386,6 +387,12 @@ func _build_objects() -> Vector2:
 					cr.is_solid = is_solid_at
 					objects.add_child(cr)
 					critters.append(cr)
+				"k":
+					var hr := HorseRider.new()
+					hr.position = center + Vector2(0, -6)
+					hr.is_solid = is_solid_at
+					objects.add_child(hr)
+					critters.append(hr)
 				"t":
 					var tr := Troll.new()
 					tr.position = center + Vector2(0, -14)

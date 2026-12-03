@@ -13,7 +13,7 @@ name: Moonlit Graveyard          <- shown on the level menu and HUD
 theme: graveyard                 <- crypt, graveyard, bonecaves, forge, tower,
                                     frost, wells, ossuary, throne, abyss, keep,
                                     bog, cauldron, circus, serpent, olive,
-                                    cave or hollow
+                                    cave, hollow or plains
 about: Double jump, skeletons     <- short description for the website's level list
 abilities: jump double           <- any of: jump double dash wall slam (leave it out for all of them)
 banner: NEW POWER: DOUBLE JUMP!  <- optional message shown at the start
@@ -79,6 +79,7 @@ that their bottoms line up.
 | `!`  | falling stalactite: put it in the cell right under a ceiling. When the skull passes under it, it shakes for half a second and drops (deadly while falling), smashes on the ground, and grows back 3 seconds later. Running under is safe, stopping isn't, so keep them away from spots where players must wait (flame jets, moving platforms, guards) and from checkpoints |
 | `r`  | the Reaper's own fight (level 40). Put him on the floor of an arena with a wall at each end and plenty of room above (he flings the skull up and away). He can't be hurt: survive 30 seconds and he throws the skull to the boss of the level, landing high over the left side of the boss's arena. So use him together with `O`, and make his arena's walls too tall to climb back out |
 | `O`  | Jett the Scarecrow boss (one boss per level). Put him on the floor of an arena with a wall at each end, at least 30 tiles wide, with the ceiling about 11 tiles up (he leaps high, and when he's crazy rocks fall from that ceiling). He throws a sickle that comes back high, summons witches, hops at you and leaps to plunge his pole into the ground; it gets stuck, and that's the only time a stomp hurts him. 5 hits, and at 3 he goes crazy. The exit `E` stays hidden until he's defeated |
+| `k`  | skeleton horse rider: the horse trots back and forth (turning at walls and ledges, and turning round if you sneak up behind it). When you're close in front, the rider lifts his flaming sword, then swings it down in front of the horse (about 2 tiles past its head). Jump on the horse's head to knock it out: the rider falls off and walks on as a normal skeleton `S`. Landing on the rider's back just bounces you up. It's too big for a ground slam. Needs 3 empty rows above the ground and room to turn, so fence it in with 1-tile posts. Riders don't come back when you respawn |
 | `&`  | Griselda, the witch who puts up the hint signs (end of level 38). Put her just right of a sign. When the skull comes close she tells her story (the skull waits, JUMP skips a line) and flies off |
 | `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead) |
 

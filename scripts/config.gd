@@ -189,6 +189,15 @@ const THEMES := {
 		"hazard": Color("f4e4c8"), "liquid": Color("ff7a1f"),
 		"moon": false, "scenery": "pumpkins", "style": "stone",
 	},
+	# The Reaper's lands: open plains where his skeleton riders patrol (levels 41-45)
+	"plains": {
+		"sky_top": Color("100814"), "sky_bottom": Color("4a1a26"),
+		"far": Color("22101c"), "near": Color("2c1520"),
+		"tile": Color("4a3c34"), "tile_dark": Color("322822"), "tile_light": Color("62524a"),
+		"tile_top": Color("c9a35a"), "platform": Color("7a5a3a"),
+		"hazard": Color("eee0c8"), "liquid": Color("ff5a3a"),
+		"moon": true, "scenery": "fields",
+	},
 }
 
 const DEFAULT_THEME := "crypt"
