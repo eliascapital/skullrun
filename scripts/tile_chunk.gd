@@ -46,13 +46,16 @@ func _draw() -> void:
 				draw_block(self, grid, x, y, colors)
 			elif c == "I":
 				_draw_ice(x, y, p)
+			elif c == "=":
+				_draw_cloud(x, y, p)
 			elif c == "-":
 				draw_rect(Rect2(p, Vector2(T, 10)), plank.darkened(0.3))
 				draw_rect(Rect2(p, Vector2(T, 7)), plank)
 				draw_rect(Rect2(p, Vector2(T, 2)), plank.lightened(0.25))
 				if (x + y) % 2 == 0:
 					draw_line(p + Vector2(8, 10), p + Vector2(4, 20), plank.darkened(0.45), 2.0)
-			# fake walls `%` are drawn by fake_wall.gd, so they can fade as you walk in
+			# fake walls `%` are drawn by fake_wall.gd, so they can fade as you walk in,
+			# and vanishing blocks `?` by vanish_block.gd
 
 
 ## Draws one ground block at cell (x, y). Also used for fake walls, which pass
@@ -233,3 +236,48 @@ func _draw_ice(x: int, y: int, p: Vector2) -> void:
 			var ix := p.x + 5 + k * 10 + (h / (k + 3)) % 4
 			var il := 5.0 + (h / (k + 1)) % 8
 			draw_colored_polygon(PackedVector2Array([Vector2(ix - 3, i0.y), Vector2(ix + 3, i0.y), Vector2(ix, i0.y + il)]), ice)
+
+
+func _is_cloud(x: int, y: int) -> bool:
+	if y < 0 or x < 0:
+		return false
+	if y >= grid.size():
+		return true
+	var row: String = grid[y]
+	return x < row.length() and row[x] == "="
+
+
+## Clouds (`=`): solid, fluffy and white, for Alexandra's arena in the sky.
+## Bumpy lumps along the top and sides, a soft blue shadow underneath.
+func _draw_cloud(x: int, y: int, p: Vector2) -> void:
+	var white := Color("fbf6ff")
+	var soft := Color("e4dcf6")
+	var shade := Color("b8b4e0")
+	var h := _hash(x, y)
+	var up := _is_cloud(x, y - 1)
+	var down := _is_cloud(x, y + 1)
+	var left := _is_cloud(x - 1, y)
+	var right := _is_cloud(x + 1, y)
+	var deep := up and _is_cloud(x, y - 2) and left and right
+	draw_rect(Rect2(p, Vector2(T, T)), soft if deep else white)
+	if deep:
+		if h % 3 == 0:
+			draw_colored_polygon(_lump(p + Vector2(8 + h % 16, 8 + (h / 7) % 16), 6.0), Color(white, 0.8))
+		return
+	# soft shading towards the bottom
+	draw_rect(Rect2(p + Vector2(0, 18), Vector2(T, 14)), Color(soft, 0.7))
+	if not down:
+		draw_rect(Rect2(p + Vector2(0, T - 6), Vector2(T, 6)), shade)
+		draw_colored_polygon(_lump(p + Vector2(8 + h % 6, T - 4), 7.0), shade)
+		draw_colored_polygon(_lump(p + Vector2(22 + h % 5, T - 3), 6.0), shade)
+	if not up:
+		# fluffy bumps on top (they poke up a little out of the tile)
+		draw_colored_polygon(_lump(p + Vector2(7, 4), 9.0 + h % 3), white)
+		draw_colored_polygon(_lump(p + Vector2(18, 1), 11.0 + (h / 3) % 3), white)
+		draw_colored_polygon(_lump(p + Vector2(28, 5), 8.0 + (h / 5) % 3), white)
+		draw_rect(Rect2(p + Vector2(10, -6 - (h % 3)), Vector2(10, 3)), Color(1, 1, 1, 0.9))
+	if not left:
+		draw_colored_polygon(_lump(p + Vector2(2, 16), 9.0), white)
+	if not right:
+		draw_colored_polygon(_lump(p + Vector2(T - 2, 14), 9.0), white)
+		draw_rect(Rect2(p + Vector2(T - 4, 18), Vector2(4, 10)), Color(shade, 0.6))

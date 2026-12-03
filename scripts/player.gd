@@ -67,6 +67,9 @@ var held := false
 ## Extra spin and size for drawing (the Reaper's big throw).
 var tumble := 0.0
 var draw_scale := 1.0
+## Cutscenes walk the frozen skull about: -1 = left, 1 = right, 0 = stand still.
+var auto_walk := 0.0
+const AUTO_WALK_SPEED := 150.0
 
 var facing := 1.0
 var _air_jumps := 0
@@ -183,7 +186,11 @@ func _physics_process(delta: float) -> void:
 	_update_gravity_zone(delta)
 	var g := gravity_dir
 	if frozen:
-		velocity.x = move_toward(velocity.x, 0.0, GROUND_FRICTION * delta)
+		if auto_walk != 0.0:
+			velocity.x = auto_walk * AUTO_WALK_SPEED
+			facing = signf(auto_walk)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, GROUND_FRICTION * delta)
 		_fall(delta, g)
 		move_and_slide()
 		return
@@ -603,6 +610,7 @@ func respawn() -> void:
 	held = false
 	tumble = 0.0
 	draw_scale = 1.0
+	auto_walk = 0.0
 	_rolling = false
 	_roll_spin = 0.0
 	_safe_time = RESPAWN_SAFE_TIME

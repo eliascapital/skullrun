@@ -198,6 +198,15 @@ const THEMES := {
 		"hazard": Color("eee0c8"), "liquid": Color("ff5a3a"),
 		"moon": true, "scenery": "fields",
 	},
+	# Round the Reaper's castle walls, with vanishing blocks (levels 46-50)
+	"castle": {
+		"sky_top": Color("0a0816"), "sky_bottom": Color("2e2446"),
+		"far": Color("171226"), "near": Color("201a32"),
+		"tile": Color("47445a"), "tile_dark": Color("312f40"), "tile_light": Color("5e5a74"),
+		"tile_top": Color("a898e0"), "platform": Color("6a5a48"),
+		"hazard": Color("e8e2f6"), "liquid": Color("b07cff"),
+		"moon": true, "scenery": "ramparts",
+	},
 }
 
 const DEFAULT_THEME := "crypt"

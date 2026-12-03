@@ -308,6 +308,38 @@ func _draw() -> void:
 					var side := Vector2(cos(a + PI / 2), sin(a + PI / 2)) * 9.0
 					draw_line(hub, tip, color, 4.0)
 					draw_colored_polygon(PackedVector2Array([hub + (tip - hub) * 0.35, tip, tip + side, hub + (tip - hub) * 0.35 + side]), color)
+		"ramparts":
+			# right under the Reaper's castle: towers far off, the castle wall up close
+			if depth < 0.5:
+				for i in 5:
+					var x := i * SEGMENT / 5.0 + rng.randf_range(0, 80)
+					var th := rng.randf_range(260, 380)
+					var tw := rng.randf_range(44, 70)
+					draw_rect(Rect2(x, ground - th, tw, th + 20), color)
+					draw_colored_polygon(PackedVector2Array([Vector2(x - 8, ground - th), Vector2(x + tw * 0.5, ground - th - tw * 1.8),
+						Vector2(x + tw + 8, ground - th)]), color)
+					draw_rect(Rect2(x + tw * 0.5 - 4, ground - th + 40, 8, 14), Color(Config.COLOR_ACCENT, 0.3))
+			else:
+				var wall_top := ground - 150.0
+				draw_rect(Rect2(0, wall_top, SEGMENT, 200), color)
+				for k in int(SEGMENT / 48.0):
+					draw_rect(Rect2(k * 48.0, wall_top - 18, 28, 20), color)
+				for i in 2:
+					var x := rng.randf_range(60, SEGMENT - 160)
+					draw_rect(Rect2(x, wall_top - 110, 90, 130), color)
+					for k in 4:
+						draw_rect(Rect2(x + k * 24.0, wall_top - 128, 16, 20), color)
+				for i in 6:
+					var x := rng.randf_range(20, SEGMENT - 40)
+					var wy := wall_top + rng.randf_range(30, 80)
+					draw_rect(Rect2(x, wy, 12, 20), Color(Config.COLOR_PURPLE, 0.22))
+					draw_arc(Vector2(x + 6, wy), 6.0, PI, TAU, 6, Color(Config.COLOR_PURPLE, 0.22), 2.0)
+				for i in 3:
+					# tattered banners hanging from the wall
+					var x := rng.randf_range(40, SEGMENT - 60)
+					draw_colored_polygon(PackedVector2Array([Vector2(x, wall_top + 4), Vector2(x + 26, wall_top + 4),
+						Vector2(x + 26, wall_top + 70), Vector2(x + 13, wall_top + 58), Vector2(x, wall_top + 70)]),
+						Color(Config.COLOR_ACCENT_DARK, 0.5))
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)
