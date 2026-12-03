@@ -46,6 +46,9 @@ const Jett = preload("res://scripts/objects/jett.gd")
 const ReaperBoss = preload("res://scripts/objects/reaper_boss.gd")
 const Griselda = preload("res://scripts/objects/griselda.gd")
 const CollabPicture = preload("res://scripts/objects/collab_picture.gd")
+const VanishBlock = preload("res://scripts/objects/vanish_block.gd")
+const UnicornCage = preload("res://scripts/objects/unicorn_cage.gd")
+const Alexandra = preload("res://scripts/objects/alexandra.gd")
 
 ## Warp portal pairs: map letter -> colour.
 const WARP_COLORS := {
@@ -62,7 +65,7 @@ var height := 0
 
 var player: Player
 var hud: Hud
-var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown or Jett the Scarecrow
+var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow or Alexandra
 var boss_name := ""
 var reaper: Reaper
 var reaper_boss: ReaperBoss  # the Reaper fighting you himself, before Jett
@@ -78,6 +81,8 @@ var critters: Array = []  # snakes, olives and horse riders (they need to know w
 var trolls: Array = []
 var stalactites: Array = []
 var fake_walls: Node2D
+var vanish_blocks: Node2D
+var cages: Array = []  # baby unicorns locked up in the Reaper's castle (level 50)
 var cracked := {}  # Vector2i cell -> cracked block
 
 var total_gems := 0
@@ -152,7 +157,7 @@ func is_solid_at(world_pos: Vector2) -> bool:
 	if y >= height:
 		return true
 	var c: String = (grid[y] as String)[x]
-	return c == "#" or c == "-" or c == "X" or c == "I" or c == "H" or c == "m" or c == "*"
+	return c == "#" or c == "-" or c == "X" or c == "I" or c == "H" or c == "m" or c == "?" or c == "=" or c == "*"
 
 
 ## The map character at a world position ("." outside the map).
@@ -218,7 +223,7 @@ func _build_tiles() -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	add_child(body)
-	for ch in ["#", "I", "-", "m", "*"]:
+	for ch in ["#", "I", "-", "m", "?", "=", "*"]:
 		var open := {}  # "x0,x1" -> Rect2i of rows above that can grow down
 		var done: Array[Rect2i] = []
 		for y in height:
@@ -336,7 +341,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O":
+				"K", "L", "A", "O", "u":
 					if c == "K":
 						boss = BoneKing.new()
 						boss.position = center + Vector2(0, -28)
@@ -349,6 +354,10 @@ func _build_objects() -> Vector2:
 						boss = Jett.new()
 						boss.position = center + Vector2(0, -28)
 						boss_name = Jett.BOSS_NAME
+					elif c == "u":
+						boss = Alexandra.new()
+						boss.position = center + Vector2(0, 16.0 - Alexandra.FEET)
+						boss_name = Alexandra.BOSS_NAME
 					else:
 						boss = Lich.new()
 						boss.position = center
@@ -414,6 +423,12 @@ func _build_objects() -> Vector2:
 					reaper_boss.level = self
 					reaper_boss.position = center
 					objects.add_child(reaper_boss)
+				"q":
+					var cage := UnicornCage.new()
+					cage.position = center + Vector2(0, 16)
+					cage.index = cages.size()
+					objects.add_child(cage)
+					cages.append(cage)
 				"&":
 					griselda = Griselda.new()
 					griselda.level = self
@@ -512,14 +527,21 @@ func _build_objects() -> Vector2:
 			x += run
 	_build_gravity_zones(objects)
 	var has_fake := false
+	var has_vanish := false
 	for row in grid:
 		if (row as String).contains("%"):
 			has_fake = true
+		if (row as String).contains("?"):
+			has_vanish = true
 	if has_fake:
 		fake_walls = FakeWall.new()
 		fake_walls.grid = grid
 		fake_walls.colors = colors
 		add_child(fake_walls)
+	if has_vanish:
+		vanish_blocks = VanishBlock.new()
+		vanish_blocks.grid = grid
+		add_child(vanish_blocks)
 	for letter in warps:
 		var pair: Array = warps[letter]
 		if pair.size() != 2:
@@ -595,6 +617,8 @@ func _build_player(start: Vector2) -> void:
 		griselda.player = player
 	if fake_walls:
 		fake_walls.player = player
+	if vanish_blocks:
+		vanish_blocks.player = player
 	if reaper:
 		reaper.player = player
 		player.respawned.connect(reaper.reset)
@@ -678,7 +702,10 @@ func _set_cell(cell: Vector2i, c: String) -> void:
 
 
 func _on_boss_defeated() -> void:
-	hud.show_banner("%s IS DEFEATED!\nThe way out is open." % boss_name, 3.5, 26)
+	var text := "%s IS DEFEATED!\nThe way out is open." % boss_name
+	if boss and boss.has_method("defeat_text"):
+		text = boss.defeat_text()
+	hud.show_banner(text, 3.5, 26)
 	if exit_portal:
 		exit_portal.visible = true
 		exit_portal.process_mode = Node.PROCESS_MODE_INHERIT

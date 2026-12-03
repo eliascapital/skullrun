@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 45 levels, four bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 50 levels, five bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A` and `O`).
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O` and `u`).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
   controls section and the in-game How to Play panel (`scripts/ui/title_screen.gd`) if it has a key.
@@ -25,9 +25,10 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   Give drawing code a `static func draw_<name>(ci: CanvasItem, ...)` so it can be reused
   for that picture (see `reaper.gd`, `lich.gd`). The enemy grid is 4 columns (2 on phones):
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
-  Reaper, the troll and the bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
+  Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider) fills a whole row on its own (picture left, words right), so it never leaves a hole.
+  rider, and Alexandra the Unicorn as a `full boss-card`) fills a whole row on its own (picture left,
+  words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
   card counts as one). Skins with a `"season"` go on the SEASONAL tab under that season's
@@ -220,6 +221,34 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   0.6 s when it can't hurt you); landing on the rider's back bounces you without hurting anything.
   Slamming onto it just bounces (no `slam_hit`). Riders are in `level.critters` and don't reset on
   respawn, so never make a route depend on one.
+
+### Map characters added in levels 46–50 (theme `castle`: round the Reaper's castle)
+- Theme `castle`: grey-violet stone, lilac tops, purple moat, a moon, scenery `ramparts` (towers
+  on the far layer, the castle wall with battlements, windows and banners on the near layer).
+- `?` vanishing block (`vanish_block.gd`, one node for all of them, like `fake_wall.gd`): solid
+  (merged into the level's collision like `#`, and `is_solid_at` counts it, so walkers walk on it
+  and you can wall jump off it), but not drawn by the tile slices. Fully visible farther than
+  `SHOW_DIST` (9 tiles), gone within `HIDE_DIST` (5 tiles): you see a path from far away and cross
+  it from memory. The block under the skull's feet shimmers for a moment. Gems over the first
+  blocks show the way; let players see a path from 9+ tiles away before they must cross it.
+- `=` cloud: solid, drawn by `TileChunk._draw_cloud` (rects and `_lump`s only, no circles).
+- `q` caged baby unicorn (`unicorn_cage.gd`, in `level.cages`): `jiggle()`, `open()` (the baby
+  hops out and prances). Drawn with `Alexandra.draw_unicorn` at `BABY_SCALE`.
+- `u` Alexandra the Unicorn (`alexandra.gd`, `draw_unicorn`, `unicorn_star.gd`, `rainbow_drop.gd`):
+  5 HP, furious at 3. Her cutscenes are coroutines driven by her own `_tick` signal (emitted from
+  `_physics_process`, so they stop while paused); `_line()` shows a speech bubble over her or the
+  skull (JUMP skips). With cages in the level she hides until the skull comes within 7 tiles of the
+  first cage: the skull walks over (`player.auto_walk`, a frozen skull walking), frees baby 1,
+  starts on lock 2, she swoops in, talks, ZAPS (white flash): the skull and she move to her arena
+  (`drop_point()`), `_sky_layer` (a bright sky, CanvasLayer -98) turns on, the drop spot becomes
+  the respawn point. Fight: ZOOM is the main attack (poof to the far wall, wind-up, scream
+  "ALEXANDRAAA!" (`_scream()`, a rainbow label, `Sfx "scream"`), zoom across at 980 px/s (1180
+  furious), back and forth 3 times (5 furious; furious odd passes go through the air at
+  `AIR_LANE`, so stay down), then DIZZY: the only stompable state. Also STARS (horn volleys) and
+  RAIN (rainbow drops with floor warnings). At 1 HP: `_cage_scene()` drops a golden cage on the
+  skull, "EXPLAIN YOURSELF!", the skull tells its story, she says sorry, `defeated` is emitted
+  (`defeat_text()`: "ALEXANDRA IS YOUR FRIEND NOW!"). Dying resets her to 5 HP; the cutscenes
+  never replay. Her arena should be ~30 tiles wide (one screen), so you always see her zoom.
 
 ### Touch screens and phones
 - `touch_controls.gd`: joystick + jump + dash + pause, pressing the normal input actions
