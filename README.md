@@ -146,7 +146,10 @@ throws two sickles, calls more witches, leaps twice and stamps so hard that rock
 * **Skins**: every gem you carry into an exit portal goes in your gem bag, and the **SHOP**
   on the title screen spends them on skull skins. **Make your own** (500,000 gems) opens the
   skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Thanksgiving
-  and Christmas skins. The skins, their prices, seasons and the maker's choices are in
+  and Christmas skins. The **PACKS** tab sells packs (the Medieval Pack and The Skullsons) that
+  give a random pixel-art skin, each with its own chance (Common to Legendary); a skin you already
+  have gives back half the price. The **BOUGHT** tab shows every skin you own, so seasonal skins
+  stay yours after their season ends. The skins, their prices, seasons and the maker's choices are in
   [`scripts/skins.gd`](scripts/skins.gd). Some secret codes fill the gem bag instead
   (once per save; `GEM_CODES` in `scripts/game.gd`, also kept only as hashes).
 * **How the skull moves** (speed, jump height, dash): the constants at the top of `scripts/player.gd`.
@@ -161,6 +164,7 @@ scripts/game.gd        progress, saving, scene changes, controls
 scripts/level.gd       builds a level from its text file
 scripts/player.gd      the skull
 scripts/skins.gd       skull skins: the shop list, hats, and their drawing code
+scripts/pixel_skins.gd the pixel-art pack skins (Medieval Pack, The Skullsons)
 scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
 levels/                level_01.txt … level_45.txt

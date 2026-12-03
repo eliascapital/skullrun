@@ -9,8 +9,15 @@ extends RefCounted
 ## 6 wide). Skins with a "season" go on the shop's SEASONAL tab instead, under
 ## that season's heading (SEASONS). A new hat needs a name in HATS and a
 ## branch in `draw_hat` (and `draw_hat_back` for parts behind the head).
+##
+## Skins with a "pack" can't be bought on their own: they come out of that
+## pack (PACKS, the shop's PACKS tab) at random, with the "chance" (in %) next
+## to them. They're pixel art, drawn by scripts/pixel_skins.gd (its "art").
+## Every skin you own is on the BOUGHT tab, so you keep seasonal skins after
+## their season ends.
 
 const SkullArt = preload("res://scripts/skull_art.gd")
+const PixelSkins = preload("res://scripts/pixel_skins.gd")
 
 const CUSTOM_ID := "custom"
 const CUSTOM_PRICE := 500000
@@ -51,12 +58,64 @@ const SKINS := [
 		"bone": Color("c89a6a"), "eye": Color("ffe14d"), "hat": "antlers", "fx": ""},
 	{"id": "snowman", "name": "Snowman", "price": 800, "season": "christmas",
 		"bone": Color("ffffff"), "eye": Color("6ec8ff"), "hat": "snowman", "fx": ""},
+	# the Medieval Pack (chances from the owner's slides)
+	{"id": "peasant", "name": "Peasant", "pack": "medieval", "rarity": "common", "chance": 16.67,
+		"art": "peasant", "bone": Color("ece4d0"), "eye": Color("8a5a2a"), "hat": "", "fx": ""},
+	{"id": "royal_king", "name": "Royal King", "pack": "medieval", "rarity": "common", "chance": 16.67,
+		"art": "royal_king", "bone": Color("ece4d0"), "eye": Color("1e9bff"), "hat": "", "fx": ""},
+	{"id": "executioner", "name": "Executioner", "pack": "medieval", "rarity": "common", "chance": 16.67,
+		"art": "executioner", "bone": Color("ece4d0"), "eye": Color("ff2a2a"), "hat": "", "fx": ""},
+	{"id": "knight", "name": "Knight", "pack": "medieval", "rarity": "uncommon", "chance": 11.67,
+		"art": "knight", "bone": Color("ece4d0"), "eye": Color("1e9bff"), "hat": "", "fx": ""},
+	{"id": "ogre", "name": "Ogre", "pack": "medieval", "rarity": "uncommon", "chance": 11.67,
+		"art": "ogre", "bone": Color("9ed860"), "eye": Color("f07a8a"), "hat": "", "fx": ""},
+	{"id": "archer", "name": "Archer", "pack": "medieval", "rarity": "uncommon", "chance": 11.67,
+		"art": "archer", "bone": Color("ece4d0"), "eye": Color("1e9bff"), "hat": "", "fx": ""},
+	{"id": "wizard", "name": "Wizard", "pack": "medieval", "rarity": "rare", "chance": 6.0,
+		"art": "wizard", "bone": Color("ece4d0"), "eye": Color("2aa860"), "hat": "", "fx": ""},
+	{"id": "dark_knight", "name": "Dark Knight", "pack": "medieval", "rarity": "rare", "chance": 6.0,
+		"art": "dark_knight", "bone": Color("ece4d0"), "eye": Color("f07a80"), "hat": "", "fx": ""},
+	{"id": "jester", "name": "Jester", "pack": "medieval", "rarity": "epic", "chance": 2.7,
+		"art": "jester", "bone": Color("ece4d0"), "eye": Color("8cd0ff"), "hat": "", "fx": ""},
+	{"id": "dragon", "name": "Dragon", "pack": "medieval", "rarity": "legendary", "chance": 0.3,
+		"art": "dragon", "bone": Color("7ed890"), "eye": Color("ff2a2a"), "hat": "", "fx": ""},
+	# The Skullsons pack
+	{"id": "baby_bones", "name": "Baby Bones", "pack": "skullsons", "rarity": "common", "chance": 30.0,
+		"art": "baby", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
+	{"id": "little_sis", "name": "Little Sis", "pack": "skullsons", "rarity": "common", "chance": 30.0,
+		"art": "sis", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
+	{"id": "spiky_bro", "name": "Spiky Bro", "pack": "skullsons", "rarity": "uncommon", "chance": 25.0,
+		"art": "bro", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
+	{"id": "beehive_mom", "name": "Beehive Mom", "pack": "skullsons", "rarity": "rare", "chance": 12.0,
+		"art": "mom", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
+	{"id": "couch_dad", "name": "Couch Dad", "pack": "skullsons", "rarity": "epic", "chance": 2.7,
+		"art": "dad", "bone": Color("f2e47e"), "eye": Color("1d1a26"), "hat": "", "fx": ""},
+	{"id": "sprinkles", "name": "Sprinkles", "pack": "skullsons", "rarity": "legendary", "chance": 0.3,
+		"art": "donut", "bone": Color("e88090"), "eye": Color("f2a0b0"), "hat": "", "fx": ""},
 ]
-## The SEASONAL tab's headings, in order: season id, title, colour.
+## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
+## When a season is over, set "on sale" to false (never delete its skins:
+## players who bought them keep them on the BOUGHT tab).
 const SEASONS := [
-	["thanksgiving", "Thanksgiving", Color("ff8c2a")],
-	["christmas", "Christmas", Color("7cff6b")],
+	["thanksgiving", "Thanksgiving", Color("ff8c2a"), true],
+	["christmas", "Christmas", Color("7cff6b"), true],
 ]
+
+## The PACKS tab. Opening a pack costs "price" gems and gives one of its skins
+## at random (each skin's "chance"). A skin you already have gives back half
+## the price.
+const PACKS := [
+	{"id": "medieval", "name": "Medieval Pack", "price": 500, "color": Color("d9a441")},
+	{"id": "skullsons", "name": "The Skullsons", "price": 500, "color": Color("f2e47e")},
+]
+## Rarity id -> [name, colour] (the colours from the owner's slides).
+const RARITIES := {
+	"common": ["Common", Color("9bd35a")],
+	"uncommon": ["Uncommon", Color("ff4040")],
+	"rare": ["Rare", Color("5470ff")],
+	"epic": ["Epic", Color("e04ce8")],
+	"legendary": ["Legendary", Color("ffb31a")],
+}
 
 # ---------------------------------------------------------------------
 #  Make your own: the choices in the skull maker
@@ -103,6 +162,47 @@ static func exists(id: String) -> bool:
 	return id == CUSTOM_ID or not find(id).is_empty()
 
 
+static func find_pack(id: String) -> Dictionary:
+	for p in PACKS:
+		if p["id"] == id:
+			return p
+	return {}
+
+
+## The skins in a pack, rarest last.
+static func pack_skins(pack_id: String) -> Array:
+	return SKINS.filter(func(s): return s.get("pack", "") == pack_id)
+
+
+## Picks a skin out of a pack at random, using each skin's chance.
+static func roll(pack_id: String) -> String:
+	var skins := pack_skins(pack_id)
+	var total := 0.0
+	for s in skins:
+		total += float(s["chance"])
+	var pick := randf() * total
+	for s in skins:
+		pick -= float(s["chance"])
+		if pick < 0.0:
+			return s["id"]
+	return skins[0]["id"]
+
+
+## Whether a season's skins are in the shop right now.
+static func season_on_sale(season_id: String) -> bool:
+	for season in SEASONS:
+		if season[0] == season_id:
+			return season[3]
+	return false
+
+
+## A head radius that keeps a tall skin (the beehive) inside a shop card.
+static func preview_radius(skin: Dictionary, r: float, max_top: float = 2.15) -> float:
+	if not skin.has("art"):
+		return r
+	return r * minf(1.0, max_top / PixelSkins.top(skin))
+
+
 ## A custom skin from the save file, with anything broken or missing set back
 ## to the default.
 static func clean_custom(d) -> Dictionary:
@@ -143,6 +243,9 @@ static func eye_color(skin: Dictionary, time: float) -> Color:
 ## eyes purple while the dash is used up); leave it transparent for the skin's own.
 static func draw_skin(ci: CanvasItem, c: Vector2, r: float, skin: Dictionary, time: float,
 		look: float = 0.0, eye: Color = Color(0, 0, 0, 0)) -> void:
+	if skin.has("art"):
+		PixelSkins.draw(ci, c, r, skin, time, look, eye)
+		return
 	var bone := bone_color(skin, time)
 	if eye.a == 0.0:
 		eye = eye_color(skin, time)
