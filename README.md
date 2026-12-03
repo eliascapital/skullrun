@@ -1,8 +1,8 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 45 levels,
-collect soul gems, defeat four bosses, and fall upward through the Abyss.
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 50 levels,
+collect soul gems, face five bosses, and fall upward through the Abyss.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
 
 ## Play it
@@ -97,6 +97,11 @@ menu (it asks first).
 | 43 | Windmill Hill | Up the hill: land on a rider's back to bounce up high, a jump pad, a cannon over a lava valley and a wall-jump climb up a tower |
 | 44 | The Haunted Farm | A barn with fire from the ceiling and hidden magma in the floor, a cellar you slam into, and secret rooms |
 | 45 | The Reaper's Gate | A witch, a moat, a cannon over the castle wall, fire grates, magma steps and riders, all the way to the castle gate |
+| 46 | The Vanishing Bridge | Round the Reaper's castle. **Vanishing blocks**: you can see them from far away, but they disappear when you get close, so remember where they were! A skeleton walks on an invisible bridge |
+| 47 | The Misty Moat | Vanishing stepping stones across the moat, moving platforms, crumbling blocks, a lift, riders, a witch and a bat |
+| 48 | Ghost Stairs | Wall jump off walls you can't see (the gems show where they are), jump pads up to vanishing ledges, a slam into a dark room, ghosts and the ghost stairs |
+| 49 | The Trick Tower | Nothing is what it seems: a cannon onto a platform that vanishes as you fly at it, hidden magma, a secret room, a walkway of vanishing blocks and glowing magma, and a guard on an invisible bridge |
+| 50 | Into the Castle | **Boss**: a last stretch of vanishing stones, then into the Reaper's castle, where baby unicorns are locked in cages. While you set them free, **Alexandra the Unicorn** bursts in, thinks you're locking them up and zaps you to her arena in the clouds |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -128,6 +133,16 @@ sickle (it flies out low, so jump it, and comes back high, so stay down), calls 
 him, hops at you on his pole, and finally leaps high and plunges his pole into the ground, where
 it gets stuck. That's the only time a stomp hurts him. At 3 hit points his head catches fire: he
 throws two sickles, calls more witches, leaps twice and stamps so hard that rocks fall from the ceiling.
+
+### Alexandra the Unicorn (level 50)
+
+Her main attack is the **zoom**: she stamps at one end of her cloud arena, screams "ALEXANDRA!"
+and zooms across to the other end and back again. Jump over her! After her last zoom she's
+dizzy, and that's the only time a stomp hurts her. She also shoots stars from her horn and makes
+rainbows rain from the sky (jump away from the glowing spots). At 3 hit points she gets furious:
+she zooms faster and more often, and some zooms go through the air, so stay on the ground for
+those. At 1 hit point she drops a cage on the skull: "EXPLAIN YOURSELF!" The skull tells its
+story, she sees it was setting her babies free, and she opens the way out.
 
 ## Editing the game
 
@@ -169,7 +184,7 @@ scripts/skins.gd       skull skins: the shop list, hats, and their drawing code
 scripts/pixel_skins.gd the pixel-art pack skins (Medieval Pack, The Skullsons)
 scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
-levels/                level_01.txt … level_45.txt
+levels/                level_01.txt … level_50.txt
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```
 
