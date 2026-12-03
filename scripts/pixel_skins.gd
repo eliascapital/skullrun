@@ -547,73 +547,100 @@ static func _executioner(cv: Canvas, bone: Color, eye: Color, step: int, face: i
 # --- The Skullsons ---------------------------------------------------
 static func _baby(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
 	_skull(cv, bone, 0.2)
-	var fluff := bone.lightened(0.06)
-	for q in [Vector3(-7, -3, 2.6), Vector3(7, -3, 2.6), Vector3(-6, -7, 3.0), Vector3(6, -7, 3.0),
-			Vector3(-2, -9.5, 3.2), Vector3(2.5, -9.5, 3.2), Vector3(0, -6, 3.0)]:
-		cv.ellipse(q.x, q.y, q.z, q.z * 0.9, fluff, true, 0.15)
-	_face(cv, eye, step, "veins", 2.7)
-	# a dummy
-	var blue := Color("2050f0")
-	cv.ellipse(-2, 6, 2.1, 1.8, blue, true)
-	cv.ellipse(2, 6, 2.1, 1.8, blue, true)
-	var red := Color("e8202a")
-	cv.put(0, 5, red)
-	for x in range(-1, 2):
-		cv.put(x, 6, red.darkened(0.1))
+	# a frilly blue bonnet
+	var blue := Color("7cc4f0")
+	cv.ellipse(0, -4, 9.2, 7.5, blue, true, 0.1, -3)
+	for x in range(-9, 10):
+		cv.put(x, -3 + int(posmod(x, 2) == 0), Color("f4f8ff"))
+	cv.box(-10, -3, -8, 2, blue.darkened(0.1), true)
+	cv.box(8, -3, 10, 2, blue.darkened(0.1), true)
+	_face(cv, eye, step, "veins", 2.6)
+	# a pink dummy with a ring
+	var pink := Color("ff8cc0")
+	cv.ellipse(0, 6, 3.2, 1.7, pink, true)
+	cv.put(0, 6, Color("ffd0e4"))
+	cv.put(-1, 8, pink.darkened(0.2))
+	cv.put(0, 9, pink.darkened(0.2))
+	cv.put(1, 8, pink.darkened(0.2))
 
 
 static func _sis(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
-	# star-shaped spiky hair
-	var pts := []
-	for i in 19:
-		var a := PI * 0.82 + PI * 1.36 * i / 18.0
-		var rad := 11.5 if i % 2 == 1 else 7.0
-		pts.append(Vector2(cos(a) * rad, sin(a) * rad - 2.5))
-	pts.append(Vector2(6, 2))
-	pts.append(Vector2(-6, 2))
-	cv.poly(pts, bone.lightened(0.04), true, 0.15)
+	# two brown pigtails with red bows
+	var hair := Color("6a3a22")
+	for side in [-1, 1]:
+		cv.ellipse(side * 10, 0, 2.6, 4.5, hair, true, 0.4)
+		cv.ellipse(side * 11, 5, 2.0, 3.0, hair, true, 0.4)
 	_skull(cv, bone, 0.2)
-	_face(cv, eye, step, "veins", 2.7)
-	cv.box(-6, 7, 6, 8, Color("e8202a"), true)
+	cv.ellipse(0, -5, 8.4, 5.5, hair, true, 0.4, -3)
+	for x in range(-7, 8, 3):
+		cv.put(x, -2, hair.darkened(0.1))  # a bit of fringe
+	var red := Color("e8202a")
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-8, -4), Vector2(-11, -6), Vector2(-11, -2)], side), red, true)
+		cv.poly(_flip([Vector2(-8, -4), Vector2(-5, -6), Vector2(-5, -2)], side), red, true)
+		cv.put(-8 * side, -4, red.darkened(0.3))
+	_face(cv, eye, step, "veins", 2.6)
+	for q in [Vector2i(-6, 3), Vector2i(-5, 4), Vector2i(5, 3), Vector2i(6, 4)]:
+		cv.put(q.x, q.y, bone.darkened(0.3))  # freckles
 
 
 static func _bro(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
 	_skull(cv, bone, 0.2)
-	# spiky flat-top hair
-	for x in range(-8, 9):
-		var h := absi(posmod(x + 8, 4) - 2)
-		for y in range(-13 + h, -3):
-			cv.put(x, y, cv.lit(bone.lightened(0.04), Vector2(x / 9.5, (y + 8.0) / 6.5) * 0.85, x, y, 0.15))
-	for x in range(-8, 9):
-		cv.put(x, -3, bone.darkened(0.18))
-	_face(cv, eye, step, "veins", 2.7)
+	# a red cap on backwards, with a messy orange tuft poking out the front
+	var red := Color("d8302e")
+	cv.ellipse(0, -4.5, 8.6, 6.0, red, true, 0.1, -3)
+	cv.box(-12, -4, -7, -3, red.darkened(0.25), true)  # the peak, round the back
+	cv.box(-8, -3, 8, -3, red.darkened(0.15), false)
+	cv.put(0, -10, Color("f4f0ea"))
+	var tuft := Color("f08a30")
+	for q in [Vector2i(2, -3), Vector2i(3, -2), Vector2i(4, -3), Vector2i(5, -2), Vector2i(6, -3), Vector2i(4, -1)]:
+		cv.put(q.x, q.y, tuft)
+	_face(cv, eye, step, "veins", 2.6)
+	# a plaster on his cheek
+	cv.box(-7, 3, -5, 4, Color("f2c8a0"), false)
+	cv.put(-6, 3, Color("d8a880"))
 
 
 static func _mom(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
 	_skull(cv, bone, 0.2)
-	# a very tall blue beehive
-	var blue := Color("1496ff")
-	cv.ellipse(0, -13, 6.8, 9.8, blue, true, 0.1)
-	for q in [Vector3(-5, -6, 3.2), Vector3(5, -6, 3.2), Vector3(-6, -12, 2.6), Vector3(6, -13, 2.6),
-			Vector3(-4, -19, 2.8), Vector3(4, -19, 2.8)]:
-		cv.ellipse(q.x, q.y, q.z, q.z, blue, true, 0.1)
-	var curl := Color("0a3eb0")
-	for q in [Vector2i(-3, -18), Vector2i(2, -16), Vector2i(-2, -12), Vector2i(3, -10),
-			Vector2i(-5, -8), Vector2i(1, -7), Vector2i(4, -20), Vector2i(-1, -21), Vector2i(-5, -14), Vector2i(5, -14)]:
+	# a round purple bun of curls with a pink flower
+	var purple := Color("9a5ad8")
+	cv.ellipse(0, -5, 8.8, 5.5, purple, true, 0.2, -3)
+	cv.ellipse(0, -12, 5.2, 4.2, purple, true, 0.2)
+	var curl := purple.darkened(0.35)
+	for q in [Vector2i(-6, -6), Vector2i(-2, -7), Vector2i(3, -6), Vector2i(6, -5), Vector2i(-3, -13), Vector2i(1, -14), Vector2i(2, -11)]:
 		cv.put(q.x, q.y, curl)
 		cv.put(q.x + 1, q.y + 1, curl)
-		cv.put(q.x, q.y + 2, curl)
-	_face(cv, eye, step, "veins", 2.7)
+	var pink := Color("ff7ab0")
+	for d in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+		cv.put(6 + d.x, -10 + d.y, pink)
+	cv.put(6, -10, Color("ffe14d"))
+	_face(cv, eye, step, "veins", 2.6)
+	# a pearl necklace
+	for x in range(-5, 6, 2):
+		cv.put(x, 8, Color("f8f4ff"))
 
 
 static func _dad(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
-	# a tall, bald head with stubble round the mouth
-	cv.box(-5, 3, 5, 7, bone.darkened(0.05), true, 0.2)
-	cv.ellipse(0, -5.5, 7.4, 12.0, bone, true, 0.2)
-	cv.ellipse(0, 4.5, 6.6, 3.6, Color("c8b850"), true, 0.8, 99, 2)
-	_face(cv, eye, step, "big", 2.4, bone)
-	cv.line([Vector2(-3, -15), Vector2(-2, -17), Vector2(0, -18), Vector2(2, -17)], DARK)
-	cv.line([Vector2(0, -14), Vector2(1, -16), Vector2(3, -17), Vector2(5, -16)], DARK)
+	# brown tufts of hair over the ears
+	var hair := Color("7a4e2a")
+	for side in [-1, 1]:
+		cv.ellipse(side * 8, -2, 2.0, 3.2, hair, true, 0.5)
+	_skull(cv, bone, 0.2)
+	_face(cv, eye, step, "veins", 2.6)
+	# sleepy eyelids over the top of the eyes
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		for x in range(-2, 3):
+			cv.put(sx + x, -1, bone.darkened(0.12))
+			cv.put(sx + x, 0, bone.darkened(0.22))
+	# a big bushy moustache
+	var tash := Color("7a4e2a")
+	cv.poly([Vector2(-5.5, 5.5), Vector2(-1, 3.8), Vector2(1, 3.8), Vector2(5.5, 5.5), Vector2(4, 6.6),
+		Vector2(0, 5.4), Vector2(-4, 6.6)], tash, true, 0.5)
+	# a shiny bald head
+	cv.put(-3, -7, bone.lightened(0.5))
+	cv.put(-2, -8, bone.lightened(0.5))
 
 
 static func _donut(cv: Canvas, eye: Color, step: int) -> void:

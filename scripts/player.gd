@@ -8,6 +8,7 @@ signal respawned
 signal first_move  # the first time the player presses a movement key
 
 const Skins = preload("res://scripts/skins.gd")
+const DragonFire = preload("res://scripts/objects/dragon_fire.gd")
 
 # --- movement tuning (1 tile = 32 pixels) -----------------------------
 const RUN_SPEED := 250.0
@@ -38,6 +39,9 @@ const WARP_TIME := 0.12  # shrinking into a warp portal, and again growing out o
 const WARP_PAN_SPEED := 1100.0  # how fast the camera glides over to the other portal (pixels/s)
 const CANNON_STEER := 260.0  # how much you can steer while flying out of a cannon
 const BLAST_TIME := 2.0
+const ROLL_SPEED := 430.0  # the donut's wall roll (hold UP at a wall)
+const ROLL_TIME := 1.6  # the longest a roll lasts (about 21 tiles)
+const ROLL_POP := -380.0  # the hop onto the top of the wall at the end of a roll
 
 var can_double_jump := true
 var can_dash := true
@@ -93,6 +97,14 @@ var _warp_entry := Vector2.ZERO
 var _warp_exit := Vector2.ZERO
 var _warp_vel := Vector2.ZERO
 var _warp_scale := 1.0
+## A legendary skin's power ("" = none, "fire" or "roll", see Skins.POWERS)
+## and how many seconds until it can be used again.
+var power: String = _skin.get("power", "")
+var power_cooldown := 0.0
+var _rolling := false
+var _roll_time := 0.0
+var _roll_side := 0.0
+var _roll_spin := 0.0
 
 var camera: Camera2D
 var _particles: CPUParticles2D
@@ -210,6 +222,7 @@ func _physics_process(delta: float) -> void:
 		_buffer -= delta
 
 	_wall_sliding = false
+	_update_power(delta, dir, g)
 	# ground slam: press DOWN in mid-air
 	if can_slam and not on_floor and not _slamming and Input.is_action_just_pressed("move_down"):
 		_slamming = true
@@ -218,7 +231,11 @@ func _physics_process(delta: float) -> void:
 		_squash = Vector2(0.7, 1.35)
 		Sfx.play("dash", 0.55)
 
-	if _slamming:
+	if _rolling:
+		# rolling up the wall, pressed against it
+		velocity = Vector2(_roll_side * 60.0, -ROLL_SPEED * g)
+		_buffer = 0.0
+	elif _slamming:
 		velocity = Vector2(0.0, SLAM_SPEED * g)
 	elif _dash_time > 0.0:
 		_dash_time -= delta
@@ -309,6 +326,67 @@ func _physics_process(delta: float) -> void:
 	# fell out of the bottom of the level (or out of the top while upside down)
 	if global_position.y > kill_y or (gravity_dir < 0.0 and global_position.y < -320.0):
 		die()
+
+
+# ---------------------------------------------------------------------
+#  Legendary skin powers (Skins.POWERS)
+# ---------------------------------------------------------------------
+func _update_power(delta: float, dir: float, g: float) -> void:
+	if power_cooldown > 0.0:
+		power_cooldown = maxf(0.0, power_cooldown - delta)
+	if power == "fire":
+		if power_cooldown <= 0.0 and Input.is_action_just_pressed("power"):
+			_breathe_fire()
+	elif power == "roll":
+		var wall := _roll_wall(dir)
+		if _rolling:
+			_roll_time -= delta
+			_roll_spin += delta * 16.0
+			if wall == 0.0:
+				# over the top: hop onto the ledge
+				velocity = Vector2(_roll_side * 170.0, ROLL_POP * g)
+				_launched = true
+				_end_roll()
+			elif not Input.is_action_pressed("move_up") or _roll_time <= 0.0 or _slamming:
+				_end_roll()
+		elif power_cooldown <= 0.0 and wall != 0.0 and Input.is_action_pressed("move_up") and not _slamming:
+			_rolling = true
+			_roll_side = wall
+			_roll_time = ROLL_TIME
+			_dash_time = 0.0
+			_blast_time = 0.0
+			_wall_lock = 0.0
+			Sfx.play("dash", 1.4)
+
+
+## The wall the donut can roll up: one it's pushing against (not icy), or 0.
+func _roll_wall(dir: float) -> float:
+	var s := signf(dir) if not is_zero_approx(dir) else (_roll_side if _rolling else 0.0)
+	if s == 0.0:
+		return 0.0
+	if test_move(global_transform, Vector2(s * 3.0, 0.0)) and not _icy_wall(s):
+		return s
+	return 0.0
+
+
+func _end_roll() -> void:
+	_rolling = false
+	_roll_spin = 0.0
+	power_cooldown = Skins.POWER_COOLDOWN
+	_squash = Vector2(0.8, 1.2)
+
+
+## The dragon breathes a fireball the way it's facing.
+func _breathe_fire() -> void:
+	power_cooldown = Skins.POWER_COOLDOWN
+	var fire := DragonFire.new()
+	fire.direction = facing
+	fire.level = get_parent()
+	get_parent().add_child(fire)
+	fire.global_position = global_position + Vector2(facing * 14.0, 2.0 * gravity_dir)
+	fire.reset_physics_interpolation()
+	_squash = Vector2(1.2, 0.85)
+	Sfx.play("flame", 1.2)
 
 
 func _fall(delta: float, g: float) -> void:
@@ -497,6 +575,7 @@ func die() -> void:
 	if dead or frozen or is_warping():
 		return
 	dead = true
+	_rolling = false
 	velocity = Vector2.ZERO
 	_dash_time = 0.0
 	_slamming = false
@@ -524,6 +603,8 @@ func respawn() -> void:
 	held = false
 	tumble = 0.0
 	draw_scale = 1.0
+	_rolling = false
+	_roll_spin = 0.0
 	_safe_time = RESPAWN_SAFE_TIME
 	camera.reset_smoothing()
 	respawned.emit()
@@ -622,7 +703,8 @@ func _draw() -> void:
 		for i in 4:
 			var x := -9.0 + i * 6.0
 			draw_line(Vector2(x, -18.0 * g), Vector2(x, -40.0 * g), Color(_bone(), 0.35), 2.0)
-	var lean := clampf(velocity.x / RUN_SPEED, -1.0, 1.0) * 0.12 * g + (1.0 - _warp_scale) * TAU + tumble
+	var lean := clampf(velocity.x / RUN_SPEED, -1.0, 1.0) * 0.12 * g + (1.0 - _warp_scale) * TAU + tumble \
+		- _roll_side * _roll_spin
 	var bob := 0.0
 	if is_on_floor() and absf(velocity.x) > 20.0:
 		bob = absf(sin(_time * 16.0)) * -2.5

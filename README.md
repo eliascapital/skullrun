@@ -148,7 +148,9 @@ throws two sickles, calls more witches, leaps twice and stamps so hard that rock
   skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Thanksgiving
   and Christmas skins. The **PACKS** tab sells packs (the Medieval Pack and The Skullsons) that
   give a random pixel-art skin, each with its own chance (Common to Legendary); a skin you already
-  have gives back half the price. The **BOUGHT** tab shows every skin you own, so seasonal skins
+  have gives back half the price. Legendary skins have a power with a 15-second cooldown: the
+  Dragon breathes fire (**C**, or the fire button on phones) that beats an enemy like a stomp,
+  and the donut rolls up walls (hold **UP** at a wall). The **BOUGHT** tab shows every skin you own, so seasonal skins
   stay yours after their season ends. The skins, their prices, seasons and the maker's choices are in
   [`scripts/skins.gd`](scripts/skins.gd). Some secret codes fill the gem bag instead
   (once per save; `GEM_CODES` in `scripts/game.gd`, also kept only as hashes).

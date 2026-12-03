@@ -39,6 +39,13 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `"rarity"` (`RARITIES`, colours from the owner's slides). They're pixel art: an `"art"` painter
   in `scripts/pixel_skins.gd` (a small grid, head radius 8 px, shaded and outlined, cached as runs).
   Re-render `website/img/packs.webp` (both packs, names and chances, transparent, 900 wide).
+- **Legendary powers** (a skin's `"power"`, `Skins.POWERS`, `POWER_COOLDOWN` 15 s, in `player.gd`
+  under "Legendary skin powers"): `fire` (Dragon): C / gamepad Y / a touch fire button shoots
+  `dragon_fire.gd`, which calls `slam_hit()` on the first enemy it touches (so it only beats what a
+  stomp or slam can: never trolls, ghosts, bats, wraiths, the Reaper or bosses), stops at walls.
+  `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
+  rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
+  when the roll ends. The HUD shows a power badge with the seconds left.
 - **New world/theme:** consider adding a screenshot to the gallery (`website/img/<name>.webp`,
   1280×720 in-game capture with the HUD). The gallery is 3 wide: add shots in threes.
 - Also update the level table in `README.md`, and hint signs that name keys should

@@ -78,20 +78,20 @@ const SKINS := [
 	{"id": "jester", "name": "Jester", "pack": "medieval", "rarity": "epic", "chance": 2.7,
 		"art": "jester", "bone": Color("ece4d0"), "eye": Color("8cd0ff"), "hat": "", "fx": ""},
 	{"id": "dragon", "name": "Dragon", "pack": "medieval", "rarity": "legendary", "chance": 0.3,
-		"art": "dragon", "bone": Color("7ed890"), "eye": Color("ff2a2a"), "hat": "", "fx": ""},
+		"art": "dragon", "power": "fire", "bone": Color("7ed890"), "eye": Color("ff2a2a"), "hat": "", "fx": ""},
 	# The Skullsons pack
 	{"id": "baby_bones", "name": "Baby Bones", "pack": "skullsons", "rarity": "common", "chance": 30.0,
 		"art": "baby", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
 	{"id": "little_sis", "name": "Little Sis", "pack": "skullsons", "rarity": "common", "chance": 30.0,
 		"art": "sis", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
-	{"id": "spiky_bro", "name": "Spiky Bro", "pack": "skullsons", "rarity": "uncommon", "chance": 25.0,
+	{"id": "spiky_bro", "name": "Cool Bro", "pack": "skullsons", "rarity": "uncommon", "chance": 25.0,
 		"art": "bro", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
-	{"id": "beehive_mom", "name": "Beehive Mom", "pack": "skullsons", "rarity": "rare", "chance": 12.0,
+	{"id": "beehive_mom", "name": "Curly Mom", "pack": "skullsons", "rarity": "rare", "chance": 12.0,
 		"art": "mom", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
 	{"id": "couch_dad", "name": "Couch Dad", "pack": "skullsons", "rarity": "epic", "chance": 2.7,
-		"art": "dad", "bone": Color("f2e47e"), "eye": Color("1d1a26"), "hat": "", "fx": ""},
+		"art": "dad", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
 	{"id": "sprinkles", "name": "Sprinkles", "pack": "skullsons", "rarity": "legendary", "chance": 0.3,
-		"art": "donut", "bone": Color("e88090"), "eye": Color("f2a0b0"), "hat": "", "fx": ""},
+		"art": "donut", "power": "roll", "bone": Color("e88090"), "eye": Color("f2a0b0"), "hat": "", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
 ## When a season is over, set "on sale" to false (never delete its skins:
@@ -108,6 +108,14 @@ const PACKS := [
 	{"id": "medieval", "name": "Medieval Pack", "price": 500, "color": Color("d9a441")},
 	{"id": "skullsons", "name": "The Skullsons", "price": 500, "color": Color("f2e47e")},
 ]
+## Legendary skins have a power (the skin's "power"): power id -> [name, how
+## to use it]. After using one it needs POWER_COOLDOWN seconds to charge again.
+const POWER_COOLDOWN := 15.0
+const POWERS := {
+	"fire": ["Dragon fire", "Press C to breathe fire!"],
+	"roll": ["Wall roll", "Hold UP at a wall to roll up it!"],
+}
+
 ## Rarity id -> [name, colour] (the colours from the owner's slides).
 const RARITIES := {
 	"common": ["Common", Color("9bd35a")],

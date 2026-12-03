@@ -426,7 +426,12 @@ func _reveal() -> void:
 	_reveal_rarity.text = rarity[0].to_upper() + "!"
 	_reveal_rarity.add_theme_color_override("font_color", rarity[1])
 	_reveal_name.text = s["name"]
-	if _pull["new"]:
+	if s.has("power"):
+		_reveal_note.text = ("NEW! " if _pull["new"] else "") + "Its power: " + Skins.POWERS[s["power"]][1]
+		if not _pull["new"]:
+			_reveal_note.text += "\nYou already have it, so you get %s gems back." % Skins.format_gems(_pull["refund"])
+		_reveal_note.add_theme_color_override("font_color", Config.COLOR_GOLD)
+	elif _pull["new"]:
 		_reveal_note.text = "NEW! It's on your BOUGHT tab."
 		_reveal_note.add_theme_color_override("font_color", Config.COLOR_GEM)
 	else:

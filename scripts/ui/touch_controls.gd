@@ -12,6 +12,7 @@ signal pause_pressed
 signal editing_finished
 
 const UI = preload("res://scripts/ui/ui.gd")
+const Skins = preload("res://scripts/skins.gd")
 
 const STICK_RADIUS := 64.0
 const STICK_DEADZONE := 0.3  # how far (0-1) to push sideways before you start running
@@ -20,14 +21,19 @@ const KNOB_RADIUS := 28.0
 const JUMP_RADIUS := 62.0
 const DASH_RADIUS := 46.0
 const PAUSE_RADIUS := 22.0
+const POWER_RADIUS := 38.0  # the Dragon skin's fire button
+const STICK_UP := 0.55  # how far (0-1) to push up for the donut's wall roll
 
 ## Each control's place, measured from the screen corner it's anchored to
 ## (so the layout still fits when the screen turns or changes size).
-const CORNERS := {"stick": Vector2(0, 1), "jump": Vector2(1, 1), "dash": Vector2(1, 1), "pause": Vector2(1, 0)}
+const CORNERS := {"stick": Vector2(0, 1), "jump": Vector2(1, 1), "dash": Vector2(1, 1), "pause": Vector2(1, 0),
+	"power": Vector2(1, 1)}
 const DEFAULT_LAYOUT := {
 	"stick": Vector2(130, 120), "jump": Vector2(100, 100), "dash": Vector2(232, 78), "pause": Vector2(44, 80),
+	"power": Vector2(200, 196),
 }
-const RADII := {"stick": STICK_RADIUS + 8.0, "jump": JUMP_RADIUS, "dash": DASH_RADIUS, "pause": PAUSE_RADIUS}
+const RADII := {"stick": STICK_RADIUS + 8.0, "jump": JUMP_RADIUS, "dash": DASH_RADIUS, "pause": PAUSE_RADIUS,
+	"power": POWER_RADIUS}
 
 ## Set by the level. Used to hide the dash button until you have the power
 ## and to hide everything once the level is finished.
@@ -76,7 +82,7 @@ func _process(delta: float) -> void:
 	if not playing and not _held.is_empty():
 		_release_all()
 	_pad.visible = playing or _editing
-	if _editing:
+	if _editing or (_power_shown() and visible):
 		_pad.queue_redraw()
 
 
@@ -127,6 +133,9 @@ func _touch_down(index: int, pos: Vector2) -> void:
 	if _dash_shown() and pos.distance_to(_pos("dash")) < DASH_RADIUS * 1.5:
 		_press_button(index, "dash")
 		return
+	if _power_shown() and pos.distance_to(_pos("power")) < POWER_RADIUS * 1.4:
+		_press_button(index, "power")
+		return
 	# everywhere else belongs to the joystick or the jump button, whichever is
 	# nearer; the joystick appears under your thumb
 	if pos.distance_to(_pos("stick")) < pos.distance_to(_pos("jump")):
@@ -172,6 +181,7 @@ func _update_stick_actions() -> void:
 	_set_action("move_left", v.x < -STICK_DEADZONE)
 	_set_action("move_right", v.x > STICK_DEADZONE)
 	_set_action("move_down", v.y > STICK_DOWN)
+	_set_action("move_up", v.y < -STICK_UP)
 	_pad.queue_redraw()
 
 
@@ -237,7 +247,7 @@ func _edit_input(event: InputEvent) -> void:
 			var best := ""
 			var best_d := INF
 			for key in CORNERS:
-				if key == "dash" and not _dash_shown():
+				if not _shown(key):
 					continue
 				var d: float = event.position.distance_to(_pos(key))
 				if d < RADII[key] * 1.4 and d < best_d:
@@ -308,6 +318,19 @@ func _dash_shown() -> bool:
 	return player == null or player.can_dash
 
 
+## The fire button only shows up for the Dragon skin.
+func _power_shown() -> bool:
+	return player != null and player.power == "fire"
+
+
+func _shown(key: String) -> bool:
+	if key == "dash":
+		return _dash_shown()
+	if key == "power":
+		return _power_shown()
+	return true
+
+
 func _clamp_on_screen(pos: Vector2, margin: float) -> Vector2:
 	var s := _screen()
 	return Vector2(clampf(pos.x, margin, maxf(margin, s.x - margin)), clampf(pos.y, margin, maxf(margin, s.y - margin)))
@@ -325,13 +348,22 @@ func _draw_pad() -> void:
 	_draw_button(_pos("jump"), JUMP_RADIUS, _held.has("jump"), "jump")
 	if _dash_shown():
 		_draw_button(_pos("dash"), DASH_RADIUS, _held.has("dash"), "dash")
+	if _power_shown():
+		var c := _pos("power")
+		_draw_button(c, POWER_RADIUS, _held.has("power"), "fire")
+		var wait: float = player.power_cooldown / Skins.POWER_COOLDOWN
+		if wait > 0.0:
+			# still charging: dark, with a ring filling up
+			_pad.draw_circle(c, POWER_RADIUS, Color(0, 0, 0, 0.5))
+			_pad.draw_arc(c, POWER_RADIUS - 4.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - wait), 40,
+				Color(Config.COLOR_GOLD, 0.8), 4.0, true)
 	_draw_button(_pos("pause"), PAUSE_RADIUS, false, "pause")
 
 	if _editing:
 		# pulsing outlines show what can be dragged
 		var glow := Color(Config.COLOR_GOLD, 0.55 + 0.35 * sin(_t * 5.0))
 		for key in CORNERS:
-			if key == "dash" and not _dash_shown():
+			if not _shown(key):
 				continue
 			_pad.draw_arc(_pos(key), RADII[key] + 6.0, 0.0, TAU, 48, glow, 3.0, true)
 
@@ -351,6 +383,12 @@ func _draw_button(c: Vector2, r: float, pressed: bool, icon: String) -> void:
 				_pad.draw_line(c + Vector2(-20, dy), c + Vector2(-4, dy), ink, 4.0, true)
 			_pad.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -14), c + Vector2(20, 0),
 				c + Vector2(0, 14)]), ink)
+		"fire":  # a flame
+			_pad.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -18), c + Vector2(10, -2),
+				c + Vector2(11, 8), c + Vector2(0, 15), c + Vector2(-11, 8), c + Vector2(-10, -4),
+				c + Vector2(-4, 2)]), Color(Color("ff8c2a"), ink.a))
+			_pad.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -2), c + Vector2(5, 7),
+				c + Vector2(0, 12), c + Vector2(-5, 7)]), Color(Color("ffe14d"), ink.a))
 		"pause":
 			_pad.draw_rect(Rect2(c + Vector2(-8, -9), Vector2(5, 18)), ink)
 			_pad.draw_rect(Rect2(c + Vector2(3, -9), Vector2(5, 18)), ink)
