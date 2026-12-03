@@ -31,6 +31,10 @@ var _boss_label: Label
 var _boss_bar: Control
 var _boss_hp := 0
 var _boss_max := 1
+## The skull, if it's wearing a legendary skin with a power (set by the level).
+var power_player: Node
+var _power_badge: Control
+var _power_label: Label
 
 
 func _ready() -> void:
@@ -72,6 +76,16 @@ func _ready() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(spacer)
+	# a legendary skin's power: charged, or the seconds until it is
+	_power_badge = Control.new()
+	_power_badge.custom_minimum_size = Vector2(28, 28)
+	_power_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_power_badge.draw.connect(_draw_power_badge)
+	_power_badge.visible = false
+	row.add_child(_power_badge)
+	_power_label = _stat_label(Config.COLOR_GOLD)
+	_power_label.visible = false
+	row.add_child(_power_label)
 	row.add_child(_icon("gem"))
 	_gems_label = _stat_label(Config.COLOR_GEM)
 	row.add_child(_gems_label)
@@ -98,6 +112,45 @@ func _ready() -> void:
 	_build_pause(root)
 	_build_exit_confirm(root)
 	_build_complete(root)
+
+
+func _process(_delta: float) -> void:
+	var on: bool = power_player != null and is_instance_valid(power_player) and power_player.power != ""
+	_power_badge.visible = on
+	_power_label.visible = on
+	if not on:
+		return
+	var wait: float = power_player.power_cooldown
+	if wait > 0.0:
+		_power_label.text = "%d  " % ceili(wait)
+		_power_label.add_theme_color_override("font_color", Config.COLOR_MUTED)
+	else:
+		_power_label.text = ("C" if power_player.power == "fire" else "UP") + "  "
+		_power_label.add_theme_color_override("font_color", Config.COLOR_GOLD)
+	_power_badge.queue_redraw()
+
+
+func _draw_power_badge() -> void:
+	var c := _power_badge.size * 0.5
+	var wait: float = power_player.power_cooldown / Skins.POWER_COOLDOWN
+	var ready := wait <= 0.0
+	_power_badge.draw_circle(c, 13.0, Color(0, 0, 0, 0.45))
+	if ready:
+		_power_badge.draw_circle(c, 13.0, Color(Config.COLOR_GOLD, 0.18 + 0.1 * sin(Time.get_ticks_msec() * 0.006)))
+	var a := 1.0 if ready else 0.45
+	if power_player.power == "fire":
+		_power_badge.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(5, -1),
+			c + Vector2(6, 4), c + Vector2(0, 8), c + Vector2(-6, 4), c + Vector2(-5, -2),
+			c + Vector2(-2, 1)]), Color(Color("ff8c2a"), a))
+		_power_badge.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -1), c + Vector2(3, 4),
+			c + Vector2(0, 7), c + Vector2(-3, 4)]), Color(Color("ffe14d"), a))
+	else:
+		_power_badge.draw_arc(c, 6.5, 0.0, TAU, 20, Color(Color("e88090"), a), 5.0, true)
+		_power_badge.draw_arc(c, 9.0, 0.0, TAU, 20, Color(Color("e8dcc8"), a), 1.5, true)
+	if not ready:
+		_power_badge.draw_arc(c, 13.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - wait), 32, Config.COLOR_GOLD, 2.5, true)
+	else:
+		_power_badge.draw_arc(c, 13.0, 0.0, TAU, 32, Config.COLOR_GOLD, 2.0, true)
 
 
 func set_level_name(text: String) -> void:

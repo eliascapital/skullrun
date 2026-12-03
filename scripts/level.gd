@@ -117,6 +117,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_zoom)
 	var touch := TouchControls.new()
 	touch.player = player
+	hud.power_player = player
 	touch.pause_pressed.connect(hud.set_paused.bind(true))
 	touch.is_blocked = hud.covers_point
 	hud.move_controls_requested.connect(touch.start_editing)
