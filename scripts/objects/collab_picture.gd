@@ -9,7 +9,7 @@ extends Node2D
 
 const PICTURE := preload("res://assets/collab_diamond_left.png")
 const ADDRESS_HALF := "https://eliascapital.github"
-const SCALE := 0.6  # the picture is 172 x 321 px
+const SCALE := 0.45  # the picture is 172 x 321 px
 const T := 32.0
 
 var _font: Font
@@ -24,7 +24,7 @@ func _draw() -> void:
 	var pic := Vector2(PICTURE.get_size()) * SCALE
 	# the cut edge sits on the cell's right edge, so the board grows left
 	var right := T * 0.5
-	var text_size := 15
+	var text_size := 14
 	var text_w := _font.get_string_size(ADDRESS_HALF, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
 	var board_w := maxf(pic.x, text_w) + 14.0
 	var board_h := pic.y + 42.0
