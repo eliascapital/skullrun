@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 40 levels,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 45 levels,
 collect soul gems, defeat four bosses, and fall upward through the Abyss.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
 
@@ -92,6 +92,11 @@ menu (it asks first).
 | 38 | Crystal Mines | Trolls and rocks with slams, a wall-jump shaft, a portal and bats over a crumbling bridge. At the end you catch **Griselda**, the scruffy witch who's been putting up all the signs. She's too scared to go deeper into the Reaper's lands, so from here on there are **no more signs** |
 | 39 | The Rumbling Deep | Everything together: snakes, rising platforms over magma, a cannon, fire jets, a guard, and a witch to bounce off |
 | 40 | Jett's Hollow | **Boss**: first **the Reaper himself** (you can't hurt him: survive 30 seconds!), then he throws you far away to **Jett the Scarecrow**. Stomp Jett when his pole gets stuck, 5 times. At 3 he goes crazy! |
+| 41 | The Bone Plains | Out in **the Reaper's lands**. **Skeleton riders**: when a rider lifts his flaming sword, back off or be quick! Jump on the horse's head to knock it out (it's too big to ground slam), then the rider is just a normal skeleton |
+| 42 | Riders' Road | Riders on the high road, moving platforms over lava, a witch over the field, crumbling steps and a wall-jump climb |
+| 43 | Windmill Hill | Up the hill: land on a rider's back to bounce up high, a jump pad, a cannon over a lava valley and a wall-jump climb up a tower |
+| 44 | The Haunted Farm | A barn with fire from the ceiling and hidden magma in the floor, a cellar you slam into, and secret rooms |
+| 45 | The Reaper's Gate | A witch, a moat, a cannon over the castle wall, fire grates, magma steps and riders, all the way to the castle gate |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -158,7 +163,7 @@ scripts/player.gd      the skull
 scripts/skins.gd       skull skins: the shop list, hats, and their drawing code
 scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
-levels/                level_01.txt … level_40.txt
+levels/                level_01.txt … level_45.txt
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```
 

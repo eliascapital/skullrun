@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 40 levels, four bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 45 levels, four bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -26,7 +26,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   for that picture (see `reaper.gd`, `lich.gd`). The enemy grid is 4 columns (2 on phones):
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
-  keep the small ones even too, for the 2-column phone layout).
+  keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
+  rider) fills a whole row on its own (picture left, words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
   card counts as one). Skins with a `"season"` go on the SEASONAL tab under that season's
@@ -184,6 +185,19 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
 - `&` Griselda (`griselda.gd`, `draw_griselda`): hammers a sign; when the skull comes within
   6 tiles she freezes it (`player.frozen`, `level.cutscene` stops the clock), talks (JUMP skips a
   line) and flies off.
+
+### Map characters added in levels 41–45 (theme `plains`: the Reaper's lands)
+- Theme `plains`: dusky red sky, a moon, scenery `fields` (the Reaper's castle far away on the
+  far layer, dead trees, broken fences, windmills on the near layer). Normal brick tiles.
+- `k` skeleton horse rider (`horse_rider.gd`, `draw_rider`): body 68×44 (feet at y = 22), trots at
+  60 px/s, turns at walls/ledges, turns to face the skull after 0.9 s close behind. Skull within
+  2.6 tiles in front (and up to ~3.5 tiles above) → WINDUP 0.6 s (flaming sword raised behind his
+  head, not dangerous) → SWING 0.18 s (the blade from `sword_hand()`, 74 px long, hurts within 18 px;
+  reaches ~2 tiles past the head at skull height) → REST 0.5 s → 0.6 s cooldown. Landing on the front
+  60% of the horse (`d.x * dir > -6`) knocks it out and spawns a normal `Skeleton` (`hop_off()`:
+  0.6 s when it can't hurt you); landing on the rider's back bounces you without hurting anything.
+  Slamming onto it just bounces (no `slam_hit`). Riders are in `level.critters` and don't reset on
+  respawn, so never make a route depend on one.
 
 ### Touch screens and phones
 - `touch_controls.gd`: joystick + jump + dash + pause, pressing the normal input actions

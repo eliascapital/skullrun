@@ -11,6 +11,7 @@ var is_solid: Callable
 var _dir := -1.0
 var _t := 0.0
 var _dead := false
+var _grace := 0.0  # can't hurt the skull yet (just fell off a horse)
 var _hitbox: Area2D
 
 
@@ -39,6 +40,7 @@ func _physics_process(delta: float) -> void:
 	if _dead:
 		return
 	_t += delta
+	_grace -= delta
 	velocity.y = minf(velocity.y + GRAVITY * delta, 900.0)
 	velocity.x = _dir * SPEED
 	move_and_slide()
@@ -53,7 +55,15 @@ func _physics_process(delta: float) -> void:
 				body.bounce()
 				_defeat()
 				return
-			body.hurt()
+			if _grace <= 0.0:
+				body.hurt()
+
+
+## A horse rider whose horse was knocked out tumbles off and walks on.
+func hop_off(dir: float) -> void:
+	_dir = dir
+	_grace = 0.6
+	velocity.y = -380.0
 
 
 ## Flattened by a nearby ground slam.

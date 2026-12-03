@@ -16,7 +16,7 @@ THEME_COLORS = {
     "throne": "#ffd166", "abyss": "#4ff0d0", "keep": "#59ff8a", "bog": "#a3d94a",
     "cauldron": "#b07cff", "circus": "#ffd166",
     "serpent": "#c8a040", "olive": "#8fa032",
-    "cave": "#6ad8e8", "hollow": "#ffb23e",
+    "cave": "#6ad8e8", "hollow": "#ffb23e", "plains": "#c9a35a",
 }
 
 
