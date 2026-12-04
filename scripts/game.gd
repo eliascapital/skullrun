@@ -272,8 +272,8 @@ const GEM_CODES := {
 }
 
 ## Collab codes (also only SHA-256 hashes): hash -> collab id. A collab code
-## gives every shop skin (SKINS and SEASONAL tabs, not packs or MAKE YOUR OWN)
-## plus that collab's skins (the ones with that "collab" in Skins.SKINS).
+## gives every skin: the shop's, the seasonal ones, every pack skin, MAKE YOUR
+## OWN, and that collab's skins (the ones with that "collab" in Skins.SKINS).
 ## "hallow" = Hallow Heads, a friend's game that has the same code for its skins.
 const COLLAB_CODES := {
 	"83cd49db0fb0fac6e9b820c1248782d074c43630a8d9ba015302ae2e62cd3739": "hallow",
@@ -342,11 +342,15 @@ func try_collab_code(code: String) -> int:
 		return -1
 	var added := 0
 	for s in Skins.SKINS:
-		if s.has("pack") or s.get("collab", collab) != collab:
+		if s.get("collab", collab) != collab:
 			continue
 		if not owns_skin(s["id"]):
 			owned_skins.append(s["id"])
 			added += 1
+	# MAKE YOUR OWN too
+	if not owns_skin(Skins.CUSTOM_ID):
+		owned_skins.append(Skins.CUSTOM_ID)
+		added += 1
 	save_progress()
 	return added
 

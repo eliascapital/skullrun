@@ -80,7 +80,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   (only there once a code was used) flips `Game.show_code_scores`; `Game.shown_best(i)` picks. `Game.CODES` holds only SHA-256 hashes of the codes. **Never write a code itself
   anywhere on GitHub** (code, comments, docs, commit messages, PRs): the owner keeps them secret.
 - Collab with a friend's game, Hallow Heads: `Game.COLLAB_CODES` (hash → collab id, like the other
-  codes) gives every shop skin (not packs or MAKE YOUR OWN) plus the skins with that `"collab"` in
+  codes) gives every skin (shop, seasonal, every pack skin, MAKE YOUR OWN) plus the skins with that `"collab"` in
   `SKINS` (12 Hallow Heads heads, redrawn as skulls with `hh_*` hats in `_draw_hallow_back/front`).
   Collab skins are never for sale: they're only on the BOUGHT tab. The code is on a page whose
   address is split between the two games: `$` (`collab_picture.gd`) shows the left half of the
