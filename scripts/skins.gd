@@ -10,6 +10,9 @@ extends RefCounted
 ## that season's heading (SEASONS). A new hat needs a name in HATS and a
 ## branch in `draw_hat` (and `draw_hat_back` for parts behind the head).
 ##
+## Skins with a "collab" can't be bought: a collab code (Game.COLLAB_CODES)
+## gives them, and then they're on the BOUGHT tab.
+##
 ## Skins with a "pack" can't be bought on their own: they come out of that
 ## pack (PACKS, the shop's PACKS tab) at random, with the "chance" (in %) next
 ## to them. They're pixel art, drawn by scripts/pixel_skins.gd (its "art").
@@ -92,6 +95,33 @@ const SKINS := [
 		"art": "dad", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
 	{"id": "sprinkles", "name": "Sprinkles", "pack": "skullsons", "rarity": "legendary", "chance": 0.3,
 		"art": "donut", "power": "roll", "bone": Color("e88090"), "eye": Color("f2a0b0"), "hat": "", "fx": ""},
+	# Hallow Heads collab: heads from a friend's game, redrawn as skulls. Not in
+	# the shop: only the collab code gives them (Game.COLLAB_CODES), and then
+	# they're on the BOUGHT tab.
+	{"id": "hh_mask", "name": "Hollow Mask", "collab": "hallow",
+		"bone": Color("f4f0ea"), "eye": Color("ffffff"), "hat": "hh_mask", "fx": ""},
+	{"id": "hh_bonesy", "name": "Bonesy", "collab": "hallow",
+		"bone": Color("f4efe2"), "eye": Color("ff4a4a"), "hat": "hh_bonesy", "fx": ""},
+	{"id": "hh_shade", "name": "The Shade", "collab": "hallow",
+		"bone": Color("4a5470"), "eye": Color("cfe8ff"), "hat": "hh_shade", "fx": "ghost"},
+	{"id": "hh_stitches", "name": "Stitches", "collab": "hallow",
+		"bone": Color("d2b282"), "eye": Color("fff0d0"), "hat": "hh_stitches", "fx": ""},
+	{"id": "hh_fang", "name": "Count Fang", "collab": "hallow",
+		"bone": Color("e8e0f6"), "eye": Color("ff2244"), "hat": "hh_fang", "fx": ""},
+	{"id": "hh_wrapz", "name": "Wrapz", "collab": "hallow",
+		"bone": Color("f0e2b8"), "eye": Color("7cf4ff"), "hat": "hh_wrapz", "fx": ""},
+	{"id": "hh_rotter", "name": "The Rotter", "collab": "hallow",
+		"bone": Color("a4b892"), "eye": Color("e8ff6a"), "hat": "hh_rotter", "fx": ""},
+	{"id": "hh_wick", "name": "Wick", "collab": "hallow",
+		"bone": Color("fff2d8"), "eye": Color("ffb347"), "hat": "hh_wick", "fx": ""},
+	{"id": "hh_plague", "name": "Plague Doctor", "collab": "hallow",
+		"bone": Color("d8d0b0"), "eye": Color("c8ff8a"), "hat": "hh_plague", "fx": ""},
+	{"id": "hh_reaper", "name": "The Reaper", "collab": "hallow",
+		"bone": Color("f0ece0"), "eye": Color("7ae8ff"), "hat": "hh_reaper", "fx": ""},
+	{"id": "hh_voidcrown", "name": "Void Crown", "collab": "hallow",
+		"bone": Color("3a1a5a"), "eye": Color("c890ff"), "hat": "hh_voidcrown", "fx": ""},
+	{"id": "hh_olive", "name": "Screaming Olive", "collab": "hallow",
+		"bone": Color("8aa83a"), "eye": Color("fffbe0"), "hat": "hh_olive", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
 ## When a season is over, set "on sale" to false (never delete its skins:
@@ -277,6 +307,9 @@ static func _draw_ghost_wisps(ci: CanvasItem, c: Vector2, r: float, bone: Color,
 
 ## The parts of a hat that go behind the head (the turkey's tail feathers).
 static func draw_hat_back(ci: CanvasItem, c: Vector2, r: float, hat: String, time: float, look: float = 0.0) -> void:
+	if hat.begins_with("hh_"):
+		_draw_hallow_back(ci, c, r, hat, time, look)
+		return
 	if hat == "turkey":
 		var cols := [Color("c0392b"), Color("ff8c2a"), Color("ffd166"), Color("ff8c2a"), Color("c0392b")]
 		var base := c + Vector2(0, -r * 0.1)
@@ -294,6 +327,9 @@ static func draw_hat_back(ci: CanvasItem, c: Vector2, r: float, hat: String, tim
 ## circles, so they're cheap to draw every frame.
 static func draw_hat(ci: CanvasItem, c: Vector2, r: float, hat: String, time: float, look: float = 0.0) -> void:
 	if hat == "":
+		return
+	if hat.begins_with("hh_"):
+		_draw_hallow_front(ci, c, r, hat, time, look)
 		return
 	var x := c.x + look * r * 0.06
 	var by := c.y - r * 0.8  # where a hat sits on the head
@@ -440,6 +476,219 @@ static func draw_hat(ci: CanvasItem, c: Vector2, r: float, hat: String, time: fl
 			ci.draw_rect(Rect2(x - r * 0.1, top - r * 0.38, r * 0.22, r * 0.45), Color("5a3a1a"))
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(x + r * 0.1, top - r * 0.12),
 				Vector2(x + r * 0.62, top - r * 0.46), Vector2(x + r * 0.5, top + r * 0.02)]), Color("4caf3a"))
+
+
+# ---------------------------------------------------------------------
+#  Hallow Heads collab: costumes for heads from a friend's game
+# ---------------------------------------------------------------------
+## Behind the head: hoods, capes, a loose bandage, auras.
+static func _draw_hallow_back(ci: CanvasItem, c: Vector2, r: float, hat: String, time: float, look: float) -> void:
+	var back := -1.0 if look > 0.05 else 1.0  # the side away from where it looks
+	match hat:
+		"hh_mask":
+			# a dark hood round the white mask
+			var hood := Color("2a2438")
+			ci.draw_colored_polygon(_ellipse(c + Vector2(0, -r * 0.1), r * 1.32, r * 1.38, 20), hood.darkened(0.35))
+			ci.draw_colored_polygon(_ellipse(c + Vector2(0, -r * 0.12), r * 1.22, r * 1.28, 20), hood)
+		"hh_shade":
+			# a tattered cloak that flaps under the hood
+			var cloak := Color("1e2232")
+			var pts := _arc_points(c + Vector2(0, -r * 0.2), r * 1.15, PI, TAU, 10)
+			var n := 7
+			for i in n + 1:
+				var t := float(i) / n
+				var px := r * 1.15 - t * r * 2.3
+				var py := r * (1.15 if i % 2 == 0 else 0.8) + sin(time * 4.0 + i) * r * 0.08
+				pts.append(c + Vector2(px, py))
+			ci.draw_colored_polygon(pts, cloak)
+		"hh_fang":
+			# a tall cape collar, red inside
+			for side in [-1.0, 1.0]:
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(side * r * 0.35, r * 0.85),
+					c + Vector2(side * r * 1.35, -r * 0.25), c + Vector2(side * r * 1.15, r * 0.95)]), Color("14101c"))
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(side * r * 0.45, r * 0.8),
+					c + Vector2(side * r * 1.2, -r * 0.05), c + Vector2(side * r * 1.05, r * 0.85)]), Color("b01a30"))
+		"hh_wrapz":
+			# a loose bandage end, waving behind
+			var pts := PackedVector2Array()
+			for i in 6:
+				var t := float(i) / 5.0
+				pts.append(c + Vector2(back * r * (0.6 + t * 1.1), r * (0.15 + t * 0.15) + sin(time * 6.0 + t * 3.0) * r * 0.18 * t))
+			ci.draw_polyline(pts, Color("c8b88e"), maxf(2.0, r * 0.26))
+		"hh_reaper":
+			# the big dark hood
+			var hood := Color("2a2a36")
+			var pts := PackedVector2Array([c + Vector2(-r * 1.3, r * 1.15)])
+			pts.append_array(_arc_points(c + Vector2(0, -r * 0.15), r * 1.3, PI, TAU, 12))
+			pts.append(c + Vector2(r * 1.3, r * 1.15))
+			ci.draw_colored_polygon(pts, hood)
+			# the peak of the hood
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.5, -r * 1.25),
+				c + Vector2(back * r * 0.55, -r * 1.75), c + Vector2(r * 0.5, -r * 1.25)]), hood)
+		"hh_voidcrown":
+			ci.draw_circle(c + Vector2(0, -r * 0.15), r * 1.4, Color(0.62, 0.3, 1.0, 0.12 + 0.05 * sin(time * 2.0)))
+
+
+## In front of the head: masks, hair, goggles, drips and flames.
+static func _draw_hallow_front(ci: CanvasItem, c: Vector2, r: float, hat: String, time: float, look: float) -> void:
+	var x := c.x + look * r * 0.06
+	var ex := look * r * 0.14  # how far the eyes are turned
+	var s := 1.0 if look >= 0.0 else -1.0
+	var dark := Color("0b0a10")
+	var top := c + Vector2(0, -r * 0.15)  # centre of the cranium
+	match hat:
+		"hh_mask":
+			# a crack, and a dark drip from one eye
+			ci.draw_polyline(PackedVector2Array([top + Vector2(r * 0.5, -r * 0.82), top + Vector2(r * 0.3, -r * 0.45),
+				top + Vector2(r * 0.55, -r * 0.25), top + Vector2(r * 0.42, 0.0)]), Color("5e584c"), maxf(1.0, r * 0.07))
+			var drip := 0.18 + 0.1 * sin(time * 1.5)
+			ci.draw_rect(Rect2(c.x - r * 0.46 + ex, c.y + r * 0.3, r * 0.1, r * drip), dark)
+			ci.draw_circle(Vector2(c.x - r * 0.41 + ex, c.y + r * (0.32 + drip)), r * 0.07, dark)
+		"hh_bonesy":
+			# a crack on top and a red glow in the eyes
+			ci.draw_polyline(PackedVector2Array([top + Vector2(-r * 0.25, -r * 1.0), top + Vector2(-r * 0.1, -r * 0.65),
+				top + Vector2(-r * 0.32, -r * 0.42), top + Vector2(-r * 0.22, -r * 0.28)]), Color("6e6553"), maxf(1.0, r * 0.07))
+			for side in [-1.0, 1.0]:
+				ci.draw_circle(c + Vector2(side * r * 0.4 + ex + look * r * 0.06, r * 0.1), r * 0.2, Color(1.0, 0.15, 0.15, 0.3))
+		"hh_shade":
+			# the front edge of the hood
+			ci.draw_arc(top, r * 1.05, PI * 1.08, PI * 1.92, 12, Color("1e2232"), maxf(2.0, r * 0.22))
+		"hh_stitches":
+			var thread := Color("3a2810")
+			var w := maxf(1.0, r * 0.07)
+			# sack cloth lines
+			for i in 4:
+				var dy := (-0.75 + i * 0.25) * r
+				var half := sqrt(maxf(0.0, r * r - dy * dy)) * 0.9
+				ci.draw_line(top + Vector2(-half, dy), top + Vector2(half, dy + r * 0.04), Color(0.24, 0.16, 0.08, 0.22), w)
+			# a button for one eye, a stitched X for the other
+			var le := c + Vector2(-r * 0.4 + ex, r * 0.08)
+			ci.draw_circle(le, r * 0.27, Color("5a5460"))
+			ci.draw_circle(le, r * 0.2, Color("6a6470"))
+			for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				ci.draw_circle(le + d * r * 0.06, r * 0.035, dark)
+			var re := c + Vector2(r * 0.4 + ex, r * 0.08)
+			ci.draw_rect(Rect2(re - Vector2(r * 0.29, r * 0.29), Vector2(r * 0.58, r * 0.58)), Color("d2b282"))
+			ci.draw_line(re + Vector2(-r * 0.2, -r * 0.2), re + Vector2(r * 0.2, r * 0.2), thread, maxf(1.5, r * 0.1))
+			ci.draw_line(re + Vector2(r * 0.2, -r * 0.2), re + Vector2(-r * 0.2, r * 0.2), thread, maxf(1.5, r * 0.1))
+			# a stitched smile across the teeth
+			var m0 := c + Vector2(-r * 0.45, r * 0.68)
+			var m1 := c + Vector2(r * 0.45, r * 0.68)
+			ci.draw_line(m0, m1, thread, w)
+			for i in 5:
+				var p := m0.lerp(m1, (i + 0.5) / 5.0)
+				ci.draw_line(p + Vector2(0, -r * 0.1), p + Vector2(0, r * 0.1), thread, w)
+			# the tied-off top of the sack
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(x - r * 0.22, c.y - r * 1.05),
+				Vector2(x + r * 0.22, c.y - r * 1.05), Vector2(x + r * 0.08, c.y - r * 1.5)]), Color("b08a50"))
+		"hh_fang":
+			# slicked-back hair with a pointy middle
+			var pts := _arc_points(top, r * 1.03, PI * 1.02, PI * 1.98, 12)
+			pts.append(top + Vector2(r * 0.85, -r * 0.1))
+			pts.append(Vector2(x + r * 0.3, top.y - r * 0.5))
+			pts.append(Vector2(x, top.y - r * 0.15))
+			pts.append(Vector2(x - r * 0.3, top.y - r * 0.5))
+			pts.append(top + Vector2(-r * 0.85, -r * 0.1))
+			ci.draw_colored_polygon(pts, Color("1a1424"))
+			ci.draw_arc(top + Vector2(-r * 0.05, -r * 0.1), r * 0.7, PI * 1.25, PI * 1.5, 6, Color(0.63, 0.59, 0.78, 0.5), maxf(1.0, r * 0.07))
+			# fangs
+			for side in [-1.0, 1.0]:
+				var fx: float = c.x + side * r * 0.2 + ex * 0.4
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(fx - r * 0.08, c.y + r * 0.84),
+					Vector2(fx + r * 0.08, c.y + r * 0.84), Vector2(fx, c.y + r * 1.08)]), Color("ffffff"))
+		"hh_wrapz":
+			# bandages wrapped round the head (the eyes peek out between them)
+			var band := Color("b8a67a")
+			for dy in [-0.8, -0.48, 0.5]:
+				var yy: float = dy * r
+				var half := sqrt(maxf(0.0, r * r - yy * yy))
+				var tilt := r * 0.08 * (1.0 if dy < 0.0 else -1.0)
+				ci.draw_line(top + Vector2(-half, yy - tilt), top + Vector2(half, yy + tilt), band, maxf(1.5, r * 0.13))
+			ci.draw_line(c + Vector2(-r * 0.56, r * 0.48), c + Vector2(r * 0.56, r * 0.4), band, maxf(1.5, r * 0.13))
+		"hh_rotter":
+			# a few hairs, rotten spots, and one bulging eyeball
+			for i in 4:
+				var hx := x + (i - 1.5) * r * 0.25
+				ci.draw_line(Vector2(hx, c.y - r * 1.05), Vector2(hx - r * 0.12 + sin(time * 2.0 + i) * r * 0.06, c.y - r * 1.45),
+					Color("1a1a16"), maxf(1.0, r * 0.06))
+			ci.draw_colored_polygon(_ellipse(top + Vector2(-r * 0.5, -r * 0.45), r * 0.2, r * 0.13, 8), Color(0.24, 0.12, 0.16, 0.45))
+			ci.draw_colored_polygon(_ellipse(top + Vector2(r * 0.55, -r * 0.6), r * 0.13, r * 0.1, 8), Color(0.24, 0.12, 0.16, 0.45))
+			var re := c + Vector2(r * 0.4 + ex, r * 0.06)
+			ci.draw_circle(re, r * 0.3, Color("f4ecdc"))
+			ci.draw_line(re + Vector2(-r * 0.28, r * 0.05), re + Vector2(-r * 0.1, 0), Color(0.7, 0.08, 0.12, 0.8), maxf(1.0, r * 0.04))
+			ci.draw_line(re + Vector2(r * 0.25, -r * 0.15), re + Vector2(r * 0.08, -r * 0.06), Color(0.7, 0.08, 0.12, 0.8), maxf(1.0, r * 0.04))
+			ci.draw_circle(re + Vector2(look * r * 0.1, r * 0.03), r * 0.12, dark)
+		"hh_wick":
+			# melted wax running down from the top, a wick and its flame
+			var wax := Color("fffbee")
+			ci.draw_colored_polygon(_ellipse(top + Vector2(0, -r * 0.82), r * 0.62, r * 0.2, 12), wax)
+			for d in [[-0.5, 0.45], [0.42, 0.65], [0.05, 0.32]]:
+				var dx: float = d[0] * r
+				var dl: float = d[1] * r
+				ci.draw_rect(Rect2(top.x + dx - r * 0.08, top.y - r * 0.85, r * 0.16, dl), wax)
+				ci.draw_circle(Vector2(top.x + dx, top.y - r * 0.85 + dl), r * 0.08, wax)
+			var wick_top := Vector2(x, c.y - r * 1.5)
+			ci.draw_line(Vector2(x, c.y - r * 1.12), wick_top, Color("222222"), maxf(1.0, r * 0.08))
+			var flick := sin(time * 14.0) * 0.8 + sin(time * 23.0) * 0.5
+			var tip := wick_top + Vector2(flick * r * 0.08, -r * 0.75)
+			ci.draw_circle(wick_top + Vector2(0, -r * 0.25), r * 0.5, Color(1.0, 0.68, 0.16, 0.18))
+			ci.draw_colored_polygon(PackedVector2Array([wick_top + Vector2(0, r * 0.05), wick_top + Vector2(-r * 0.2, -r * 0.2),
+				tip, wick_top + Vector2(r * 0.2, -r * 0.2)]), Color("ff8a1a"))
+			ci.draw_colored_polygon(PackedVector2Array([wick_top, wick_top + Vector2(-r * 0.1, -r * 0.18),
+				wick_top.lerp(tip, 0.7), wick_top + Vector2(r * 0.1, -r * 0.18)]), Color("fff8d0"))
+		"hh_plague":
+			var eye := eye_color({"eye": Color("c8ff8a")}, time)
+			# round goggles over the eyes
+			for side in [-1.0, 1.0]:
+				var p := c + Vector2(side * r * 0.4 + ex, r * 0.08)
+				ci.draw_circle(p, r * 0.33, Color("6a5a2a"))
+				ci.draw_circle(p, r * 0.23, eye)
+				ci.draw_circle(p + Vector2(-r * 0.07, -r * 0.07), r * 0.06, Color(1, 1, 1, 0.7))
+			# the long beak, pointing the way it looks
+			var n := Vector2(c.x + ex * 0.6, c.y + r * 0.32)
+			ci.draw_colored_polygon(PackedVector2Array([n + Vector2(-s * r * 0.2, -r * 0.1), n + Vector2(s * r * 0.2, -r * 0.12),
+				n + Vector2(s * r * 1.15, r * 0.6), n + Vector2(-s * r * 0.1, r * 0.42)]), Color("c8c0a0"))
+			ci.draw_line(n + Vector2(s * r * 0.1, r * 0.15), n + Vector2(s * r * 1.1, r * 0.58), Color("8a8060"), maxf(1.0, r * 0.06))
+			# a wide black hat
+			var hy := c.y - r * 0.95
+			var black := Color("1a1a14")
+			ci.draw_colored_polygon(_ellipse(Vector2(x, hy), r * 1.25, r * 0.2, 14), black)
+			ci.draw_rect(Rect2(x - r * 0.55, hy - r * 0.75, r * 1.1, r * 0.75), black)
+			ci.draw_rect(Rect2(x - r * 0.55, hy - r * 0.3, r * 1.1, r * 0.16), Color("3a3a2a"))
+		"hh_reaper":
+			# the hood's edge comes down over the forehead
+			var pts := _arc_points(top, r * 1.08, PI * 1.0, PI * 2.0, 14)
+			pts.append(top + Vector2(r * 0.75, -r * 0.2))
+			pts.append(top + Vector2(r * 0.4, -r * 0.55))
+			pts.append(top + Vector2(0, -r * 0.62))
+			pts.append(top + Vector2(-r * 0.4, -r * 0.55))
+			pts.append(top + Vector2(-r * 0.75, -r * 0.2))
+			ci.draw_colored_polygon(pts, Color("2a2a36"))
+		"hh_voidcrown":
+			# a crown of spikes floating over the head
+			var bob := sin(time * 2.0) * r * 0.08
+			var purple := Color("c890ff")
+			for k in [[-0.62, 0.35], [-0.32, 0.5], [0.0, 0.66], [0.32, 0.5], [0.62, 0.35]]:
+				var kx: float = x + k[0] * r
+				var kb: float = c.y - r * 1.3 + bob + absf(k[0]) * r * 0.25
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(kx - r * 0.12, kb), Vector2(kx + r * 0.12, kb),
+					Vector2(kx, kb - k[1] * r)]), purple)
+		"hh_olive":
+			# a stem and leaf on top, and a mouth that screams now and then
+			ci.draw_rect(Rect2(x - r * 0.08, c.y - r * 1.5, r * 0.18, r * 0.4), Color("4a3a1a"))
+			ci.draw_colored_polygon(_ellipse(Vector2(x + r * 0.38, c.y - r * 1.42), r * 0.32, r * 0.13, 10), Color("7a9a5a"))
+			var scream := clampf((sin(time * 2.0) - 0.4) * 2.5, 0.0, 1.0)
+			if scream > 0.0:
+				ci.draw_colored_polygon(_ellipse(Vector2(c.x + ex * 0.4, c.y + r * 0.66), r * 0.26, r * (0.08 + 0.22 * scream), 12), Color("3a0a10"))
+
+
+## Points along a circle from angle a0 to a1 (radians, clockwise on screen).
+static func _arc_points(centre: Vector2, radius: float, a0: float, a1: float, n: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in n + 1:
+		var a := lerpf(a0, a1, float(i) / n)
+		pts.append(centre + Vector2(cos(a), sin(a)) * radius)
+	return pts
 
 
 ## Top half of an ellipse, closed along its flat bottom.

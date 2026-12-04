@@ -72,6 +72,8 @@ that their bottoms line up.
 | `N`  | evil snake: slithers back and forth (turning at walls and ledges). When you're close in front of it, it rears up and hisses, then lunges about 5 tiles. Stomp it while it slithers (not while it's rearing up) |
 | `U`  | olive: waddles slowly back and forth; when you're close in front of it, it hops in surprise, then charges until it bumps into something. One stomp squishes it |
 | `%`  | fake wall: looks exactly like `#`, but you (and snakes) can walk or fall straight through it. The blocks near the skull turn see-through while it's inside. A gem or snake in a row of fake blocks (like `%%o%%`, with `%` at both ends) is hidden too. Build secret rooms, hidden tunnels and fake floors with it, but never hide a snake where the player can't see it coming |
+| `*`  | invisible block: solid like `#`, but it's never drawn, not even up close. For secret stairs nobody can see (the collab secret in level 50) |
+| `$`  | the collab picture: the left half of a picture and half a web address, on a white board. Its right edge is the cell's right edge and it stands on the cell's floor (behind the skull), so put it at the right end of a landing about 9 tiles wide. Only for the collab secret |
 | `m`  | hidden magma: looks exactly like `#` until the skull comes within about 6 tiles, then glows (fully at 3 tiles). Touching it kills straight away. It's solid, so skeletons can walk on it. Keep patches 3 wide or less where players have to jump them |
 | `M`  | moving platform (left/right). A row like `MMM` is one 3-wide platform; it moves 4 tiles right and back |
 | `V`  | moving platform (up/down). Moves 4 tiles up from where you draw it, and back |
