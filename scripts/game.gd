@@ -44,10 +44,9 @@ var owned_skins: Array = ["classic"]
 var skin_id := "classic"
 var custom_skin := Skins.DEFAULT_CUSTOM.duplicate()
 var used_gem_codes: Array = []  # hashes of the gem codes this save has used
-## Infinite gems: after a gem code, the CODE box lets the player pick their own
-## number. Typing that number as a code turns infinite gems on. Only its hash is saved.
-var infinite_code := ""
-var infinite_gems := false
+var infinite_gems := false  # the infinite gems code was used
+## Bump this to empty every save's gem bag once (and turn infinite gems off).
+const GEM_RESET := 1
 var gems_added := 0  # gems the last finished level put in the bag (for the HUD)
 var horde_best := 0  # most skeletons stomped in one game of THE HORDE
 
@@ -292,16 +291,16 @@ func wear_skin(id: String) -> void:
 ## sets your best time on every level to the time next to it. Not case
 ## sensitive, spaces don't matter.
 const CODES := {
-	"1996e73821c8c4bd2d08cb5d52904b6b8a8c22def3863a6f90827c87cf6ddaa1": 0.1,
-	"01949ff4f7c87a98695f74f58737c1776f3101cf4a4da3970105b3a4c67f5b0e": 0.0,
+	"d87c4581fc345b94449702d0ed8e954adaaa07ee86417decdf0a07fad4b9d4dd": 0.0,
 }
 const MAX_CODE_LENGTH := 16
 
 ## Gem codes (also typed on the title screen, also kept only as SHA-256
 ## hashes): each one puts gems in the gem bag, once per save file.
-const GEM_CODES := {
-	"c315d9cc30342e6ecb562cb6ea183e35e0fe508f0d58b07319d69df873d3c8d9": 500000,
-}
+const GEM_CODES := {}
+
+## The infinite gems code (only its SHA-256 hash): turns infinite gems on.
+const INFINITE_CODE := "946804eb79155fae2e00241884cc2e1f9ad4e0b29cf4a539d977bb38f55dde3e"
 
 ## Collab codes (also only SHA-256 hashes): hash -> collab id. A collab code
 ## gives every skin: the shop's, the seasonal ones, every pack skin, MAKE YOUR
@@ -316,32 +315,19 @@ static func _code_hash(code: String) -> String:
 	return code.strip_edges().to_lower().replace(" ", "").sha256_text()
 
 
-## True if `code` is any secret code (a level code, a gem code or the
-## player's own infinite-gems number).
+## True if `code` is any secret code (a level code, a gem code, a collab
+## code or the infinite gems code).
 func is_code(code: String) -> bool:
 	var h := _code_hash(code)
 	return code_time(code) >= 0.0 or GEM_CODES.has(h) or COLLAB_CODES.has(h) or is_infinite_code(code)
 
 
 func is_infinite_code(code: String) -> bool:
-	return infinite_code != "" and _code_hash(code) == infinite_code
+	return _code_hash(code) == INFINITE_CODE
 
 
-## Sets the player's own infinite-gems number. Returns "" if it worked, or
-## what's wrong with it.
-func set_infinite_code(number: String) -> String:
-	number = number.strip_edges()
-	if number.length() < 3 or not number.is_valid_int() or "-" in number or "+" in number:
-		return "Use at least 3 numbers."
-	if code_time(number) >= 0.0 or GEM_CODES.has(_code_hash(number)) or COLLAB_CODES.has(_code_hash(number)):
-		return "That's already a code. Pick another number!"
-	infinite_code = _code_hash(number)
-	save_progress()
-	return ""
-
-
-## Turns infinite gems on if `code` is the player's number. Returns 1 if it
-## did, 0 if they're already on, or -1 if `code` isn't the number.
+## Turns infinite gems on if `code` is the infinite gems code. Returns 1 if it
+## did, 0 if they're already on, or -1 if `code` isn't that code.
 func try_infinite_code(code: String) -> int:
 	if not is_infinite_code(code):
 		return -1
@@ -419,8 +405,8 @@ func save_progress() -> void:
 	cfg.set_value("progress", "owned_skins", owned_skins)
 	cfg.set_value("progress", "used_gem_codes", used_gem_codes)
 	cfg.set_value("progress", "horde_best", horde_best)
-	cfg.set_value("progress", "infinite_code", infinite_code)
 	cfg.set_value("progress", "infinite_gems", infinite_gems)
+	cfg.set_value("progress", "gem_reset", GEM_RESET)
 	cfg.set_value("settings", "skin", skin_id)
 	cfg.set_value("settings", "custom_skin", custom_skin)
 	cfg.set_value("settings", "touch_layout", touch_layout)
@@ -454,12 +440,20 @@ func load_progress() -> void:
 	var used = cfg.get_value("progress", "used_gem_codes", [])
 	used_gem_codes = used if typeof(used) == TYPE_ARRAY else []
 	horde_best = maxi(int(cfg.get_value("progress", "horde_best", 0)), 0)
-	infinite_code = str(cfg.get_value("progress", "infinite_code", ""))
 	infinite_gems = bool(cfg.get_value("progress", "infinite_gems", false))
+	# gems were reset: older saves start again with an empty gem bag
+	# (skins already bought are kept)
+	var reset_gems := int(cfg.get_value("progress", "gem_reset", 0)) < GEM_RESET
+	if reset_gems:
+		gem_bag = 0
+		infinite_gems = false
+		used_gem_codes = []
 	custom_skin = Skins.clean_custom(cfg.get_value("settings", "custom_skin", {}))
 	skin_id = str(cfg.get_value("settings", "skin", "classic"))
 	if not owns_skin(skin_id) or not Skins.exists(skin_id):
 		skin_id = "classic"
+	if reset_gems:
+		save_progress()
 
 
 func reset_progress() -> void:
