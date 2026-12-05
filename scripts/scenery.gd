@@ -340,6 +340,41 @@ func _draw() -> void:
 					draw_colored_polygon(PackedVector2Array([Vector2(x, wall_top + 4), Vector2(x + 26, wall_top + 4),
 						Vector2(x + 26, wall_top + 70), Vector2(x + 13, wall_top + 58), Vector2(x, wall_top + 70)]),
 						Color(Config.COLOR_ACCENT_DARK, 0.5))
+		"dungeon":
+			# the Reaper's dungeons: a vaulted roof and cell doors far off,
+			# chains and torches on the wall up close
+			if depth < 0.5:
+				draw_rect(Rect2(0, -400, SEGMENT, 430), color)
+				for i in 6:
+					var x := i * SEGMENT / 6.0
+					draw_arc(Vector2(x + SEGMENT / 12.0, 30), SEGMENT / 12.0, 0.0, PI, 12, color, 26.0)
+					draw_rect(Rect2(x - 12, 30, 24, h), color)
+				for i in 4:
+					var x := rng.randf_range(40, SEGMENT - 100)
+					var top := ground - 120.0
+					draw_rect(Rect2(x, top, 64, 130), color)
+					for k in 5:
+						draw_rect(Rect2(x + 6 + k * 12.0, top + 10, 4, 100), Color(color.lightened(0.12), 0.8))
+					draw_rect(Rect2(x + 4, top + 50, 56, 4), Color(color.lightened(0.12), 0.8))
+			else:
+				for i in 5:
+					var x := rng.randf_range(0, SEGMENT)
+					var clen := rng.randf_range(60, 200)
+					var k := 0.0
+					while k < clen:
+						draw_rect(Rect2(x - 3, k, 6, 9), color.lightened(0.08))
+						draw_rect(Rect2(x - 1, k + 9, 2, 4), color.lightened(0.08))
+						k += 13.0
+					draw_arc(Vector2(x, clen + 8), 8.0, 0.0, TAU, 8, color.lightened(0.08), 3.0)
+				for i in 3:
+					var x := rng.randf_range(40, SEGMENT - 40)
+					var ty := ground - rng.randf_range(150, 200)
+					for g in 4:
+						draw_circle(Vector2(x, ty - 10), 44.0 - g * 9.0, Color(1.0, 0.55, 0.15, 0.035 + g * 0.012))
+					draw_rect(Rect2(x - 3, ty, 6, 22), color.lightened(0.1))
+					draw_rect(Rect2(x - 7, ty - 4, 14, 6), color.lightened(0.1))
+					draw_colored_polygon(PackedVector2Array([Vector2(x - 6, ty - 4), Vector2(x - 2, ty - 22),
+						Vector2(x + 1, ty - 12), Vector2(x + 4, ty - 26), Vector2(x + 6, ty - 4)]), Color(1.0, 0.6, 0.2, 0.55))
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)

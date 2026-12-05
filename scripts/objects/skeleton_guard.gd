@@ -30,6 +30,7 @@ var _spear_shape: CollisionShape2D
 
 
 func _ready() -> void:
+	add_to_group("zombie_food")
 	collision_layer = 0
 	collision_mask = 2
 	monitorable = false
@@ -149,6 +150,16 @@ func _hit() -> void:
 	else:
 		Sfx.play("boss_hit", 1.6)
 		_set_state(State.GUARD_UP)
+
+
+## A zombie's head hit it (zombie_head.gd): can it turn into a zombie now,
+## and where is its body (the zombie stands where its feet were).
+func can_zombify() -> bool:
+	return state != State.DEAD
+
+
+func zombie_box() -> Rect2:
+	return Rect2(global_position + Vector2(-15, -36), Vector2(30, 52))
 
 
 ## Flattened by a nearby ground slam (counts as one hit).

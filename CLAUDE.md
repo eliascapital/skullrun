@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 50 levels, five bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 55 levels, five bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -27,7 +27,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, and Alexandra the Unicorn as a `full boss-card`) fills a whole row on its own (picture left,
+  rider, the zombie, and Alexandra the Unicorn as a `full boss-card`) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -252,6 +252,34 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   (`defeat_text()`: "ALEXANDRA IS YOUR FRIEND NOW!"). Dying resets her to 5 HP; the cutscenes
   never replay. Her arena should be ~30 tiles wide (one screen), so you always see her zoom.
 
+### Map characters added in levels 51–55 (theme `dungeon`: under the Reaper's castle)
+- Theme `dungeon`: dark green-grey stone, mossy tops, green slime, no moon, scenery `dungeon`
+  (a vaulted roof and barred cells on the far layer, chains and torches on the near layer).
+  Levels 51-55 have a 2-row ceiling and the floor at row 18.
+- `+` key (`key.gd`, `draw_key`): HOME (bobbing, sparkles) → touched: FOLLOW (trails behind the
+  skull, in a line if there are several; jumps to the skull if it's 260+ px away, e.g. after a
+  warp) → the player's `fancy_move` signal (double jump, dash, the donut's roll) → LOST (wobbles
+  0.5 s) → RETURN (floats home). `player.died` sends carried keys home too. `level.keys`,
+  `carried_keys()`, `key_slot()`, `take_key()`. Any key opens any door. `_cover_hidden_things`
+  covers keys inside `%` runs like gems.
+- `[` locked door / `]` where it leads (`key_door.gd`, `draw_door`): background objects on the
+  floor (no collision). Paired in order from the left (`level._pair_doors`), each pair coloured
+  from `PAIR_COLORS`. Touching `[` with a key: the skull is `frozen` (can't be hurt), the key flies
+  into the padlock (0.3 s), both doors open (0.5 s), then the skull warps to the partner
+  (`player.warp_to`). Open doors are a two-way warp pair (rising edge of the skull entering, plus
+  `arrive()` cooldown so you don't bounce back); they stay open after a respawn. Routes from a key
+  to its door must not need a double jump or dash: `tools/check_level.py` checks that ("key mode").
+- `z` zombie (`zombie.gd`, `draw_zombie`; `zombie_head.gd`, `draw_head`): 55 px/s like a skeleton,
+  turns at walls/ledges and turns round after 1 s with the skull close behind. Skull in front
+  (1.5-8 tiles, < 4 rows) → WINDUP 0.55 s → throws its head (gravity 450, flight `|dx|/420` s, so
+  nearly flat) → HEADLESS 1.6 s (stumbles on) → new head pops on, 1.2 s cooldown. The head hurts the
+  skull, splats on solids, and calls `level.zombify(enemy)` on anything in group `zombie_food` it
+  touches (`can_zombify()`, `zombie_box()` on Skeleton, SkeletonGuard, Snake, Olive, HorseRider):
+  the enemy is freed and a zombie in state TURN (0.8 s, harmless) stands where its feet were.
+  Stomp/slam/dragon fire → SINK (squash into a dirt mound) → DOWN 3-5 s → RISE 1.4 s (a hand pokes
+  out, then it grows up out of the ground) at the last spot it stood. Zombies never reset or die
+  for good. A head can fly over a 1-tile post: use 2-high posts between zombies and checkpoints.
+
 ### Touch screens and phones
 - `touch_controls.gd`: joystick + jump + dash + pause, pressing the normal input actions
   (`Input.action_press`). Shown only on touch screens; hidden when a key/gamepad is used.
@@ -292,7 +320,9 @@ starts levels and drives the player.
 - Fake input: `Input.action_press/_release`; hold a press for **two** physics frames or
   `is_action_just_pressed` never sees it. Touches: `Input.parse_input_event(InputEventScreenTouch…)`.
 - `levels/README.md` jump limits are trustworthy for level design; a rough reachability
-  check (P → E and gems, with warps, slams, shafts and moving platforms) catches broken gaps.
+  check (P → E and gems, with warps, slams, shafts and moving platforms) catches broken gaps:
+  `python3 tools/check_level.py levels/level_XX.txt -v` (about 10-40 s a level; it simulates the
+  skull's physics, ignores enemies, and carries each key to a door without double jumps or dashes).
 
 ### GDScript / Godot 4.3 gotchas met so far
 - `draw_circle()` has no width/outline argument in 4.3 (use `draw_arc` for rings).
