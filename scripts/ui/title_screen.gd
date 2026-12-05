@@ -200,7 +200,7 @@ func _build_modes() -> void:
 	_mode_first = _mode_card(row, "CLASSIC",
 		"Run through %d levels\nand escape the Reaper!" % Game.level_count(), "", Game.play)
 	_mode_card(row, "THE HORDE",
-		"Skeletons keep coming!\nStomp them all.\nEvery kill = %d gems." % Game.HORDE_GEMS_PER_KILL, best, Game.start_horde)
+		"Skeletons and zombies\nkeep coming! Clear a wave\nto win gems (more each wave)!", best, Game.start_horde)
 	var back := UI.make_button("BACK", false, 160)
 	back.pressed.connect(_show_modes.bind(false))
 	box.add_child(_centered(back))

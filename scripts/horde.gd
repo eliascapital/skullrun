@@ -1,11 +1,13 @@
 extends Node2D
 ## THE HORDE game mode (title screen → GAMEMODE). The level scene builds the
 ## arena (levels/horde.txt) and adds this node, which sends out waves of
-## enemies from the `+` spots. Every kill puts Game.HORDE_GEMS_PER_KILL gems in
-## the gem bag. You have LIVES lives; clearing a wave gives one back.
+## enemies (skeletons, then zombies too) from the `@` spots. Clearing a wave
+## puts Game.horde_wave_gems(wave) gems in the gem bag (15 for wave 1, 305 for
+## wave 30). You have LIVES lives; clearing a wave gives one back too.
 
 const T := 32
 const Skeleton = preload("res://scripts/objects/skeleton.gd")
+const Zombie = preload("res://scripts/objects/zombie.gd")
 const FONT = preload("res://assets/fonts/rubik_medium.tres")
 
 const LIVES := 3
@@ -15,9 +17,15 @@ const RESPAWN_CLEAR := 4.0 * T  # enemies this close to the respawn spot poof aw
 
 ## What the horde is made of. Each kind needs a script with a `defeated`
 ## signal, `rise_up(dir)`, `poof()` and the `chase`, `speed` and `is_solid`
-## variables (see skeleton.gd). New kinds go here, from the wave they start in.
+## variables (see skeleton.gd and zombie.gd). New kinds go here, from the wave
+## they start in; `weight` is how often one is picked (bigger = more often).
+## `feet` is how far its middle is above the ground.
 const KINDS := [
-	{"script": Skeleton, "from_wave": 1, "speed": 55.0, "speed_per_wave": 6.0, "max_speed": 115.0},
+	{"script": Skeleton, "from_wave": 1, "weight": 3, "feet": 14.0,
+		"speed": 55.0, "speed_per_wave": 6.0, "max_speed": 115.0},
+	# zombies throw their heads at you, and a head that hits a skeleton turns it into a zombie
+	{"script": Zombie, "from_wave": 2, "weight": 2, "feet": Zombie.FEET,
+		"speed": 50.0, "speed_per_wave": 5.0, "max_speed": 100.0},
 ]
 
 var level: Node2D  # set by the level
@@ -34,13 +42,14 @@ var _alive: Array = []
 var _spawn_wait := 0.0
 var _between := 1.5  # counts down to the next wave (the first one starts soon)
 var _time := 0.0
-var _pops: Array = []  # "+2" gem pops where a kill happened: [position, age]
+var gems_earned := 0
+var _pops: Array = []  # gem pops over the skull when a wave is cleared: [position, age, gems]
 
 
 func _ready() -> void:
 	player.died.connect(_on_player_died)
 	player.respawned.connect(_on_player_respawned)
-	tree_exiting.connect(Game.save_progress)  # gems from kills are already in the bag
+	tree_exiting.connect(Game.save_progress)
 	_update_hud()
 
 
@@ -49,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	for pop in _pops:
 		pop[1] += delta
-	_pops = _pops.filter(func(pop): return pop[1] < 0.9)
+	_pops = _pops.filter(func(pop): return pop[1] < 1.6)
 	if over:
 		return
 	_alive = _alive.filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion())
@@ -92,13 +101,17 @@ func _start_wave() -> void:
 
 
 func _wave_clear() -> void:
-	var text := "WAVE %d CLEAR!" % wave
+	var gems := Game.horde_wave_gems(wave)
+	gems_earned += gems
+	Game.add_horde_gems(gems)  # also saves
+	_pops.append([player.global_position + Vector2(0, -30), 0.0, gems])
+	var text := "WAVE %d CLEAR!\n+%d GEMS" % [wave, gems]
 	if lives < LIVES:
 		lives += 1
-		text += "\n+1 LIFE"
-	hud.show_banner(text, 1.6, 30)
+		text += "  +1 LIFE"
+	hud.show_banner(text, 2.0, 30)
 	Sfx.play("win", 1.2)
-	Game.save_progress()
+	Sfx.play("gem")
 	_between = WAVE_PAUSE
 	_update_hud()
 
@@ -107,12 +120,16 @@ func _spawn() -> void:
 	var at := _pick_spawn_point()
 	var kind: Dictionary = _pick_kind()
 	var e: CharacterBody2D = kind["script"].new()
-	e.position = at
+	e.position = at + Vector2(0, 16.0 - kind["feet"])
 	e.is_solid = level.is_solid_at
+	if "player" in e:
+		e.player = player
+	if "level" in e:
+		e.level = level
 	e.chase = player
 	e.speed = minf(kind["speed"] + kind["speed_per_wave"] * (wave - 1), kind["max_speed"])
 	e.defeated.connect(_on_kill.bind(e))
-	level.get_node("Objects").add_child(e)
+	level.objects.add_child(e)
 	e.rise_up(signf(player.global_position.x - at.x) if player.global_position.x != at.x else 1.0)
 	_alive.append(e)
 	_to_spawn -= 1
@@ -121,7 +138,27 @@ func _spawn() -> void:
 
 func _pick_kind() -> Dictionary:
 	var ok := KINDS.filter(func(k): return wave >= k["from_wave"])
-	return ok.pick_random()
+	var total := 0
+	for k in ok:
+		total += int(k["weight"])
+	var roll := randi() % total
+	for k in ok:
+		roll -= int(k["weight"])
+		if roll < 0:
+			return k
+	return ok[0]
+
+
+## A zombie's head turned one of the horde into a zombie (level.zombify):
+## the new zombie takes its place in the wave.
+func adopt(e: Node2D, old: Node2D) -> void:
+	_alive.erase(old)
+	if over:
+		return
+	e.chase = player
+	e.speed = old.speed if "speed" in old else Zombie.SPEED
+	e.defeated.connect(_on_kill.bind(e))
+	_alive.append(e)
 
 
 ## A random `+` spot that isn't right next to the skull (or the farthest one).
@@ -141,9 +178,6 @@ func _on_kill(e: Node2D) -> void:
 	if over:
 		return
 	kills += 1
-	Game.add_horde_gems()
-	_pops.append([e.global_position + Vector2(0, -20), 0.0])
-	Sfx.play("gem", 1.1)
 	_update_hud()
 
 
@@ -160,7 +194,7 @@ func _on_player_died() -> void:
 		player.stay_dead = true  # no respawn: the game is over
 		var new_best := Game.finish_horde(kills)
 		get_tree().create_timer(1.0).timeout.connect(
-			hud.show_horde_over.bind(kills, kills * Game.HORDE_GEMS_PER_KILL, wave, Game.horde_best, new_best))
+			hud.show_horde_over.bind(kills, gems_earned, wave, Game.horde_best, new_best))
 
 
 ## Coming back: anything waiting at the respawn spot poofs away (and climbs
@@ -173,7 +207,7 @@ func _on_player_respawned() -> void:
 
 
 func _update_hud() -> void:
-	hud.update_horde(wave, kills, kills * Game.HORDE_GEMS_PER_KILL, lives)
+	hud.update_horde(wave, kills, gems_earned, lives)
 
 
 # ---------------------------------------------------------------------
@@ -199,16 +233,18 @@ func _draw() -> void:
 		draw_line(b + Vector2(9, -2), b + Vector2(14, -4), dark, 1.5)
 		draw_rect(Rect2(b + Vector2(-14, -4), Vector2(3, 2)), dirt.lightened(0.25))
 		draw_rect(Rect2(b + Vector2(11, -3), Vector2(2, 2)), dirt.lightened(0.25))
-	# "+2" and a gem floating up where each kill happened
+	# "+15" and a gem floating up over the skull when a wave is cleared
 	var font: Font = FONT
 	for pop in _pops:
 		var age: float = pop[1]
-		var at: Vector2 = pop[0] + Vector2(0, -age * 50.0)
-		var a := clampf(2.0 - age * 2.2, 0.0, 1.0)
+		var at: Vector2 = pop[0] + Vector2(0, -age * 40.0)
+		var a := clampf(3.0 - age * 2.0, 0.0, 1.0)
+		var text := "+%d" % pop[2]
 		var gem := Color(Config.COLOR_GEM, a)
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-14, -12), at + Vector2(-9, -6),
-			at + Vector2(-14, 0), at + Vector2(-19, -6)]), gem)
-		draw_string_outline(font, at + Vector2(-6, 0), "+%d" % Game.HORDE_GEMS_PER_KILL,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(Config.COLOR_BG, a))
-		draw_string(font, at + Vector2(-6, 0), "+%d" % Game.HORDE_GEMS_PER_KILL,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, gem)
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		var x0 := -(w + 18.0) * 0.5
+		draw_colored_polygon(PackedVector2Array([at + Vector2(x0 + 6, -17), at + Vector2(x0 + 12, -9),
+			at + Vector2(x0 + 6, -1), at + Vector2(x0, -9)]), gem)
+		draw_string_outline(font, at + Vector2(x0 + 18, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6,
+			Color(Config.COLOR_BG, a))
+		draw_string(font, at + Vector2(x0 + 18, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, gem)

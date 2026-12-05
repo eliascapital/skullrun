@@ -49,6 +49,9 @@ const CollabPicture = preload("res://scripts/objects/collab_picture.gd")
 const VanishBlock = preload("res://scripts/objects/vanish_block.gd")
 const UnicornCage = preload("res://scripts/objects/unicorn_cage.gd")
 const Alexandra = preload("res://scripts/objects/alexandra.gd")
+const KeyItem = preload("res://scripts/objects/key.gd")
+const KeyDoor = preload("res://scripts/objects/key_door.gd")
+const Zombie = preload("res://scripts/objects/zombie.gd")
 const Horde = preload("res://scripts/horde.gd")
 
 ## Warp portal pairs: map letter -> colour.
@@ -85,8 +88,12 @@ var fake_walls: Node2D
 var vanish_blocks: Node2D
 var cages: Array = []  # baby unicorns locked up in the Reaper's castle (level 50)
 var cracked := {}  # Vector2i cell -> cracked block
+var keys: Array = []  # keys `+` (key.gd)
+var doors: Array = []  # locked doors `[` and the doors they lead to `]` (key_door.gd)
+var zombies: Array = []
+var objects: Node2D
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
-var horde_spawns: Array = []  # `+` spots the horde climbs out of
+var horde_spawns: Array = []  # `@` spots the horde climbs out of
 
 var total_gems := 0
 var gems := 0
@@ -158,7 +165,7 @@ func _start_horde() -> void:
 	horde.hud = hud
 	horde.spawn_points = horde_spawns
 	add_child(horde)
-	hud.show_banner("THE HORDE\nStomp them all! Every one is %d gems." % Game.HORDE_GEMS_PER_KILL, 2.2, 28)
+	hud.show_banner("THE HORDE\nStomp them all! Clear a wave to win gems.", 2.2, 28)
 
 
 ## Zooms the camera in on phones (see Game.phone_zoom), again whenever the
@@ -308,7 +315,7 @@ func _cover_hidden_things() -> void:
 				x += 1
 				continue
 			var x0 := x
-			while x < row.length() and row[x] in ["%", "o", "N"]:
+			while x < row.length() and row[x] in ["%", "o", "N", "+"]:
 				x += 1
 			var x1 := x - 1
 			while x1 > x0 and row[x1] != "%":
@@ -322,7 +329,7 @@ func _cover_hidden_things() -> void:
 ## Places everything that isn't plain ground. Returns the start position.
 func _build_objects() -> Vector2:
 	var start := Vector2(2 * T, (height - 3) * T)
-	var objects := Node2D.new()
+	objects = Node2D.new()
 	objects.name = "Objects"
 	add_child(objects)
 	var signs: Dictionary = data["signs"]
@@ -344,7 +351,7 @@ func _build_objects() -> Vector2:
 			match c:
 				"P":
 					start = center
-				"+":
+				"@":
 					horde_spawns.append(center)
 				"o":
 					var g := Gem.new()
@@ -534,6 +541,26 @@ func _build_objects() -> Vector2:
 					mp.color = colors["platform"]
 					mp.position = corner
 					objects.add_child(mp)
+				"+":
+					var ky := KeyItem.new()
+					ky.position = center
+					ky.level = self
+					objects.add_child(ky)
+					keys.append(ky)
+				"[", "]":
+					var dr := KeyDoor.new()
+					dr.position = center
+					dr.locked = c == "["
+					dr.level = self
+					objects.add_child(dr)
+					doors.append(dr)
+				"z":
+					var zb := Zombie.new()
+					zb.position = center + Vector2(0, 16.0 - Zombie.FEET)
+					zb.is_solid = is_solid_at
+					zb.level = self
+					objects.add_child(zb)
+					zombies.append(zb)
 				"$":
 					var cpic := CollabPicture.new()
 					cpic.position = center
@@ -564,6 +591,7 @@ func _build_objects() -> Vector2:
 		vanish_blocks = VanishBlock.new()
 		vanish_blocks.grid = grid
 		add_child(vanish_blocks)
+	_pair_doors()
 	for letter in warps:
 		var pair: Array = warps[letter]
 		if pair.size() != 2:
@@ -583,6 +611,24 @@ func _build_objects() -> Vector2:
 		exit_portal.visible = false
 		exit_portal.process_mode = Node.PROCESS_MODE_DISABLED
 	return start
+
+
+## The first locked door `[` from the left goes with the first `]` from the
+## left, the second with the second, and so on.
+func _pair_doors() -> void:
+	var locked := doors.filter(func(d): return d.locked)
+	var far := doors.filter(func(d): return not d.locked)
+	var by_x := func(a, b): return a.position.x < b.position.x
+	locked.sort_custom(by_x)
+	far.sort_custom(by_x)
+	if locked.size() != far.size():
+		push_warning("Every locked door '[' needs a door ']' to lead to (found %d and %d)" % [locked.size(), far.size()])
+	for i in mini(locked.size(), far.size()):
+		var col: Color = KeyDoor.PAIR_COLORS[i % KeyDoor.PAIR_COLORS.size()]
+		locked[i].partner = far[i]
+		far[i].partner = locked[i]
+		locked[i].color = col
+		far[i].color = col
 
 
 ## How many tiles a flame jet at (x, y), `run` tiles wide, reaches before its
@@ -632,6 +678,15 @@ func _build_player(start: Vector2) -> void:
 		player.respawned.connect(tr.reset)
 	for st in stalactites:
 		st.player = player
+	for ky in keys:
+		ky.player = player
+	if not keys.is_empty():
+		player.fancy_move.connect(_drop_keys)
+		player.died.connect(_keys_home)
+	for dr in doors:
+		dr.player = player
+	for zb in zombies:
+		zb.player = player
 	if reaper_boss:
 		reaper_boss.player = player
 		player.respawned.connect(reaper_boss.reset)
@@ -716,6 +771,64 @@ func _on_slam(feet: Vector2) -> bool:
 			if o.has_method("slam_hit") and o.global_position.distance_to(feet) < 2.6 * T:
 				o.slam_hit()
 	return broke
+
+
+# ---------------------------------------------------------------------
+#  Keys, doors and zombies
+# ---------------------------------------------------------------------
+## The keys the skull is carrying, in the order it picked them up.
+func carried_keys() -> Array:
+	return keys.filter(func(k): return is_instance_valid(k) and k.is_carried())
+
+
+## Where a carried key goes in the line behind the skull (0 = closest).
+func key_slot(key: Node2D) -> int:
+	return maxi(0, carried_keys().find(key))
+
+
+## A locked door takes the key that's been carried longest (null if none).
+func take_key() -> Node2D:
+	var carried := carried_keys()
+	if carried.is_empty():
+		return null
+	var key: Node2D = carried[0]
+	keys.erase(key)
+	return key
+
+
+## A double jump or a dash shakes every carried key loose.
+func _drop_keys() -> void:
+	for k in carried_keys():
+		k.drop()
+
+
+func _keys_home() -> void:
+	for k in keys:
+		if is_instance_valid(k):
+			k.send_home()
+
+
+## A zombie's head hit another enemy: it turns into a zombie.
+func zombify(enemy: Node2D) -> void:
+	if not is_instance_valid(enemy) or not enemy.can_zombify():
+		return
+	var box: Rect2 = enemy.zombie_box()
+	var zb := Zombie.new()
+	zb.position = Vector2(box.get_center().x, box.end.y - Zombie.FEET - 1.0)
+	zb.is_solid = is_solid_at
+	zb.level = self
+	zb.player = player
+	zb.turning = true
+	zb.facing = signf(player.global_position.x - zb.position.x) if player else -1.0
+	if zb.facing == 0.0:
+		zb.facing = -1.0
+	objects.add_child(zb)
+	zombies.append(zb)
+	if horde:
+		horde.adopt(zb, enemy)  # it's still part of the wave
+	enemy.remove_from_group("zombie_food")
+	enemy.queue_free()
+	Sfx.play("groan", 0.8)
 
 
 func _set_cell(cell: Vector2i, c: String) -> void:

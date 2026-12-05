@@ -1,10 +1,11 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 50 levels,
-collect soul gems, face five bosses, and fall upward through the Abyss.
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 55 levels,
+collect soul gems, face five bosses, fall upward through the Abyss, and find hidden keys in the
+Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
-Or press **GAMEMODE** and try **THE HORDE**: skeletons keep coming, and every one you stomp is 2 gems.
+Or press **GAMEMODE** and try **THE HORDE**: skeletons and zombies keep coming, and every wave you clear wins gems.
 
 ## Play it
 
@@ -103,6 +104,11 @@ menu (it asks first).
 | 48 | Ghost Stairs | Wall jump off walls you can't see (the gems show where they are), jump pads up to vanishing ledges, a slam into a dark room, ghosts and the ghost stairs |
 | 49 | The Trick Tower | Nothing is what it seems: a cannon onto a platform that vanishes as you fly at it, hidden magma, a secret room, a walkway of vanishing blocks and glowing magma, and a guard on an invisible bridge |
 | 50 | Into the Castle | **Boss**: a last stretch of vanishing stones, then into the Reaper's castle, where baby unicorns are locked in cages. While you set them free, **Alexandra the Unicorn** bursts in, thinks you're locking them up and zaps you to her arena in the clouds |
+| 51 | The Locked Dungeon | Down in **the Reaper's dungeons**. **Keys and locked doors**: find the key (some are well hidden) and carry it to the locked door, which opens like a warp portal. A double jump or a dash makes you drop the key, and it floats back to its hiding place |
+| 52 | Zombie Cells | **Zombies**: they pull off their heads and throw them at you. Stomp them... and they climb back out of the ground a few seconds later |
+| 53 | The Rotten Halls | When a zombie's head hits another enemy (a skeleton, a guard, a snake or even a horse rider), it turns into a zombie too |
+| 54 | The Locked Maze | Two keys at once, a key carried through a warp portal, vanishing stones crossed twice, and a slam into a box of cracked blocks |
+| 55 | The Deepest Dungeon | Everything together: a key over a crumbling bridge, up a soul vent and in a secret room in the ceiling, a pit of zombies, skeletons and a snake, and a guard at the last door |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -145,13 +151,30 @@ she zooms faster and more often, and some zooms go through the air, so stay on t
 those. At 1 hit point she drops a cage on the skull: "EXPLAIN YOURSELF!" The skull tells its
 story, she sees it was setting her babies free, and she opens the way out.
 
+### Keys and zombies (levels 51–55)
+
+Under the Reaper's castle, the way on is often through a **locked door**. Find its key (it
+might be behind a fake wall, under cracked blocks or up a shaft) and touch it: it follows you
+around. Bring it to the locked door and the door swings open and pulls you through to where it
+leads. After that the two doors work like warp portals, both ways. But keys are shy: a **double
+jump or a dash** shakes the key loose, and it floats back to its hiding place (it goes home when
+you die too). So carry it with plain jumps, wall jumps, jump pads, soul vents and moving platforms.
+
+**Zombies** shuffle about as fast as skeletons. When you're in front of one, it pulls off its own
+head and throws it at you, aimed at where you are right now, so keep moving. If the head hits a
+skeleton, a guard, a snake, an olive or a horse rider, that enemy turns into a zombie too! A stomp
+knocks a zombie down, but 3 to 5 seconds later its hand pokes out of the ground and it climbs
+back out.
+
 ### THE HORDE (GAMEMODE on the title screen)
 
-**GAMEMODE** has two choices: **CLASSIC** (the 50 levels, the same as PLAY) and **THE HORDE**.
+**GAMEMODE** has two choices: **CLASSIC** (the levels, the same as PLAY) and **THE HORDE**.
 In THE HORDE you're in one graveyard arena ([`levels/horde.txt`](levels/horde.txt)) and skeletons
-climb out of the ground in waves. They walk after you, drop off ledges and hop up after you.
-Every skeleton you stomp (or slam, or burn) puts **2 gems** in your gem bag. You have 3 lives,
-and clearing a wave gives one back. Each wave has more skeletons, and they get faster. Your best
+climb out of the ground in waves, with zombies too from wave 2 (they throw their heads, and turn
+skeletons into zombies). They walk after you, drop off ledges and hop up after you. In THE HORDE a
+stomped zombie stays down. Stomp (or slam, or burn) them all to clear the wave: each wave you clear
+puts gems in your gem bag, **15 for wave 1** and 10 more for each wave after that (305 for wave 30).
+You have 3 lives, and clearing a wave gives one back too. Each wave has more of them, and they get faster. Your best
 number of kills is saved and shown on the GAMEMODE screen. The waves are in
 [`scripts/horde.gd`](scripts/horde.gd) (`KINDS` lists what the horde is made of).
 
@@ -195,7 +218,7 @@ scripts/skins.gd       skull skins: the shop list, hats, and their drawing code
 scripts/pixel_skins.gd the pixel-art pack skins (Medieval Pack, The Skullsons)
 scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
-levels/                level_01.txt … level_50.txt, and horde.txt (THE HORDE's arena)
+levels/                level_01.txt … level_55.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```
@@ -212,7 +235,6 @@ otherwise the levels are left out of the exported game.
 ## More ideas for later levels
 
 * **The Reaper chase**: the Grim Reaper slowly sweeps in from the left, so you can't dawdle.
-* **Keys and bone doors**: grab a key to open a gate somewhere else in the level.
 * **Collapsing floors** that crumble one after another behind you as you run.
 * **More bosses** every 10 levels (the Bone King's code in `scripts/objects/bone_king.gd` is a good starting point).
 * **Swamps** that slow you down, and **switches** that flip platforms on and off.

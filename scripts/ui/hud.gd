@@ -169,7 +169,7 @@ func update_stats(gems: int, total_gems: int, time: float, deaths: int) -> void:
 ## THE HORDE's top bar.
 func update_horde(wave: int, kills: int, gems_earned: int, lives: int) -> void:
 	_level_label.text = "THE HORDE  •  WAVE %d" % maxi(wave, 1)
-	_gems_label.text = "+%d" % gems_earned
+	_gems_label.text = "+%d" % gems_earned  # from the waves cleared so far
 	_deaths_label.text = str(maxi(lives, 0))
 	_time_label.text = "%d KILL%s" % [kills, "" if kills == 1 else "S"]
 

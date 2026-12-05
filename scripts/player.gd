@@ -6,6 +6,9 @@ extends CharacterBody2D
 signal died
 signal respawned
 signal first_move  # the first time the player presses a movement key
+## A double jump, a dash or the donut's roll: a key the skull is carrying
+## falls off (see key.gd).
+signal fancy_move
 
 const Skins = preload("res://scripts/skins.gd")
 const DragonFire = preload("res://scripts/objects/dragon_fire.gd")
@@ -298,6 +301,7 @@ func _physics_process(delta: float) -> void:
 				_air_jumps -= 1
 				_jump(DOUBLE_JUMP_VELOCITY * g)
 				Sfx.play("double_jump")
+				fancy_move.emit()
 				_burst(Config.COLOR_PURPLE, 8)
 		if Input.is_action_just_released("jump") and velocity.y * g < 0.0 and not _launched:
 			velocity.y *= JUMP_CUT
@@ -310,6 +314,7 @@ func _physics_process(delta: float) -> void:
 			_dash_dir = signf(dir) if not is_zero_approx(dir) else facing
 			_squash = Vector2(1.4, 0.7)
 			Sfx.play("dash")
+			fancy_move.emit()
 
 	if _on_ice and absf(velocity.x) > 1.0:
 		facing = signf(velocity.x)
@@ -365,6 +370,7 @@ func _update_power(delta: float, dir: float, g: float) -> void:
 			_blast_time = 0.0
 			_wall_lock = 0.0
 			Sfx.play("dash", 1.4)
+			fancy_move.emit()
 
 
 ## The wall the donut can roll up: one it's pushing against (not icy), or 0.

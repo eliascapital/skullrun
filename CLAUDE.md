@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 50 levels, five bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 55 levels, five bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -27,7 +27,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, and Alexandra the Unicorn as a `full boss-card`) fills a whole row on its own (picture left,
+  rider, the zombie, and Alexandra the Unicorn as a `full boss-card`) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -47,8 +47,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
-- **THE HORDE:** new kinds of horde enemies (zombies are planned) go in `KINDS` in
-  `scripts/horde.gd`; mention them in the `#horde` section of the website.
+- **THE HORDE:** new kinds of horde enemies go in `KINDS` in `scripts/horde.gd` (skeletons,
+  and zombies from wave 2); mention them in the `#horde` section of the website.
 - **New world/theme:** consider adding a screenshot to the gallery (`website/img/<name>.webp`,
   1280×720 in-game capture with the HUD). The gallery is 3 wide: add shots in threes.
 - Also update the level table in `README.md`, and hint signs that name keys should
@@ -254,22 +254,54 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   (`defeat_text()`: "ALEXANDRA IS YOUR FRIEND NOW!"). Dying resets her to 5 HP; the cutscenes
   never replay. Her arena should be ~30 tiles wide (one screen), so you always see her zoom.
 
+### Map characters added in levels 51–55 (theme `dungeon`: under the Reaper's castle)
+- Theme `dungeon`: dark green-grey stone, mossy tops, green slime, no moon, scenery `dungeon`
+  (a vaulted roof and barred cells on the far layer, chains and torches on the near layer).
+  Levels 51-55 have a 2-row ceiling and the floor at row 18.
+- `+` key (`key.gd`, `draw_key`): HOME (bobbing, sparkles) → touched: FOLLOW (trails behind the
+  skull, in a line if there are several; jumps to the skull if it's 260+ px away, e.g. after a
+  warp) → the player's `fancy_move` signal (double jump, dash, the donut's roll) → LOST (wobbles
+  0.5 s) → RETURN (floats home). `player.died` sends carried keys home too. `level.keys`,
+  `carried_keys()`, `key_slot()`, `take_key()`. Any key opens any door. `_cover_hidden_things`
+  covers keys inside `%` runs like gems.
+- `[` locked door / `]` where it leads (`key_door.gd`, `draw_door`): background objects on the
+  floor (no collision). Paired in order from the left (`level._pair_doors`), each pair coloured
+  from `PAIR_COLORS`. Touching `[` with a key: the skull is `frozen` (can't be hurt), the key flies
+  into the padlock (0.3 s), both doors open (0.5 s), then the skull warps to the partner
+  (`player.warp_to`). Open doors are a two-way warp pair (rising edge of the skull entering, plus
+  `arrive()` cooldown so you don't bounce back); they stay open after a respawn. Routes from a key
+  to its door must not need a double jump or dash: `tools/check_level.py` checks that ("key mode").
+- `z` zombie (`zombie.gd`, `draw_zombie`; `zombie_head.gd`, `draw_head`): 55 px/s like a skeleton,
+  turns at walls/ledges and turns round after 1 s with the skull close behind. Skull in front
+  (1.5-8 tiles, < 4 rows) → WINDUP 0.55 s → throws its head (gravity 450, flight `|dx|/420` s, so
+  nearly flat) → HEADLESS 1.6 s (stumbles on) → new head pops on, 1.2 s cooldown. The head hurts the
+  skull, splats on solids, and calls `level.zombify(enemy)` on anything in group `zombie_food` it
+  touches (`can_zombify()`, `zombie_box()` on Skeleton, SkeletonGuard, Snake, Olive, HorseRider):
+  the enemy is freed and a zombie in state TURN (0.8 s, harmless) stands where its feet were.
+  Stomp/slam/dragon fire → SINK (squash into a dirt mound) → DOWN 3-5 s → RISE 1.4 s (a hand pokes
+  out, then it grows up out of the ground) at the last spot it stood. Zombies never reset or die
+  for good. A head can fly over a 1-tile post: use 2-high posts between zombies and checkpoints.
+
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
   builds `levels/horde.txt` (`Game.HORDE_ARENA`, not a `level_XX` file, so it's on no level list)
   and adds `scripts/horde.gd` instead of the level banner. `Game.restart_level()` follows the mode.
-- `+` in the arena = a spawn spot (the cell above ground or a `-` ledge, `level.horde_spawns`).
+- `@` in the arena = a spawn spot (`+` is a key) (the cell above ground or a `-` ledge, `level.horde_spawns`).
   Waves: `4 + 3·(wave−1)` enemies, at most `min(3 + wave, 12)` at once, never spawning within 5
   tiles of the skull. Clearing a wave gives a life back (3 max). Out of lives: `player.stay_dead`
   stops the respawn and the HUD shows `show_horde_over`. Respawning poofs enemies within 4 tiles
   (they spawn again later).
-- Every kill (the enemy's `defeated` signal: stomp, slam or dragon fire) puts
-  `Game.HORDE_GEMS_PER_KILL` (2, the owner's choice) straight in `Game.gem_bag`, saved at each wave
-  end, at game over and when leaving. `Game.horde_best` is the most kills.
+- Kills (the enemy's `defeated` signal: stomp, slam or dragon fire) are counted, but gems come
+  per wave: clearing wave n puts `Game.horde_wave_gems(n)` = 5 + 10·n in `Game.gem_bag` (15 for
+  wave 1, 305 for wave 30: the owner's choice) and saves. `Game.horde_best` is the most kills.
 - Horde enemies need `defeated`, `rise_up(dir)`, `poof()`, `chase`, `speed`, `is_solid`
-  (see `skeleton.gd`): they climb out of the ground (`RISE_TIME`, can't hurt or be hurt), walk at
+  (see `skeleton.gd`, `zombie.gd`; `player` and `level` are set too if they have them): they climb out of the ground (`RISE_TIME`, can't hurt or be hurt), walk at
   the skull (dropping off ledges), and hop up at it when it's above them (just high enough, at
-  most ~7 tiles), so a skull can't hide on a ledge. Add new kinds to `KINDS` in `horde.gd`.
+  most ~7 tiles), so a skull can't hide on a ledge. Add new kinds to `KINDS` in `horde.gd`
+  (`from_wave`, `weight`, `feet`, speeds). Zombies join from wave 2; with `chase` set a stomped
+  zombie is `defeated` and freed after SINK instead of coming back, and throws a bit less often.
+  A head that zombifies a horde skeleton: `level.zombify` calls `horde.adopt(zombie, skeleton)`,
+  so the new zombie is part of the wave (the skeleton gives no gems).
 - The HUD (`hud.horde`) shows wave, gems earned, hearts (lives) and kills instead.
 
 ### Touch screens and phones
@@ -312,7 +344,9 @@ starts levels and drives the player.
 - Fake input: `Input.action_press/_release`; hold a press for **two** physics frames or
   `is_action_just_pressed` never sees it. Touches: `Input.parse_input_event(InputEventScreenTouch…)`.
 - `levels/README.md` jump limits are trustworthy for level design; a rough reachability
-  check (P → E and gems, with warps, slams, shafts and moving platforms) catches broken gaps.
+  check (P → E and gems, with warps, slams, shafts and moving platforms) catches broken gaps:
+  `python3 tools/check_level.py levels/level_XX.txt -v` (about 10-40 s a level; it simulates the
+  skull's physics, ignores enemies, and carries each key to a door without double jumps or dashes).
 
 ### GDScript / Godot 4.3 gotchas met so far
 - `draw_circle()` has no width/outline argument in 4.3 (use `draw_arc` for rings).

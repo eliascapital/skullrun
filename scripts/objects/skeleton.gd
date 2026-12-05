@@ -29,6 +29,7 @@ var _hitbox: Area2D
 
 
 func _ready() -> void:
+	add_to_group("zombie_food")
 	collision_layer = 0
 	collision_mask = 1
 	var shape := CollisionShape2D.new()
@@ -109,6 +110,16 @@ func rise_up(dir: float) -> void:
 ## True while it's climbing out of the ground (it can't be stomped yet).
 func is_rising() -> bool:
 	return _rise < 1.0
+
+
+## A zombie's head hit it (zombie_head.gd): can it turn into a zombie now,
+## and where is its body (the zombie stands where its feet were).
+func can_zombify() -> bool:
+	return not _dead and _rise >= 1.0
+
+
+func zombie_box() -> Rect2:
+	return Rect2(global_position + Vector2(-11, -15), Vector2(22, 29))
 
 
 ## Flattened by a nearby ground slam.

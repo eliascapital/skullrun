@@ -17,9 +17,8 @@ const PHONE_ZOOM_HEIGHT := 520.0
 const PHONE_ZOOM_MAX := 1.45
 
 ## THE HORDE (title screen → GAMEMODE): one arena, skeletons keep coming,
-## every kill puts HORDE_GEMS_PER_KILL gems in the gem bag (scripts/horde.gd).
+## clearing a wave puts horde_wave_gems(wave) gems in the gem bag (scripts/horde.gd).
 const HORDE_ARENA := "res://levels/horde.txt"
-const HORDE_GEMS_PER_KILL := 2
 
 var level_paths: PackedStringArray = []
 var level_headers: Array = []
@@ -100,10 +99,16 @@ func start_horde() -> void:
 	get_tree().change_scene_to_file(LEVEL_SCENE)
 
 
-## A skeleton stomped in THE HORDE: its gems go straight in the bag
-## (saved at the end of each wave and when the game ends).
-func add_horde_gems() -> void:
-	gem_bag += HORDE_GEMS_PER_KILL
+## The gems for clearing a wave of THE HORDE: 15 for wave 1, 10 more for each
+## wave after that (105 for wave 10, 305 for wave 30).
+static func horde_wave_gems(wave: int) -> int:
+	return 5 + 10 * wave
+
+
+## A wave of THE HORDE is cleared: its gems go straight in the bag.
+func add_horde_gems(gems: int) -> void:
+	gem_bag += gems
+	save_progress()
 
 
 ## Ends a game of THE HORDE. Returns true if it's a new best.

@@ -54,6 +54,7 @@ var _hitbox: Area2D
 
 
 func _ready() -> void:
+	add_to_group("zombie_food")
 	collision_layer = 0
 	collision_mask = 1
 	var shape := CollisionShape2D.new()
@@ -199,6 +200,16 @@ func _check_player() -> void:
 				Sfx.play("bounce", 0.9)
 		elif _grace <= 0.0:
 			body.hurt()
+
+
+## A zombie's head hit it (zombie_head.gd): can it turn into a zombie now,
+## and where is its body (the zombie stands where its feet were).
+func can_zombify() -> bool:
+	return state != State.DOWN
+
+
+func zombie_box() -> Rect2:
+	return Rect2(global_position + Vector2(-36, -48), Vector2(72, 70))
 
 
 ## The horse is down! It fades away and the rider tumbles off, walking on as a
