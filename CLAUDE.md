@@ -75,8 +75,10 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   touch controls, `ui.gd` (button/label/panel helpers in the game's style).
 - Secret codes: the title screen's CODE button (or typing one on the title screen) calls
   `Game.try_code()`, which unlocks every level, sets `Game.code_best` (the code score shown on
-  every level; real `best_times` are kept) and saves. `Game.GEM_CODES` (hash → gems) are codes that
-  put gems in the gem bag instead, once per save (`used_gem_codes`); `Game.is_code()` checks both kinds. The level menu's SCORES: REAL / CODE button
+  every level; real `best_times` are kept) and saves. `Game.GEM_CODES` (hash → gems, empty now) are codes that
+  put gems in the gem bag instead, once per save (`used_gem_codes`); `Game.INFINITE_CODE` (a hash) turns
+  `Game.infinite_gems` on; `Game.is_code()` checks every kind. Bumping `Game.GEM_RESET` empties every
+  save's gem bag once (and turns infinite gems off; bought skins are kept). The level menu's SCORES: REAL / CODE button
   (only there once a code was used) flips `Game.show_code_scores`; `Game.shown_best(i)` picks. `Game.CODES` holds only SHA-256 hashes of the codes. **Never write a code itself
   anywhere on GitHub** (code, comments, docs, commit messages, PRs): the owner keeps them secret.
 - Collab with a friend's game, Hallow Heads: `Game.COLLAB_CODES` (hash → collab id, like the other
