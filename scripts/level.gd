@@ -52,6 +52,7 @@ const Alexandra = preload("res://scripts/objects/alexandra.gd")
 const KeyItem = preload("res://scripts/objects/key.gd")
 const KeyDoor = preload("res://scripts/objects/key_door.gd")
 const Zombie = preload("res://scripts/objects/zombie.gd")
+const Horde = preload("res://scripts/horde.gd")
 
 ## Warp portal pairs: map letter -> colour.
 const WARP_COLORS := {
@@ -91,6 +92,8 @@ var keys: Array = []  # keys `+` (key.gd)
 var doors: Array = []  # locked doors `[` and the doors they lead to `]` (key_door.gd)
 var zombies: Array = []
 var objects: Node2D
+var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
+var horde_spawns: Array = []  # `@` spots the horde climbs out of
 
 var total_gems := 0
 var gems := 0
@@ -106,7 +109,8 @@ func _ready() -> void:
 		push_error("No levels found in " + Config.LEVELS_DIR)
 		Game.goto_title()
 		return
-	data = LevelData.load_level(Game.level_paths[index])
+	var is_horde := Game.mode == "horde"
+	data = LevelData.load_level(Game.HORDE_ARENA if is_horde else Game.level_paths[index])
 	grid = data["grid"]
 	_map = grid.duplicate()
 	_cover_hidden_things()
@@ -120,6 +124,7 @@ func _ready() -> void:
 	_build_player(start)
 
 	hud = Hud.new()
+	hud.horde = is_horde
 	add_child(hud)
 	hud.set_level_name("%d  •  %s" % [index + 1, data["name"]])
 	hud.restart_requested.connect(Game.restart_level)
@@ -136,16 +141,31 @@ func _ready() -> void:
 	hud.move_controls_requested.connect(touch.start_editing)
 	touch.editing_finished.connect(hud.controls_moved)
 	add_child(touch)
+	if is_horde:
+		_start_horde()
+		return
 	hud.show_banner("LEVEL %d\n%s" % [index + 1, (data["name"] as String).to_upper()], 2.0, 30)
 	if not (data["banner"] as String).is_empty():
 		create_tween().tween_callback(hud.show_banner.bind(data["banner"], 4.5, 22)).set_delay(3.4)
 
 
 func _process(delta: float) -> void:
+	if horde:
+		return  # the horde keeps the HUD up to date itself
 	# the clock only starts once you first move
 	if running and player.has_moved and not cutscene:
 		time += delta
 	hud.update_stats(gems, total_gems, time, deaths)
+
+
+func _start_horde() -> void:
+	horde = Horde.new()
+	horde.level = self
+	horde.player = player
+	horde.hud = hud
+	horde.spawn_points = horde_spawns
+	add_child(horde)
+	hud.show_banner("THE HORDE\nStomp them all! Clear a wave to win gems.", 2.2, 28)
 
 
 ## Zooms the camera in on phones (see Game.phone_zoom), again whenever the
@@ -331,6 +351,8 @@ func _build_objects() -> Vector2:
 			match c:
 				"P":
 					start = center
+				"@":
+					horde_spawns.append(center)
 				"o":
 					var g := Gem.new()
 					g.position = center
@@ -802,6 +824,8 @@ func zombify(enemy: Node2D) -> void:
 		zb.facing = -1.0
 	objects.add_child(zb)
 	zombies.append(zb)
+	if horde:
+		horde.adopt(zb, enemy)  # it's still part of the wave
 	enemy.remove_from_group("zombie_food")
 	enemy.queue_free()
 	Sfx.play("groan", 0.8)

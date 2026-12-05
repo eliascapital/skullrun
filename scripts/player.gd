@@ -65,6 +65,7 @@ var respawn_point := Vector2.ZERO
 var kill_y := 100000.0
 var dead := false
 var frozen := false  # true when the level is finished
+var stay_dead := false  # THE HORDE: out of lives, so no respawn
 ## True while the Reaper is carrying the skull (he moves it himself).
 var held := false
 ## Extra spin and size for drawing (the Reaper's big throw).
@@ -596,7 +597,8 @@ func die() -> void:
 	Sfx.play("death")
 	_burst(_bone(), 22)
 	died.emit()
-	_respawn_timer.start()
+	if not stay_dead:
+		_respawn_timer.start()
 
 
 func respawn() -> void:

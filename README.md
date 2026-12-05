@@ -5,6 +5,7 @@ escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground 
 collect soul gems, face five bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
+Or press **GAMEMODE** and try **THE HORDE**: skeletons and zombies keep coming, and every wave you clear wins gems.
 
 ## Play it
 
@@ -165,6 +166,18 @@ skeleton, a guard, a snake, an olive or a horse rider, that enemy turns into a z
 knocks a zombie down, but 3 to 5 seconds later its hand pokes out of the ground and it climbs
 back out.
 
+### THE HORDE (GAMEMODE on the title screen)
+
+**GAMEMODE** has two choices: **CLASSIC** (the levels, the same as PLAY) and **THE HORDE**.
+In THE HORDE you're in one graveyard arena ([`levels/horde.txt`](levels/horde.txt)) and skeletons
+climb out of the ground in waves, with zombies too from wave 2 (they throw their heads, and turn
+skeletons into zombies). They walk after you, drop off ledges and hop up after you. In THE HORDE a
+stomped zombie stays down. Stomp (or slam, or burn) them all to clear the wave: each wave you clear
+puts gems in your gem bag, **15 for wave 1** and 10 more for each wave after that (305 for wave 30).
+You have 3 lives, and clearing a wave gives one back too. Each wave has more of them, and they get faster. Your best
+number of kills is saved and shown on the GAMEMODE screen. The waves are in
+[`scripts/horde.gd`](scripts/horde.gd) (`KINDS` lists what the horde is made of).
+
 ## Editing the game
 
 * **Title-screen text**: change `GAME_TITLE`, `TAGLINE` and `DESCRIPTION` at the top
@@ -205,7 +218,8 @@ scripts/skins.gd       skull skins: the shop list, hats, and their drawing code
 scripts/pixel_skins.gd the pixel-art pack skins (Medieval Pack, The Skullsons)
 scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
-levels/                level_01.txt … level_55.txt
+levels/                level_01.txt … level_55.txt, and horde.txt (THE HORDE's arena)
+scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```
 

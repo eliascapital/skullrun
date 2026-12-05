@@ -91,10 +91,19 @@ that their bottoms line up.
 | `[`  | locked door: put it on the row above the ground. Touch it while carrying a key: the skull stops, the key flies into the padlock, the door swings open and the skull goes through to its `]`. From then on the pair works like warp portals, both ways, and stays open even after the skull dies. The first `[` from the left leads to the first `]` from the left, and so on (each pair gets its own colour) |
 | `]`  | where a locked door leads: a door with no lock (it opens when its `[` is unlocked). Usually the start of the next part, behind a wall too tall to climb |
 | `z`  | zombie: walks back and forth as fast as a skeleton (turning at walls and ledges, and turning round if the skull stays close behind it). When the skull is in front of it (within 8 tiles, and less than 4 rows up or down), it pulls off its head and throws it, quick and nearly flat, at where the skull is right now. The head splats on walls and the ground, hurts the skull, and turns any skeleton, guard, snake, olive or horse rider it hits into a zombie. One stomp (or a slam nearby) knocks it down, but it climbs back out of the ground where it stood 3 to 5 seconds later. A 1-tile post doesn't always stop a head: keep zombies 9+ tiles from checkpoints, or put a 2-high wall between them |
+| `@`  | horde spot (only in `horde.txt`, THE HORDE's arena): skeletons and zombies climb out of the ground here. Put it in the cell right above ground or a wooden ledge |
 | `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead) |
 
 Put things that stand on the ground (`P`, `E`, `C`, `S`, `J`, signs) in the row
 directly above a `#`. Lava `~` usually goes in the top ground row, with `#` underneath it.
+
+## THE HORDE's arena
+
+`horde.txt` isn't a numbered level, so it isn't on the level menu: it's the arena of THE HORDE
+game mode (title screen → GAMEMODE). Skeletons and zombies climb out of its `@` spots in waves
+(`scripts/horde.gd`) and chase the skull: they drop off ledges and hop up (up to about 7 tiles)
+after it. Keep it one wide room with no pits or hazards, 40+ tiles wide (wide screens show that
+much), with wooden ledges no more than 3–4 tiles apart so the horde can follow you up.
 
 ## How far can the skull jump? (1 tile = 1 character)
 

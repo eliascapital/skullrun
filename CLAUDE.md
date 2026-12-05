@@ -47,6 +47,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
+- **THE HORDE:** new kinds of horde enemies go in `KINDS` in `scripts/horde.gd` (skeletons,
+  and zombies from wave 2); mention them in the `#horde` section of the website.
 - **New world/theme:** consider adding a screenshot to the gallery (`website/img/<name>.webp`,
   1280×720 in-game capture with the HUD). The gallery is 3 wide: add shots in threes.
 - Also update the level table in `README.md`, and hint signs that name keys should
@@ -96,7 +98,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   with `Game.current_skin()`. MAKE YOUR OWN costs `CUSTOM_PRICE` (500,000, the owner's choice; a
   full run of the game is about 1,300 gems) and opens the skull maker (`Game.custom_skin`).
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
-  seen_intro, gem_bag, owned_skins, used_gem_codes) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin). `Game.save_progress()` writes both.
+  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
 Jump ≈ 4 tiles (plan for 3), + double jump ≈ 7 (plan for 6), dash+double clears 9–10 tiles.
@@ -279,6 +281,28 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   Stomp/slam/dragon fire → SINK (squash into a dirt mound) → DOWN 3-5 s → RISE 1.4 s (a hand pokes
   out, then it grows up out of the ground) at the last spot it stood. Zombies never reset or die
   for good. A head can fly over a 1-tile post: use 2-high posts between zombies and checkpoints.
+
+### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
+- `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
+  builds `levels/horde.txt` (`Game.HORDE_ARENA`, not a `level_XX` file, so it's on no level list)
+  and adds `scripts/horde.gd` instead of the level banner. `Game.restart_level()` follows the mode.
+- `@` in the arena = a spawn spot (`+` is a key) (the cell above ground or a `-` ledge, `level.horde_spawns`).
+  Waves: `4 + 3·(wave−1)` enemies, at most `min(3 + wave, 12)` at once, never spawning within 5
+  tiles of the skull. Clearing a wave gives a life back (3 max). Out of lives: `player.stay_dead`
+  stops the respawn and the HUD shows `show_horde_over`. Respawning poofs enemies within 4 tiles
+  (they spawn again later).
+- Kills (the enemy's `defeated` signal: stomp, slam or dragon fire) are counted, but gems come
+  per wave: clearing wave n puts `Game.horde_wave_gems(n)` = 5 + 10·n in `Game.gem_bag` (15 for
+  wave 1, 305 for wave 30: the owner's choice) and saves. `Game.horde_best` is the most kills.
+- Horde enemies need `defeated`, `rise_up(dir)`, `poof()`, `chase`, `speed`, `is_solid`
+  (see `skeleton.gd`, `zombie.gd`; `player` and `level` are set too if they have them): they climb out of the ground (`RISE_TIME`, can't hurt or be hurt), walk at
+  the skull (dropping off ledges), and hop up at it when it's above them (just high enough, at
+  most ~7 tiles), so a skull can't hide on a ledge. Add new kinds to `KINDS` in `horde.gd`
+  (`from_wave`, `weight`, `feet`, speeds). Zombies join from wave 2; with `chase` set a stomped
+  zombie is `defeated` and freed after SINK instead of coming back, and throws a bit less often.
+  A head that zombifies a horde skeleton: `level.zombify` calls `horde.adopt(zombie, skeleton)`,
+  so the new zombie is part of the wave (the skeleton gives no gems).
+- The HUD (`hud.horde`) shows wave, gems earned, hearts (lives) and kills instead.
 
 ### Touch screens and phones
 - `touch_controls.gd`: joystick + jump + dash + pause, pressing the normal input actions

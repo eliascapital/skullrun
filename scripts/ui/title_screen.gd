@@ -8,6 +8,8 @@ const Skins = preload("res://scripts/skins.gd")
 
 var _title: Label
 var _help_layer: Control
+var _mode_layer: Control  # GAMEMODE: CLASSIC or THE HORDE
+var _mode_first: Button
 var _code_layer: Control
 var _code_edit: LineEdit
 var _code_message: Label
@@ -50,7 +52,16 @@ func _ready() -> void:
 	_play_button.add_theme_font_size_override("font_size", 24)
 	_play_button.custom_minimum_size.y = 56
 	_play_button.pressed.connect(Game.play)
-	box.add_child(_centered(_play_button))
+	var play_row := HBoxContainer.new()
+	play_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	play_row.add_theme_constant_override("separation", 12)
+	play_row.add_child(_play_button)
+	var mode := UI.make_button("GAMEMODE", false, 190)
+	mode.add_theme_font_size_override("font_size", 22)
+	mode.custom_minimum_size.y = 56
+	mode.pressed.connect(_show_modes.bind(true))
+	play_row.add_child(mode)
+	box.add_child(play_row)
 
 	box.add_child(_spacer(6))
 
@@ -87,6 +98,7 @@ func _ready() -> void:
 
 	_build_help()
 	_build_code()
+	_build_modes()
 	_play_button.grab_focus()
 
 
@@ -99,7 +111,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _help_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+	if _mode_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+		_show_modes(false)
+		get_viewport().set_input_as_handled()
+	elif _help_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
 		_show_help(false)
 		get_viewport().set_input_as_handled()
 	elif _code_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
@@ -160,6 +175,61 @@ func _build_help() -> void:
 	var back := UI.make_button("GOT IT", true, 180)
 	back.pressed.connect(_show_help.bind(false))
 	box.add_child(_centered(back))
+
+
+## GAMEMODE: CLASSIC (the levels, what PLAY does) or THE HORDE (scripts/horde.gd).
+func _build_modes() -> void:
+	_mode_layer = ColorRect.new()
+	(_mode_layer as ColorRect).color = Color(0, 0, 0, 0.7)
+	_mode_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_mode_layer.visible = false
+	add_child(_mode_layer)
+	var center := UI.make_center()
+	_mode_layer.add_child(center)
+	var panel := UI.make_panel(600)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	box.add_child(UI.make_title("GAMEMODE", 50))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(row)
+	var best := "Best: %d kills" % Game.horde_best if Game.horde_best > 0 else "Can you beat wave 5?"
+	_mode_first = _mode_card(row, "CLASSIC",
+		"Run through %d levels\nand escape the Reaper!" % Game.level_count(), "", Game.play)
+	_mode_card(row, "THE HORDE",
+		"Skeletons and zombies\nkeep coming! Clear a wave\nto win gems (more each wave)!", best, Game.start_horde)
+	var back := UI.make_button("BACK", false, 160)
+	back.pressed.connect(_show_modes.bind(false))
+	box.add_child(_centered(back))
+
+
+func _mode_card(row: HBoxContainer, title: String, text: String, extra: String, start: Callable) -> Button:
+	var card := VBoxContainer.new()
+	card.custom_minimum_size = Vector2(250, 0)
+	card.add_theme_constant_override("separation", 8)
+	row.add_child(card)
+	var desc := UI.make_label(text, 16, Config.COLOR_BONE)
+	desc.custom_minimum_size.y = 72
+	desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	card.add_child(desc)
+	card.add_child(UI.make_label(extra if extra != "" else " ", 15, Config.COLOR_GOLD))
+	var b := UI.make_button(title, true, 230)
+	b.custom_minimum_size.y = 52
+	b.add_theme_font_size_override("font_size", 22)
+	b.pressed.connect(start)
+	card.add_child(_centered(b))
+	return b
+
+
+func _show_modes(show: bool) -> void:
+	_mode_layer.visible = show
+	if show:
+		_mode_first.grab_focus()
+	else:
+		_play_button.grab_focus()
 
 
 func _build_code() -> void:

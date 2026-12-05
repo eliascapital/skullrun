@@ -8,6 +8,12 @@ extends CharacterBody2D
 ##
 ## One stomp (or a slam close by) knocks it down... but not for long: it sinks
 ## into the ground, and 3 to 5 seconds later it climbs back out (hands first).
+##
+## In THE HORDE (scripts/horde.gd, `chase` set) it climbs out of a hole first
+## (`rise_up`), walks after the skull like a horde skeleton (dropping off ledges,
+## hopping up after it), and a stomp knocks it down for good (`defeated`).
+
+signal defeated  # THE HORDE: stomped, slammed or burnt (it stays down)
 
 const ZombieHead = preload("res://scripts/objects/zombie_head.gd")
 
@@ -26,6 +32,7 @@ const DOWN_MIN := 3.0
 const DOWN_MAX := 5.0
 const RISE := 1.4
 const TURN := 0.8  # just turned into a zombie: it can't hurt you yet
+const MAX_HOP := 900.0  # THE HORDE: its highest hop after the skull (about 7 tiles)
 
 enum State { WALK, WINDUP, HEADLESS, SINK, DOWN, RISE, TURN }
 
@@ -36,6 +43,12 @@ var level: Node
 ## Just hit by a zombie head: it starts by turning into a zombie.
 var turning := false
 var facing := -1.0
+## THE HORDE: the skull to walk after (null = normal zombie), and how fast.
+var chase: Node2D
+var speed := SPEED
+var _think := 0.0
+var _hop := 1.0
+var _gone := false  # THE HORDE: knocked down for good, or poofed
 
 var state := State.WALK
 var _t := 0.0
@@ -91,6 +104,9 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.SINK:
 			if _state_time >= SINK:
+				if chase:
+					queue_free()  # THE HORDE: it stays down
+					return
 				_set_state(State.DOWN)
 			return
 		State.DOWN:
@@ -110,8 +126,11 @@ func _physics_process(delta: float) -> void:
 			if _state_time >= TURN:
 				_set_state(State.WALK)
 		State.WALK:
-			velocity.x = facing * SPEED
-			_look_around(delta)
+			velocity.x = facing * speed
+			if chase:
+				_chase(delta)
+			else:
+				_look_around(delta)
 			if _cooldown <= 0.0 and _sees_player():
 				_set_state(State.WINDUP)
 				Sfx.play("groan", randf_range(1.0, 1.2))
@@ -120,16 +139,20 @@ func _physics_process(delta: float) -> void:
 			if _state_time >= WINDUP:
 				_throw()
 		State.HEADLESS:
-			velocity.x = facing * SPEED * 0.6  # stumbling about without its head
+			velocity.x = facing * speed * 0.6  # stumbling about without its head
 			if _state_time >= HEADLESS:
 				_set_state(State.WALK)
-				_cooldown = COOLDOWN
+				_cooldown = COOLDOWN + (randf_range(0.5, 2.0) if chase else 0.0)
 				_head_pop = 1.0
 				Sfx.play("click", 0.7)
 	move_and_slide()
 	if is_on_floor():
 		_rest = global_position
-		if state == State.WALK or state == State.HEADLESS:
+		if chase:
+			if is_on_wall():
+				facing = -facing
+				_think = randf_range(0.6, 1.2)  # walk away from the wall for a bit
+		elif state == State.WALK or state == State.HEADLESS:
 			var ahead := global_position + Vector2(facing * 14.0, FEET + 8.0)
 			if is_on_wall() or (is_solid.is_valid() and not is_solid.call(ahead)):
 				facing = -facing
@@ -147,6 +170,41 @@ func _physics_process(delta: float) -> void:
 				_knock_down(true)
 				return
 			body.hurt()
+
+
+## THE HORDE: walks at the skull, and hops up after it when it's above.
+func _chase(delta: float) -> void:
+	_hop -= delta
+	if not is_on_floor():
+		return
+	var d := chase.global_position - global_position
+	if _hop <= 0.0 and d.y < -40.0 and absf(d.x) < 160.0:
+		velocity.y = -minf(sqrt(2.0 * GRAVITY * (-d.y + 48.0)), MAX_HOP)
+		_hop = randf_range(1.2, 2.4)
+	_think -= delta
+	if _think <= 0.0:
+		_think = randf_range(0.3, 0.8)
+		if absf(d.x) > 10.0:
+			facing = signf(d.x)
+
+
+## THE HORDE: climbs out of the ground (hand first), facing `dir`.
+func rise_up(dir: float) -> void:
+	facing = dir
+	_set_state(State.RISE)
+	_cooldown = 1.0
+
+
+## THE HORDE: vanishes in a puff without counting as a kill.
+func poof() -> void:
+	if _gone:
+		return
+	_gone = true
+	set_physics_process(false)
+	_hitbox.set_deferred("monitoring", false)
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(queue_free)
 
 
 ## Turns round when the skull stays close behind it for a while.
@@ -197,6 +255,9 @@ func _knock_down(squish: bool) -> void:
 		return
 	_set_state(State.SINK)
 	velocity = Vector2.ZERO
+	if chase and not _gone:
+		_gone = true
+		defeated.emit()
 	_down_for = randf_range(DOWN_MIN, DOWN_MAX)
 	if squish:
 		Sfx.play("stomp", 0.9)

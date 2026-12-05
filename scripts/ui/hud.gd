@@ -35,6 +35,9 @@ var _boss_max := 1
 var power_player: Node
 var _power_badge: Control
 var _power_label: Label
+## THE HORDE (set by the level before the HUD is added): the top bar shows the
+## wave, gems earned, lives and kills instead of gems, deaths and time.
+var horde := false
 
 
 func _ready() -> void:
@@ -90,7 +93,7 @@ func _ready() -> void:
 	_gems_label = _stat_label(Config.COLOR_GEM)
 	row.add_child(_gems_label)
 	row.add_child(_gap(22))
-	row.add_child(_icon("skull"))
+	row.add_child(_icon("heart" if horde else "skull"))
 	_deaths_label = _stat_label(Config.COLOR_ACCENT)
 	row.add_child(_deaths_label)
 	row.add_child(_gap(22))
@@ -161,6 +164,14 @@ func update_stats(gems: int, total_gems: int, time: float, deaths: int) -> void:
 	_gems_label.text = "%d/%d" % [gems, total_gems]
 	_deaths_label.text = str(deaths)
 	_time_label.text = Game.format_time(time)
+
+
+## THE HORDE's top bar.
+func update_horde(wave: int, kills: int, gems_earned: int, lives: int) -> void:
+	_level_label.text = "THE HORDE  •  WAVE %d" % maxi(wave, 1)
+	_gems_label.text = "+%d" % gems_earned  # from the waves cleared so far
+	_deaths_label.text = str(maxi(lives, 0))
+	_time_label.text = "%d KILL%s" % [kills, "" if kills == 1 else "S"]
 
 
 func show_banner(text: String, duration: float = 3.0, size: int = 26) -> void:
@@ -267,7 +278,7 @@ func _build_pause(root: Control) -> void:
 	_pause_first = UI.make_button("RESUME", true)
 	_pause_first.pressed.connect(set_paused.bind(false))
 	box.add_child(_pause_first)
-	var restart := UI.make_button("RESTART LEVEL")
+	var restart := UI.make_button("START AGAIN" if horde else "RESTART LEVEL")
 	restart.pressed.connect(func(): restart_requested.emit())
 	box.add_child(restart)
 	var menu := UI.make_button("MAIN MENU")
@@ -317,8 +328,10 @@ func _build_exit_confirm(root: Control) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
-	box.add_child(UI.make_title("LEAVE LEVEL?", 46))
-	box.add_child(UI.make_label("You'll go back to the main menu\nand lose your progress in this level.", 16, Config.COLOR_MUTED))
+	box.add_child(UI.make_title("LEAVE?" if horde else "LEAVE LEVEL?", 46))
+	var why := "You'll go back to the main menu.\nYour gems are already in the bag!" if horde \
+		else "You'll go back to the main menu\nand lose your progress in this level."
+	box.add_child(UI.make_label(why, 16, Config.COLOR_MUTED))
 	_exit_first = UI.make_button("KEEP PLAYING", true)
 	_exit_first.pressed.connect(show_exit_confirm.bind(false))
 	box.add_child(_exit_first)
@@ -374,6 +387,40 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	first.grab_focus()
 
 
+## THE HORDE is over: out of lives.
+func show_horde_over(kills: int, gems_earned: int, wave: int, best: int, new_best: bool) -> void:
+	_is_complete = true
+	_exit_button.visible = false
+	for c in _complete_box.get_children():
+		c.queue_free()
+	_complete_box.add_child(UI.make_title("THE HORDE GOT YOU!", 48))
+	var stats := GridContainer.new()
+	stats.columns = 2
+	stats.add_theme_constant_override("h_separation", 30)
+	stats.add_theme_constant_override("v_separation", 4)
+	var kill_text := str(kills) + ("   NEW BEST!" if new_best and kills > 0 else "")
+	var bag_text := "+%d   (%s in the bag)" % [gems_earned, Game.gem_text().to_lower()]
+	for pair in [["Kills", kill_text], ["Wave", str(wave)], ["Gems", bag_text], ["Best", "%d kills" % best]]:
+		stats.add_child(UI.make_label(pair[0], 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
+		stats.add_child(UI.make_label(pair[1], 18, Config.COLOR_BONE, HORIZONTAL_ALIGNMENT_LEFT))
+	var center := CenterContainer.new()
+	center.add_child(stats)
+	_complete_box.add_child(center)
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = 6
+	_complete_box.add_child(spacer)
+	var again := UI.make_button("PLAY AGAIN", true)
+	again.pressed.connect(func(): restart_requested.emit())
+	_complete_box.add_child(again)
+	var menu := UI.make_button("MAIN MENU")
+	menu.pressed.connect(func(): menu_requested.emit())
+	_complete_box.add_child(menu)
+	_complete_layer.visible = true
+	_complete_layer.modulate.a = 0.0
+	create_tween().tween_property(_complete_layer, "modulate:a", 1.0, 0.4)
+	again.grab_focus()
+
+
 func _build_complete(root: Control) -> void:
 	_complete_layer = _dim_layer(root)
 	var panel := UI.make_panel(420)
@@ -409,6 +456,10 @@ func _icon(kind: String) -> Control:
 		var m := Vector2(11, 12)
 		if kind == "gem":
 			c.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -9), m + Vector2(7, 0), m + Vector2(0, 9), m + Vector2(-7, 0)]), Config.COLOR_GEM)
+		elif kind == "heart":
+			c.draw_colored_polygon(PackedVector2Array([m + Vector2(0, 8), m + Vector2(-8, -1), m + Vector2(-8, -5),
+				m + Vector2(-5, -8), m + Vector2(-2, -8), m + Vector2(0, -5), m + Vector2(2, -8), m + Vector2(5, -8),
+				m + Vector2(8, -5), m + Vector2(8, -1)]), Config.COLOR_ACCENT)
 		else:
 			SkullArt.draw_skull(c, m + Vector2(0, -1), 8.0, Config.COLOR_BONE, Config.COLOR_ACCENT)
 	)
