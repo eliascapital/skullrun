@@ -207,6 +207,15 @@ const THEMES := {
 		"hazard": Color("e8e2f6"), "liquid": Color("b07cff"),
 		"moon": true, "scenery": "ramparts",
 	},
+	# Under the Reaper's castle: locked doors, hidden keys and zombies (levels 51-55)
+	"dungeon": {
+		"sky_top": Color("060808"), "sky_bottom": Color("1a2622"),
+		"far": Color("0e1614"), "near": Color("141e1b"),
+		"tile": Color("3e4542"), "tile_dark": Color("2a302d"), "tile_light": Color("555e59"),
+		"tile_top": Color("8fc46a"), "platform": Color("6a5038"),
+		"hazard": Color("e0e6d8"), "liquid": Color("9cff3a"),
+		"moon": false, "scenery": "dungeon",
+	},
 }
 
 const DEFAULT_THEME := "crypt"

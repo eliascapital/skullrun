@@ -25,6 +25,7 @@ var _hitbox: Area2D
 
 
 func _ready() -> void:
+	add_to_group("zombie_food")
 	collision_layer = 0
 	collision_mask = 1
 	var shape := CollisionShape2D.new()
@@ -99,6 +100,16 @@ func _sees_player() -> bool:
 		return false
 	var d := player.global_position - global_position
 	return signf(d.x) == _dir and absf(d.x) < SEE and absf(d.y) < 48.0
+
+
+## A zombie's head hit it (zombie_head.gd): can it turn into a zombie now,
+## and where is its body (the zombie stands where its feet were).
+func can_zombify() -> bool:
+	return not _dead
+
+
+func zombie_box() -> Rect2:
+	return Rect2(global_position + Vector2(-14, -14), Vector2(28, 30))
 
 
 ## Squished by a nearby ground slam.
