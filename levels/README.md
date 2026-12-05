@@ -87,10 +87,19 @@ that their bottoms line up.
 | `q`  | a baby unicorn locked in a cage (level 50's cutscene). Put the cages on the floor of a hall, about 4 tiles apart, with at least 9 tiles of floor to the right of the last one (Alexandra lands there). When the skull comes within 7 tiles of the first cage, it walks up and sets that baby free... and Alexandra bursts in |
 | `u`  | Alexandra the Unicorn boss (one boss per level). Put her on the floor of an arena with a wall at each end, at least 30 tiles wide and 8+ tiles tall (her rainbow rain comes from 7 tiles up). Her main attack is zooming across the arena (jump over her); after her last zoom she's dizzy, and that's the only time a stomp hurts her. With cages `q` in the level, the fight only starts after the cage cutscene, which zaps the skull into her arena, so the arena can be cut off from the rest of the level (level 50 puts it in the clouds, with `=` walls). The exit `E` stays hidden until she's won over |
 | `&`  | Griselda, the witch who puts up the hint signs (end of level 38). Put her just right of a sign. When the skull comes close she tells her story (the skull waits, JUMP skips a line) and flies off |
+| `+`  | horde spot (only in `horde.txt`, THE HORDE's arena): skeletons climb out of the ground here. Put it in the cell right above ground or a wooden ledge |
 | `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead) |
 
 Put things that stand on the ground (`P`, `E`, `C`, `S`, `J`, signs) in the row
 directly above a `#`. Lava `~` usually goes in the top ground row, with `#` underneath it.
+
+## THE HORDE's arena
+
+`horde.txt` isn't a numbered level, so it isn't on the level menu: it's the arena of THE HORDE
+game mode (title screen → GAMEMODE). Skeletons climb out of its `+` spots in waves
+(`scripts/horde.gd`) and chase the skull: they drop off ledges and hop up (up to about 7 tiles)
+after it. Keep it one wide room with no pits or hazards, 40+ tiles wide (wide screens show that
+much), with wooden ledges no more than 3–4 tiles apart so the skeletons can follow you up.
 
 ## How far can the skull jump? (1 tile = 1 character)
 

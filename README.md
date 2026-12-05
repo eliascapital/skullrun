@@ -4,6 +4,7 @@ A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
 escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 50 levels,
 collect soul gems, face five bosses, and fall upward through the Abyss.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
+Or press **GAMEMODE** and try **THE HORDE**: skeletons keep coming, and every one you stomp is 2 gems.
 
 ## Play it
 
@@ -144,6 +145,16 @@ she zooms faster and more often, and some zooms go through the air, so stay on t
 those. At 1 hit point she drops a cage on the skull: "EXPLAIN YOURSELF!" The skull tells its
 story, she sees it was setting her babies free, and she opens the way out.
 
+### THE HORDE (GAMEMODE on the title screen)
+
+**GAMEMODE** has two choices: **CLASSIC** (the 50 levels, the same as PLAY) and **THE HORDE**.
+In THE HORDE you're in one graveyard arena ([`levels/horde.txt`](levels/horde.txt)) and skeletons
+climb out of the ground in waves. They walk after you, drop off ledges and hop up after you.
+Every skeleton you stomp (or slam, or burn) puts **2 gems** in your gem bag. You have 3 lives,
+and clearing a wave gives one back. Each wave has more skeletons, and they get faster. Your best
+number of kills is saved and shown on the GAMEMODE screen. The waves are in
+[`scripts/horde.gd`](scripts/horde.gd) (`KINDS` lists what the horde is made of).
+
 ## Editing the game
 
 * **Title-screen text**: change `GAME_TITLE`, `TAGLINE` and `DESCRIPTION` at the top
@@ -184,7 +195,8 @@ scripts/skins.gd       skull skins: the shop list, hats, and their drawing code
 scripts/pixel_skins.gd the pixel-art pack skins (Medieval Pack, The Skullsons)
 scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
-levels/                level_01.txt … level_50.txt
+levels/                level_01.txt … level_50.txt, and horde.txt (THE HORDE's arena)
+scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```
 

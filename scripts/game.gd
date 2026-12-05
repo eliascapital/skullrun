@@ -16,9 +16,15 @@ const SHOP_SCENE := "res://scenes/shop.tscn"
 const PHONE_ZOOM_HEIGHT := 520.0
 const PHONE_ZOOM_MAX := 1.45
 
+## THE HORDE (title screen → GAMEMODE): one arena, skeletons keep coming,
+## every kill puts HORDE_GEMS_PER_KILL gems in the gem bag (scripts/horde.gd).
+const HORDE_ARENA := "res://levels/horde.txt"
+const HORDE_GEMS_PER_KILL := 2
+
 var level_paths: PackedStringArray = []
 var level_headers: Array = []
 var current_level := 0
+var mode := "classic"  # "classic" (the levels) or "horde"
 
 # Progress (saved to disk)
 var unlocked := 1  # number of levels you can play
@@ -43,6 +49,7 @@ var used_gem_codes: Array = []  # hashes of the gem codes this save has used
 var infinite_code := ""
 var infinite_gems := false
 var gems_added := 0  # gems the last finished level put in the bag (for the HUD)
+var horde_best := 0  # most skeletons stomped in one game of THE HORDE
 
 
 func _ready() -> void:
@@ -74,13 +81,38 @@ func is_last_level(index: int) -> bool:
 #  Scene changes
 # ---------------------------------------------------------------------
 func start_level(index: int) -> void:
+	mode = "classic"
 	current_level = clampi(index, 0, maxi(level_count() - 1, 0))
 	get_tree().paused = false
 	get_tree().change_scene_to_file(LEVEL_SCENE)
 
 
 func restart_level() -> void:
-	start_level(current_level)
+	if mode == "horde":
+		start_horde()
+	else:
+		start_level(current_level)
+
+
+## THE HORDE: the level scene builds the arena instead of a level.
+func start_horde() -> void:
+	mode = "horde"
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LEVEL_SCENE)
+
+
+## A skeleton stomped in THE HORDE: its gems go straight in the bag
+## (saved at the end of each wave and when the game ends).
+func add_horde_gems() -> void:
+	gem_bag += HORDE_GEMS_PER_KILL
+
+
+## Ends a game of THE HORDE. Returns true if it's a new best.
+func finish_horde(kills: int) -> bool:
+	var best := kills > horde_best
+	horde_best = maxi(horde_best, kills)
+	save_progress()
+	return best
 
 
 func next_level() -> void:
@@ -386,6 +418,7 @@ func save_progress() -> void:
 	cfg.set_value("progress", "gem_bag", gem_bag)
 	cfg.set_value("progress", "owned_skins", owned_skins)
 	cfg.set_value("progress", "used_gem_codes", used_gem_codes)
+	cfg.set_value("progress", "horde_best", horde_best)
 	cfg.set_value("progress", "infinite_code", infinite_code)
 	cfg.set_value("progress", "infinite_gems", infinite_gems)
 	cfg.set_value("settings", "skin", skin_id)
@@ -420,6 +453,7 @@ func load_progress() -> void:
 				owned_skins.append(str(id))
 	var used = cfg.get_value("progress", "used_gem_codes", [])
 	used_gem_codes = used if typeof(used) == TYPE_ARRAY else []
+	horde_best = maxi(int(cfg.get_value("progress", "horde_best", 0)), 0)
 	infinite_code = str(cfg.get_value("progress", "infinite_code", ""))
 	infinite_gems = bool(cfg.get_value("progress", "infinite_gems", false))
 	custom_skin = Skins.clean_custom(cfg.get_value("settings", "custom_skin", {}))

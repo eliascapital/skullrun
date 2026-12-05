@@ -47,6 +47,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
+- **THE HORDE:** new kinds of horde enemies (zombies are planned) go in `KINDS` in
+  `scripts/horde.gd`; mention them in the `#horde` section of the website.
 - **New world/theme:** consider adding a screenshot to the gallery (`website/img/<name>.webp`,
   1280×720 in-game capture with the HUD). The gallery is 3 wide: add shots in threes.
 - Also update the level table in `README.md`, and hint signs that name keys should
@@ -94,7 +96,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   with `Game.current_skin()`. MAKE YOUR OWN costs `CUSTOM_PRICE` (500,000, the owner's choice; a
   full run of the game is about 1,300 gems) and opens the skull maker (`Game.custom_skin`).
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
-  seen_intro, gem_bag, owned_skins, used_gem_codes) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin). `Game.save_progress()` writes both.
+  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
 Jump ≈ 4 tiles (plan for 3), + double jump ≈ 7 (plan for 6), dash+double clears 9–10 tiles.
@@ -249,6 +251,24 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   skull, "EXPLAIN YOURSELF!", the skull tells its story, she says sorry, `defeated` is emitted
   (`defeat_text()`: "ALEXANDRA IS YOUR FRIEND NOW!"). Dying resets her to 5 HP; the cutscenes
   never replay. Her arena should be ~30 tiles wide (one screen), so you always see her zoom.
+
+### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
+- `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
+  builds `levels/horde.txt` (`Game.HORDE_ARENA`, not a `level_XX` file, so it's on no level list)
+  and adds `scripts/horde.gd` instead of the level banner. `Game.restart_level()` follows the mode.
+- `+` in the arena = a spawn spot (the cell above ground or a `-` ledge, `level.horde_spawns`).
+  Waves: `4 + 3·(wave−1)` enemies, at most `min(3 + wave, 12)` at once, never spawning within 5
+  tiles of the skull. Clearing a wave gives a life back (3 max). Out of lives: `player.stay_dead`
+  stops the respawn and the HUD shows `show_horde_over`. Respawning poofs enemies within 4 tiles
+  (they spawn again later).
+- Every kill (the enemy's `defeated` signal: stomp, slam or dragon fire) puts
+  `Game.HORDE_GEMS_PER_KILL` (2, the owner's choice) straight in `Game.gem_bag`, saved at each wave
+  end, at game over and when leaving. `Game.horde_best` is the most kills.
+- Horde enemies need `defeated`, `rise_up(dir)`, `poof()`, `chase`, `speed`, `is_solid`
+  (see `skeleton.gd`): they climb out of the ground (`RISE_TIME`, can't hurt or be hurt), walk at
+  the skull (dropping off ledges), and hop up at it when it's above them (just high enough, at
+  most ~7 tiles), so a skull can't hide on a ledge. Add new kinds to `KINDS` in `horde.gd`.
+- The HUD (`hud.horde`) shows wave, gems earned, hearts (lives) and kills instead.
 
 ### Touch screens and phones
 - `touch_controls.gd`: joystick + jump + dash + pause, pressing the normal input actions
