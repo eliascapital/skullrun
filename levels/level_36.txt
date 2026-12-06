@@ -2,6 +2,7 @@ name: Dripping Caverns
 theme: cave
 about: Falling stalactites: don't stop under them!
 abilities: jump double dash wall slam
+s_time: 23.0
 banner: THE DEEP CAVES\nWatch the ceiling! Rocks fall when you pass under.
 sign1: Deep caves! Look up: rocks hang from the ceiling.\nWalk under one and it falls. Keep moving!
 sign2: Rocks over the pits. Jump, and don't stop!

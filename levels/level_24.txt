@@ -2,6 +2,7 @@ name: The Bubbling Cauldron
 theme: cauldron
 about: Magma, tall flame jets and portals
 abilities: jump double dash wall slam
+s_time: 17.5
 banner: THE FLAMES ARE TALLER HERE!\nYou can't jump over them. Wait for the grate to go dark.
 sign1: These flame jets are too tall to jump over!\nWhen the grate goes dark, run past.
 sign2: The portal takes you through the wall.\nStay still between the jets until they stop.

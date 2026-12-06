@@ -2,6 +2,7 @@ name: Bone Parade
 theme: circus
 about: Skeleton guards
 abilities: jump double dash wall slam
+s_time: 18.5
 banner: NEW ENEMY: SKELETON GUARDS!\nTheir spears are long. Stomp them twice!
 sign1: A SKELETON GUARD! Don't walk into his spear.\nJump over it, land on his head... then do it again!
 sign2: After the first stomp his spear points UP.\nWait for it to come down before you stomp again.

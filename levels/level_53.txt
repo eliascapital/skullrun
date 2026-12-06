@@ -2,6 +2,7 @@ name: The Rotten Halls
 theme: dungeon
 about: Zombie heads that hit another enemy turn it into a zombie too: skeletons, guards, snakes, even horse riders
 abilities: jump double dash wall slam
+s_time: 21.0
 banner: WATCH OUT!\nIf a zombie's head hits another enemy,\nthat enemy turns into a zombie too!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

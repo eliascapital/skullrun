@@ -2,6 +2,7 @@ name: The Soul Furnace
 theme: forge
 about: Flame jets
 abilities: jump double dash wall slam
+s_time: 18.0
 banner: NEW DANGER: FLAME JETS!\nWhen the grate glows, fire is coming. Wait, then run!
 sign1: FLAME JETS blast fire every few seconds.\nThe grate glows just before. Wait, then run past!
 sign2: Jets in the ceiling too!\nThey all fire together, so learn the rhythm.

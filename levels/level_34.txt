@@ -2,6 +2,7 @@ name: Viper Falls
 theme: serpent
 about: Snakes with fire, guards, cannons and magma
 abilities: jump double dash wall slam
+s_time: 20.5
 sign1: Snakes up high and down low!
 sign2: Fire jets and a snake in between.\nStomp the snake before you wait for the fire!
 sign3: Ride the rising platforms. Snakes on the ledges!

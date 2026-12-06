@@ -2,6 +2,7 @@ name: The Deepest Dungeon
 theme: dungeon
 about: Everything together: keys over crumbling bridges, up soul vents and in secret rooms, and lots of zombies
 abilities: jump double dash wall slam
+s_time: 24.5
 banner: THE DEEPEST DUNGEON\nKeys, zombies, and everything you know.\nThe way out is down here somewhere!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

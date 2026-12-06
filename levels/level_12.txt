@@ -2,6 +2,7 @@ name: Shattered Depths
 theme: abyss
 about: Ground slam
 abilities: jump double dash wall slam
+s_time: 30.0
 banner: NEW POWER: GROUND SLAM!\nPress DOWN (S, or the joystick) in mid-air to smash downward.
 sign1: GROUND SLAM: jump, then press DOWN (S, the down arrow or the joystick).\nCracked blocks shatter. Smash into the cave below!
 sign2: Spikes up top. Drill straight through\nthe cracked blocks instead!

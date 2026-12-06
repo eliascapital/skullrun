@@ -2,6 +2,7 @@ name: The Hidden Paths
 theme: serpent
 about: Secret passages, fake floors and hidden snakes
 abilities: jump double dash wall slam
+s_time: 20.0
 sign1: A dead end? Look up. Not every ceiling is real...
 sign2: Snakes hide inside fake walls!
 sign3: Real posts stop snakes. Fake posts don't!

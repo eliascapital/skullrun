@@ -2,6 +2,7 @@ name: Spitter Hollows
 theme: abyss
 about: Skull Spitters
 abilities: jump double dash wall slam
+s_time: 28.5
 banner: NEW ENEMY: SKULL SPITTERS!\nJump their fireballs, then stomp or slam them.
 sign1: A SKULL SPITTER! It spits fireballs along the ground.\nJump over them, then jump on its head!
 sign2: Spitters on the pillars.\nTime your jumps between the shots.

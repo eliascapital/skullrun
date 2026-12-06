@@ -2,6 +2,7 @@ name: The Rumbling Deep
 theme: cave
 about: Everything together, deep in the rumbling caves
 abilities: jump double dash wall slam
+s_time: 26.0
 banner: No more signs from here on...\nThe Reaper's lands are very close now.
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

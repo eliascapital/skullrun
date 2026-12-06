@@ -2,6 +2,7 @@ name: Ember Hollow
 theme: cauldron
 about: Hidden magma blocks
 abilities: jump double dash wall slam
+s_time: 21.5
 banner: NEW DANGER: HIDDEN MAGMA!\nSome blocks are magma. They only glow when you get close!
 sign1: Careful! Some blocks here are MAGMA.\nThey look like stone until you get close. Don't touch them!
 sign2: The top of this hill is magma. Jump right over it!

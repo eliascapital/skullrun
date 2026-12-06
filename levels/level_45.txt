@@ -2,6 +2,7 @@ name: The Reaper's Gate
 theme: plains
 about: Riders, a witch, a moat, a cannon over the castle wall... all the way to the gate
 abilities: jump double dash wall slam
+s_time: 24.5
 banner: THE REAPER'S CASTLE!\nGet past his riders to the gate.
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

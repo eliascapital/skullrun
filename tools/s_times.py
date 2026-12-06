@@ -270,7 +270,7 @@ def write(path, t):
         head = re.sub(r"(?m)^s_time:.*$", line, head)
     else:
         # after the abilities line (or the about line)
-        m = re.search(r"(?m)^(abilities|about):.*$", head)
+        m = re.search(r"(?m)^abilities:.*$", head) or re.search(r"(?m)^about:.*$", head)
         if m:
             head = head[:m.end()] + "\n" + line + head[m.end():]
         else:

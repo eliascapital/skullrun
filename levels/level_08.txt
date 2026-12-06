@@ -2,6 +2,7 @@ name: Glacier Tombs
 theme: frost
 about: Ice and wall jumps
 abilities: jump double dash wall
+s_time: 37.0
 sign1: Ice AND wall jumps!\nClimb the stone shaft, then enjoy the slide.
 sign2: Icy walls are too slippery to wall jump.\nClimb between the STONE walls instead.
 sign3: Slide off the edge, double jump,\nand try to land on the skeleton!

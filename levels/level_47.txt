@@ -2,6 +2,7 @@ name: The Misty Moat
 theme: castle
 about: Round the castle moat: vanishing stones, moving platforms, riders and a witch
 abilities: jump double dash wall slam
+s_time: 27.0
 banner: THE MISTY MOAT\nLook ahead while you can still see\nthe stones... then trust your memory!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

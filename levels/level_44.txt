@@ -2,6 +2,7 @@ name: The Haunted Farm
 theme: plains
 about: A barn full of fire, hidden magma, a cellar to slam into and secret rooms
 abilities: jump double dash wall slam
+s_time: 24.0
 banner: THE HAUNTED FARM\nHidden magma, secret rooms...\nand a floor you can slam through!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

@@ -2,6 +2,7 @@ name: Moonlit Graveyard
 theme: graveyard
 about: Double jump, skeletons, jump pads
 abilities: jump double
+s_time: 51.0
 banner: NEW POWER: DOUBLE JUMP!\nPress jump again while in the air.
 sign1: Your skull feels lighter...\nJump, then jump AGAIN in mid-air!
 sign2: Skeletons roam the graveyard.\nJump on their heads to smash them!
