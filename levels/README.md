@@ -16,6 +16,7 @@ theme: graveyard                 <- crypt, graveyard, bonecaves, forge, tower,
                                     cave, hollow, plains, castle or dungeon
 about: Double jump, skeletons     <- short description for the website's level list
 abilities: jump double           <- any of: jump double dash wall slam (leave it out for all of them)
+s_time: 45.5                     <- seconds for an S rank (tools/s_times.py works it out: run it after changing the map)
 banner: NEW POWER: DOUBLE JUMP!  <- optional message shown at the start
 sign1: Text for sign 1\nUse \n for a new line
 sign2: ...

@@ -359,6 +359,9 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	for pair in [["Time", time_text], ["Soul gems", gem_text], ["Gem bag", bag_text], ["Deaths", str(deaths)]]:
 		stats.add_child(UI.make_label(pair[0], 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
 		stats.add_child(UI.make_label(pair[1], 18, Config.COLOR_BONE, HORIZONTAL_ALIGNMENT_LEFT))
+	var rank := Game.rank_for(Game.current_level, time)
+	if rank != "":
+		_add_rank_row(stats, rank, time)
 	var center := CenterContainer.new()
 	center.add_child(stats)
 	_complete_box.add_child(center)
@@ -385,6 +388,37 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	_complete_layer.modulate.a = 0.0
 	create_tween().tween_property(_complete_layer, "modulate:a", 1.0, 0.4)
 	first.grab_focus()
+
+
+## The rank row of the level-complete screen: a big letter that pops in, and
+## the time to beat for the next rank up.
+func _add_rank_row(stats: GridContainer, rank: String, time: float) -> void:
+	stats.add_child(UI.make_label("Rank", 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	# (in a plain Control, so the row doesn't undo the letter's pop)
+	var letter := UI.make_label(rank, 34, Game.rank_color(rank))
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(28, 30)
+	letter.position = Vector2(0, -10)
+	letter.size = Vector2(28, 46)
+	letter.pivot_offset = letter.size / 2.0
+	holder.add_child(letter)
+	row.add_child(holder)
+	var goal := Game.next_rank_time(Game.current_level, time)
+	var why := "the best there is!" if rank == "S" else ""
+	if goal > 0.0:
+		var next: String = Game.RANKS[maxi(0, "SABCDF".find(rank) - 1)][0]
+		why = "beat %s for %s" % [Game.format_time(goal), next]
+	row.add_child(UI.make_label(why, 16, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	stats.add_child(row)
+	letter.scale = Vector2(2.6, 2.6)
+	letter.modulate.a = 0.0
+	var tw := create_tween().set_parallel()
+	tw.tween_property(letter, "scale", Vector2.ONE, 0.45).set_delay(0.5) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(letter, "modulate:a", 1.0, 0.2).set_delay(0.5)
+	tw.tween_callback(Sfx.play.bind("gem", 0.8 if rank == "S" else 0.6)).set_delay(0.5)
 
 
 ## THE HORDE is over: out of lives.

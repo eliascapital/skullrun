@@ -10,6 +10,7 @@ dashes (key mode); then the door pair works like a warp.
 Enemies are ignored. Moving platforms are treated as standing still at both
 ends of their path (rough).
 """
+import math
 import sys
 
 T = 32
@@ -95,6 +96,7 @@ class Level:
                 if c in "abcdefgh":
                     self.warps.setdefault(c, []).append((x, y))
         self.open_doors = {}  # door cell -> partner cell (both ways once open)
+        self.cannons = False  # tools/s_times.py turns cannons (< >) on
 
     def at(self, x, y):
         if x < 0 or x >= self.w:
@@ -150,6 +152,7 @@ class Sim:
         self.warp_cool = 0.0
         self.jump_held = False
         self.slammed_h = set()
+        self.blast = 0.0  # flying out of a cannon
 
     def wall_side(self, d):
         sides = [d, -d] if d else [1, -1]
@@ -192,7 +195,20 @@ class Sim:
             if self.dash_t <= 0:
                 self.vx = self.dash_dir * RUN
         else:
-            if self.lock > 0:
+            if self.blast > 0:
+                # shot out of a cannon: hold forward to keep the speed
+                self.blast -= DT
+                brake = 260.0
+                if d:
+                    brake = 0.0 if (d > 0) == (self.vx > 0) else 1040.0
+                tgt = d * RUN
+                if self.vx < tgt:
+                    self.vx = min(tgt, self.vx + brake * DT)
+                else:
+                    self.vx = max(tgt, self.vx - brake * DT)
+                if self.blast < 1.9 and (self.on_floor or self.blocked(self.x + (3 if self.vx > 0 else -3), self.y)):
+                    self.blast = 0.0
+            elif self.lock > 0:
                 self.lock -= DT
             else:
                 acc = GA if self.on_floor else AA
@@ -240,6 +256,7 @@ class Sim:
             if self.jump_held and not jh and self.vy < 0 and not self.launched:
                 self.vy *= CUT
             if dp and self.dash_ready:
+                self.blast = 0.0
                 self.dash_ready = False
                 self.dash_t = DASHT
                 self.dash_dir = d if d else 1
@@ -338,6 +355,20 @@ class Sim:
                     self.launched = True
                     self.air = 0 if self.key else 1
                     self.dash_ready = not self.key
+                if c in "<>" and lv.cannons and self.warp_cool <= 0:
+                    a = -math.radians(55.0) if c == ">" else math.pi + math.radians(55.0)
+                    self.x = cx * T + 16 + math.cos(a) * 30.0
+                    self.y = cy * T + 14 + math.sin(a) * 30.0
+                    self.vx, self.vy = math.cos(a) * 1100.0, math.sin(a) * 1100.0
+                    self.blast = 2.0
+                    self.slam = False
+                    self.dash_t = 0.0
+                    self.lock = 0.0
+                    self.launched = True
+                    self.air = 0 if self.key else 1
+                    self.dash_ready = not self.key
+                    self.warp_cool = 0.5
+                    return
                 if c in "abcdefgh" and self.warp_cool <= 0:
                     pair = lv.warps.get(c, [])
                     if len(pair) == 2:
@@ -558,4 +589,5 @@ def main():
         (" missing " + str(missing)) if missing else "", len(opened), len(pairs), rounds))
 
 
-main()
+if __name__ == "__main__":
+    main()
