@@ -6,6 +6,7 @@ collect soul gems, face five bosses, fall upward through the Abyss, and find hid
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
 Or press **GAMEMODE** and try **THE HORDE**: skeletons and zombies keep coming, and every wave you clear wins gems.
+Or press **CREATE** and build your own levels in the level editor.
 
 ## Play it
 
@@ -178,6 +179,21 @@ You have 3 lives, and clearing a wave gives one back too. Each wave has more of 
 number of kills is saved and shown on the GAMEMODE screen. The waves are in
 [`scripts/horde.gd`](scripts/horde.gd) (`KINDS` lists what the horde is made of).
 
+### The level editor (CREATE on the title screen)
+
+**CREATE** opens **MY LEVELS**: make a **NEW LEVEL**, or **PLAY**, **EDIT** or **DELETE** one you
+made. In the editor, pick something from the palette at the bottom (tabs **BLOCKS**, **DANGER**,
+**ENEMIES**, **STUFF** and **BOSSES**) and drag it into the level, or keep the button pressed and
+paint with it. Drag things that are already in the level to move them, or drop them back on the
+palette to throw them away. **ERASE** rubs things out, **MOVE** slides the view (so does the right
+mouse button, the arrow keys or WASD), the mouse wheel or **- / +** zoom, and **UNDO** / **REDO**
+(Ctrl+Z / Ctrl+Y) fix mistakes. Tap a sign to write on it. **SETTINGS** has the name, the world,
+the powers, the height and a message for the start. Press **PLAY** at the top to try your level.
+Your levels are saved as you build them, as text files in the same format as the game's levels
+(in Godot's `user://my_levels/` folder). Gems in your own levels don't go in the gem bag.
+The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pictures are in
+[`scripts/ui/editor_icons.gd`](scripts/ui/editor_icons.gd).
+
 ## Editing the game
 
 * **Title-screen text**: change `GAME_TITLE`, `TAGLINE` and `DESCRIPTION` at the top
@@ -209,7 +225,7 @@ number of kills is saved and shown on the GAMEMODE screen. The waves are in
 
 ```
 project.godot          Godot project settings
-scenes/                title screen, level select, skin shop, level
+scenes/                title screen, level select, skin shop, level, level editor, my levels
 scripts/config.gd      ← text and colours you'll want to edit
 scripts/game.gd        progress, saving, scene changes, controls
 scripts/level.gd       builds a level from its text file

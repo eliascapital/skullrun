@@ -110,7 +110,13 @@ func _ready() -> void:
 		Game.goto_title()
 		return
 	var is_horde := Game.mode == "horde"
-	data = LevelData.load_level(Game.HORDE_ARENA if is_horde else Game.level_paths[index])
+	var is_custom := Game.mode == "custom"  # a level made in the level editor
+	var path: String = Game.level_paths[index]
+	if is_horde:
+		path = Game.HORDE_ARENA
+	elif is_custom:
+		path = Game.custom_path
+	data = LevelData.load_level(path)
 	grid = data["grid"]
 	_map = grid.duplicate()
 	_cover_hidden_things()
@@ -125,11 +131,15 @@ func _ready() -> void:
 
 	hud = Hud.new()
 	hud.horde = is_horde
+	hud.custom = is_custom
 	add_child(hud)
-	hud.set_level_name("%d  •  %s" % [index + 1, data["name"]])
+	if is_custom:
+		hud.set_level_name("MY LEVEL  •  %s" % data["name"])
+	else:
+		hud.set_level_name("%d  •  %s" % [index + 1, data["name"]])
 	hud.restart_requested.connect(Game.restart_level)
 	hud.next_requested.connect(Game.next_level)
-	hud.menu_requested.connect(Game.goto_title)
+	hud.menu_requested.connect(Game.leave_level)
 	hud.update_stats(gems, total_gems, time, deaths)
 	_apply_zoom()
 	get_viewport().size_changed.connect(_apply_zoom)
@@ -144,7 +154,10 @@ func _ready() -> void:
 	if is_horde:
 		_start_horde()
 		return
-	hud.show_banner("LEVEL %d\n%s" % [index + 1, (data["name"] as String).to_upper()], 2.0, 30)
+	if is_custom:
+		hud.show_banner((data["name"] as String).to_upper(), 2.0, 30)
+	else:
+		hud.show_banner("LEVEL %d\n%s" % [index + 1, (data["name"] as String).to_upper()], 2.0, 30)
 	if not (data["banner"] as String).is_empty():
 		create_tween().tween_callback(hud.show_banner.bind(data["banner"], 4.5, 22)).set_delay(3.4)
 
@@ -854,6 +867,12 @@ func _on_exit_reached() -> void:
 		return
 	running = false
 	player.frozen = true
+	if Game.mode == "custom":
+		# your own level: no gems for the bag, nothing to unlock
+		hud.update_stats(gems, total_gems, time, deaths)
+		create_tween().tween_callback(hud.show_complete.bind(time, gems, total_gems, deaths, false, true)) \
+			.set_delay(0.6)
+		return
 	var key := str(Game.current_level)
 	var new_best: bool = Game.best_times.has(key) and time < Game.best_times[key]
 	Game.complete_level(Game.current_level, time, gems)

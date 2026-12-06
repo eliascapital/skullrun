@@ -47,6 +47,9 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
+- **New map character:** add it to the level editor's palette too (`TABS` in
+  `scripts/ui/editor_icons.gd`, with a picture in `draw_object` or `draw_cell`, and its
+  `offset`/`bounds` if it isn't one tile big). Story-only characters (`$`, `&`, `q`, `r`, `@`) stay out.
 - **THE HORDE:** new kinds of horde enemies go in `KINDS` in `scripts/horde.gd` (skeletons,
   and zombies from wave 2); mention them in the `#horde` section of the website.
 - **New world/theme:** consider adding a screenshot to the gallery (`website/img/<name>.webp`,
@@ -303,6 +306,26 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   A head that zombifies a horde skeleton: `level.zombify` calls `horde.adopt(zombie, skeleton)`,
   so the new zombie is part of the wave (the skeleton gives no gems).
 - The HUD (`hud.horde`) shows wave, gems earned, hearts (lives) and kills instead.
+
+### The level editor (title screen → CREATE)
+- `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /
+  PLAY / EDIT / DELETE. They're text files in `Game.MY_LEVELS_DIR` (`user://my_levels/level_NNN.txt`),
+  the normal level format, written by `LevelData.to_text()`. `Game.new_my_level()` makes one (60×20,
+  floor, `P` and `E`).
+- `scenes/editor.tscn` (`editor.gd`): edits `Game.custom_path`. PLAY is centred at the top. The level is
+  drawn with the game's `TileChunk`s plus a `CellLayer` per slice (spikes, fake walls, vanishing,
+  invisible blocks...) and one `Icon` node per object; pictures come from `editor_icons.gd` (`TABS` is the
+  palette: BLOCKS, DANGER, ENEMIES, STUFF, BOSSES), reusing the objects' `static func draw_*`.
+  All pointer input goes through `_input` (presses over the top bar / palette are left to the buttons):
+  BUILD paints the brush, a press on a placed object drags it (dropping it on the palette deletes it,
+  a tap on a sign edits its words), ERASE, MOVE pans (right/middle drag, arrows/WASD, wheel zoom too).
+  Every stroke is one undo step (a snapshot of the grid and settings) and saves the file. Rules kept by
+  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u`), one `Y`/`Z`, two
+  portals per letter, signs numbered 1-9. Building near the right end adds 20 columns; SETTINGS
+  changes name, theme, abilities, height (20-40, rows added at the top) and the start banner.
+- PLAY saves, keeps the camera in `Game.editor_view`, and calls `Game.play_custom()`: `Game.mode` is
+  `"custom"`, the level scene loads `Game.custom_path`, `hud.custom` swaps MAIN MENU for BACK TO
+  EDITOR (`Game.leave_level()`), and finishing never touches progress or the gem bag (no gem farming).
 
 ### Touch screens and phones
 - `touch_controls.gd`: joystick + jump + dash + pause, pressing the normal input actions

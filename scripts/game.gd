@@ -10,6 +10,12 @@ const LEVEL_SELECT_SCENE := "res://scenes/level_select.tscn"
 const LEVEL_SCENE := "res://scenes/level.tscn"
 const INTRO_SCENE := "res://scenes/intro.tscn"
 const SHOP_SCENE := "res://scenes/shop.tscn"
+const EDITOR_SCENE := "res://scenes/editor.tscn"
+const MY_LEVELS_SCENE := "res://scenes/my_levels.tscn"
+
+## Levels made in the level editor (title screen → CREATE) are saved here, one
+## text file each, in the same format as the game's own levels.
+const MY_LEVELS_DIR := "user://my_levels"
 
 ## Phones held sideways are wide but short, so the whole level looks tiny.
 ## On touch screens shorter than this (in CSS pixels) the level camera zooms in.
@@ -23,7 +29,11 @@ const HORDE_ARENA := "res://levels/horde.txt"
 var level_paths: PackedStringArray = []
 var level_headers: Array = []
 var current_level := 0
-var mode := "classic"  # "classic" (the levels) or "horde"
+var mode := "classic"  # "classic" (the levels), "horde" or "custom" (a level you made)
+## The level you made that's being played or edited (a file in MY_LEVELS_DIR).
+var custom_path := ""
+## Where the editor's camera was for custom_path, so a test run comes back to the same spot.
+var editor_view := {}
 
 # Progress (saved to disk)
 var unlocked := 1  # number of levels you can play
@@ -88,6 +98,8 @@ func start_level(index: int) -> void:
 func restart_level() -> void:
 	if mode == "horde":
 		start_horde()
+	elif mode == "custom":
+		play_custom(custom_path)
 	else:
 		start_level(current_level)
 
@@ -117,6 +129,84 @@ func finish_horde(kills: int) -> bool:
 	horde_best = maxi(horde_best, kills)
 	save_progress()
 	return best
+
+
+# ---------------------------------------------------------------------
+#  Your own levels (the level editor)
+# ---------------------------------------------------------------------
+## Plays a level you made (from the editor or MY LEVELS). Gems in your own
+## levels don't go in the gem bag, and nothing is unlocked.
+func play_custom(path: String) -> void:
+	mode = "custom"
+	custom_path = path
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LEVEL_SCENE)
+
+
+func open_editor(path: String) -> void:
+	mode = "classic"
+	custom_path = path
+	get_tree().paused = false
+	get_tree().change_scene_to_file(EDITOR_SCENE)
+
+
+func goto_my_levels() -> void:
+	mode = "classic"
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MY_LEVELS_SCENE)
+
+
+## Where a level's EXIT / MAIN MENU buttons go: back to the editor from your own level.
+func leave_level() -> void:
+	if mode == "custom":
+		open_editor(custom_path)
+	else:
+		goto_title()
+
+
+## Your levels, newest first.
+func my_level_paths() -> PackedStringArray:
+	DirAccess.make_dir_recursive_absolute(MY_LEVELS_DIR)
+	var files: Array = []
+	for f in DirAccess.get_files_at(MY_LEVELS_DIR):
+		if f.ends_with(".txt"):
+			var path := MY_LEVELS_DIR.path_join(f)
+			files.append([FileAccess.get_modified_time(path), path])
+	files.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else a[1] > b[1])
+	var out := PackedStringArray()
+	for f in files:
+		out.append(f[1])
+	return out
+
+
+## Makes a new level file (a floor, the start and the exit) and returns its path.
+func new_my_level() -> String:
+	DirAccess.make_dir_recursive_absolute(MY_LEVELS_DIR)
+	var n := 1
+	while FileAccess.file_exists(MY_LEVELS_DIR.path_join("level_%03d.txt" % n)):
+		n += 1
+	var path := MY_LEVELS_DIR.path_join("level_%03d.txt" % n)
+	var w := 60
+	var grid: Array = []
+	for y in LevelData.MIN_HEIGHT:
+		var row := ".".repeat(w)
+		if y >= LevelData.MIN_HEIGHT - 2:
+			row = "#".repeat(w)
+		elif y == LevelData.MIN_HEIGHT - 3:
+			row = row.substr(0, 3) + "P" + row.substr(4, w - 9) + "E" + row.substr(w - 4)
+		grid.append(row)
+	var info := {"name": "My Level %d" % n, "theme": Config.DEFAULT_THEME}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.store_string(LevelData.to_text(info, grid))
+		f.close()
+	return path
+
+
+func delete_my_level(path: String) -> void:
+	if path.begins_with(MY_LEVELS_DIR):
+		DirAccess.remove_absolute(path)
+	editor_view.erase(path)
 
 
 func next_level() -> void:

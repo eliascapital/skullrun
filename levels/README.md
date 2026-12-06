@@ -1,5 +1,8 @@
 # Making SKULLRUN levels
 
+(Just want to build a level to play? Press **CREATE** on the title screen: the level editor lets
+you drag things into a level and play it straight away. It saves your levels in this same format.)
+
 Every level is a plain text file in this folder. The game finds them on its own:
 any file named `level_XX.txt` becomes a level, in alphabetical order. So to add
 level 16, copy `level_15.txt` to `level_16.txt` and start editing (`level_10` and `level_20` are boss levels, so don't copy those). Use two digits
