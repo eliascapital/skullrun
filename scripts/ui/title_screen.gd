@@ -55,6 +55,12 @@ func _ready() -> void:
 	var play_row := HBoxContainer.new()
 	play_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	play_row.add_theme_constant_override("separation", 12)
+	# CREATE (the level editor) and GAMEMODE are the same width, so PLAY stays in the middle
+	var create := UI.make_button("CREATE", false, 190)
+	create.add_theme_font_size_override("font_size", 22)
+	create.custom_minimum_size.y = 56
+	create.pressed.connect(Game.goto_my_levels)
+	play_row.add_child(create)
 	play_row.add_child(_play_button)
 	var mode := UI.make_button("GAMEMODE", false, 190)
 	mode.add_theme_font_size_override("font_size", 22)

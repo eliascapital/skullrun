@@ -38,6 +38,8 @@ var _power_label: Label
 ## THE HORDE (set by the level before the HUD is added): the top bar shows the
 ## wave, gems earned, lives and kills instead of gems, deaths and time.
 var horde := false
+## A level made in the level editor (set by the level): its buttons go back to the editor.
+var custom := false
 
 
 func _ready() -> void:
@@ -281,7 +283,7 @@ func _build_pause(root: Control) -> void:
 	var restart := UI.make_button("START AGAIN" if horde else "RESTART LEVEL")
 	restart.pressed.connect(func(): restart_requested.emit())
 	box.add_child(restart)
-	var menu := UI.make_button("MAIN MENU")
+	var menu := UI.make_button("BACK TO EDITOR" if custom else "MAIN MENU")
 	menu.pressed.connect(func(): menu_requested.emit())
 	box.add_child(menu)
 	if DisplayServer.is_touchscreen_available():
@@ -329,13 +331,16 @@ func _build_exit_confirm(root: Control) -> void:
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
 	box.add_child(UI.make_title("LEAVE?" if horde else "LEAVE LEVEL?", 46))
-	var why := "You'll go back to the main menu.\nYour gems are already in the bag!" if horde \
-		else "You'll go back to the main menu\nand lose your progress in this level."
+	var why := "You'll go back to the main menu\nand lose your progress in this level."
+	if horde:
+		why = "You'll go back to the main menu.\nYour gems are already in the bag!"
+	elif custom:
+		why = "You'll go back to the level editor."
 	box.add_child(UI.make_label(why, 16, Config.COLOR_MUTED))
 	_exit_first = UI.make_button("KEEP PLAYING", true)
 	_exit_first.pressed.connect(show_exit_confirm.bind(false))
 	box.add_child(_exit_first)
-	var leave := UI.make_button("MAIN MENU")
+	var leave := UI.make_button("BACK TO EDITOR" if custom else "MAIN MENU")
 	leave.pressed.connect(func(): menu_requested.emit())
 	box.add_child(leave)
 
@@ -356,13 +361,16 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	var time_text := Game.format_time(time) + ("   NEW BEST!" if new_best else "")
 	var gem_text := "%d / %d" % [gems, total_gems] + ("   ALL FOUND!" if gems == total_gems and total_gems > 0 else "")
 	var bag_text := "+%d   (%s in the bag)" % [Game.gems_added, Game.gem_text().to_lower()]
-	for pair in [["Time", time_text], ["Soul gems", gem_text], ["Gem bag", bag_text], ["Deaths", str(deaths)]]:
+	var rows := [["Time", time_text], ["Soul gems", gem_text], ["Gem bag", bag_text], ["Deaths", str(deaths)]]
+	if custom:
+		rows.remove_at(2)  # gems in your own levels don't go in the bag
+	for pair in rows:
 		stats.add_child(UI.make_label(pair[0], 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
 		stats.add_child(UI.make_label(pair[1], 18, Config.COLOR_BONE, HORIZONTAL_ALIGNMENT_LEFT))
 	var center := CenterContainer.new()
 	center.add_child(stats)
 	_complete_box.add_child(center)
-	if is_last:
+	if is_last and not custom:
 		var more := UI.make_label("That's every level for now —\nmore are coming soon!", 16, Config.COLOR_GOLD)
 		_complete_box.add_child(more)
 	var spacer := Control.new()
@@ -373,10 +381,15 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 		first = UI.make_button("NEXT LEVEL", true)
 		first.pressed.connect(func(): next_requested.emit())
 		_complete_box.add_child(first)
-	var retry := UI.make_button("PLAY AGAIN", is_last)
+	var retry := UI.make_button("PLAY AGAIN", is_last and not custom)
 	retry.pressed.connect(func(): restart_requested.emit())
+	if custom:
+		first = UI.make_button("BACK TO EDITOR", true)
+		first.pressed.connect(func(): menu_requested.emit())
+		_complete_box.add_child(first)
 	_complete_box.add_child(retry)
 	var menu := UI.make_button("MAIN MENU")
+	menu.visible = not custom
 	menu.pressed.connect(func(): menu_requested.emit())
 	_complete_box.add_child(menu)
 	if first == null:
