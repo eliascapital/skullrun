@@ -1,10 +1,10 @@
-# Exported builds
 # Godot 4
-*.tmp
-*.translation
 .godot/
 /android/
-/build/
-__pycache__/
+*.translation
 export.cfg
 export_credentials.cfg
+*.tmp
+# Exported builds
+/build/
+__pycache__/
