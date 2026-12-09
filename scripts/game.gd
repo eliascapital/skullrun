@@ -57,6 +57,7 @@ var infinite_gems := false  # the infinite gems code was used
 ## Bump this to empty every save's gem bag once (and turn infinite gems off).
 const GEM_RESET := 1
 var gems_added := 0  # gems the last finished level put in the bag (for the HUD)
+var rank_gems_added := 0  # how many of those came from its rank
 var horde_best := 0  # most skeletons stomped in one game of THE HORDE
 
 
@@ -305,8 +306,10 @@ func complete_level(index: int, time: float, gems: int) -> void:
 	if not best_gems.has(key) or gems > best_gems[key]:
 		best_gems[key] = gems
 	unlocked = maxi(unlocked, mini(index + 2, level_count()))
-	gems_added = gems
-	gem_bag += gems
+	# your rank gives gems too (S 75, A 55, B 45...), every time you finish
+	rank_gems_added = rank_gems(rank_for(index, time))
+	gems_added = gems + rank_gems_added
+	gem_bag += gems_added
 	save_progress()
 
 
@@ -315,14 +318,16 @@ func complete_level(index: int, time: float, gems: int) -> void:
 #  level file) is about how fast you go using all your powers as well as you
 #  can, dash spammed the whole way (tools/s_times.py works it out).
 # ---------------------------------------------------------------------
-## [letter, the most time allowed (times the S time), colour], best first.
+## [letter, the most time allowed (times the S time), colour, gems it gives],
+## best first. The gems go in the gem bag every time you finish (the owner's
+## numbers: S 75, A 55, B 45).
 const RANKS := [
-	["S", 1.0, Color("ffd166")],
-	["A", 1.25, Color("5ef2c2")],
-	["B", 1.5, Color("6cb4ff")],
-	["C", 2.0, Color("ece4d0")],
-	["D", 3.0, Color("ff9f43")],
-	["F", INF, Color("e63946")],
+	["S", 1.0, Color("ffd166"), 75],
+	["A", 1.25, Color("5ef2c2"), 55],
+	["B", 1.5, Color("6cb4ff"), 45],
+	["C", 2.0, Color("ece4d0"), 35],
+	["D", 3.0, Color("ff9f43"), 25],
+	["F", INF, Color("e63946"), 15],
 ]
 
 
@@ -348,6 +353,14 @@ func next_rank_time(index: int, time: float) -> float:
 			# rounded down, so a time shown like this really does get it
 			return floorf(s * RANKS[i - 1][1] * 10.0) / 10.0
 	return -1.0
+
+
+## The gems a rank puts in the gem bag (0 for no rank).
+static func rank_gems(rank: String) -> int:
+	for r in RANKS:
+		if r[0] == rank:
+			return r[3]
+	return 0
 
 
 static func rank_color(rank: String) -> Color:

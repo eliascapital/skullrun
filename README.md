@@ -121,7 +121,8 @@ Griselda putting them up); after that, each level's opening banner gives the hin
 Finishing a level gives you a **rank** for your time: **S** if you're as fast as the level's
 S time (using every power as well as you can, dash spammed the whole way), then **A** (up to
 1.25× the S time), **B** (1.5×), **C** (2×), **D** (3×) and **F**. The level menu shows your
-best rank next to your best time.
+best rank next to your best time. Every rank puts gems in your gem bag each time you finish:
+S 75, A 55, B 45, C 35, D 25, F 15.
 The level timer starts when you first move, and right after a respawn you blink
 for a moment while enemies can't hurt you.
 
