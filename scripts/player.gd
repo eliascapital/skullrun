@@ -80,6 +80,7 @@ var _air_jumps := 0
 var _dash_ready := true
 var _dash_time := 0.0
 var _dash_dir := 1.0
+var _dash_hit := 0.0  # a dash knocks out gremlins until this runs out (a moment past the dash)
 var _coyote := 0.0
 var _buffer := 0.0
 var _launched := false
@@ -170,6 +171,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	_dash_hit = maxf(0.0, _dash_hit - delta)
 	_squash = _squash.lerp(Vector2.ONE, 12.0 * delta)
 	_update_trail()
 	queue_redraw()
@@ -309,6 +311,7 @@ func _physics_process(delta: float) -> void:
 		if can_dash and _dash_ready and not _on_ice and Input.is_action_just_pressed("dash"):
 			_dash_ready = false
 			_dash_time = DASH_TIME
+			_dash_hit = DASH_TIME + 0.08
 			_blast_time = 0.0
 			_wall_lock = 0.0
 			_dash_dir = signf(dir) if not is_zero_approx(dir) else facing
@@ -568,6 +571,11 @@ func is_falling_onto(target_y: float) -> bool:
 	return velocity.y > -50.0 and global_position.y < target_y
 
 
+## True during a dash, and a moment after it (that's what knocks out a gremlin).
+func is_dashing() -> bool:
+	return _dash_hit > 0.0 and not dead
+
+
 ## True while a ground slam is crashing down.
 func is_slamming() -> bool:
 	return _slamming
@@ -592,6 +600,7 @@ func die() -> void:
 	_rolling = false
 	velocity = Vector2.ZERO
 	_dash_time = 0.0
+	_dash_hit = 0.0
 	_slamming = false
 	_trail.clear()
 	Sfx.play("death")

@@ -16,7 +16,7 @@ name: Moonlit Graveyard          <- shown on the level menu and HUD
 theme: graveyard                 <- crypt, graveyard, bonecaves, forge, tower,
                                     frost, wells, ossuary, throne, abyss, keep,
                                     bog, cauldron, circus, serpent, olive,
-                                    cave, hollow, plains, castle or dungeon
+                                    cave, hollow, plains, castle, dungeon or sewer
 about: Double jump, skeletons     <- short description for the website's level list
 abilities: jump double           <- any of: jump double dash wall slam (leave it out for all of them)
 s_time: 45.5                     <- seconds for an S rank (tools/s_times.py works it out: run it after changing the map)
@@ -95,6 +95,8 @@ that their bottoms line up.
 | `[`  | locked door: put it on the row above the ground. Touch it while carrying a key: the skull stops, the key flies into the padlock, the door swings open and the skull goes through to its `]`. From then on the pair works like warp portals, both ways, and stays open even after the skull dies. The first `[` from the left leads to the first `]` from the left, and so on (each pair gets its own colour) |
 | `]`  | where a locked door leads: a door with no lock (it opens when its `[` is unlocked). Usually the start of the next part, behind a wall too tall to climb |
 | `z`  | zombie: walks back and forth as fast as a skeleton (turning at walls and ledges, and turning round if the skull stays close behind it). When the skull is in front of it (within 8 tiles, and less than 4 rows up or down), it pulls off its head and throws it, quick and nearly flat, at where the skull is right now. The head splats on walls and the ground, hurts the skull, and turns any skeleton, guard, snake, olive or horse rider it hits into a zombie. One stomp (or a slam nearby) knocks it down, but it climbs back out of the ground where it stood 3 to 5 seconds later. A 1-tile post doesn't always stop a head: keep zombies 9+ tiles from checkpoints, or put a 2-high wall between them |
+| `i`  | gremlin: a small sneaky thing you can only see when the skull is close (it fades in from about 5 tiles). It scurries back and forth (turning at walls and ledges); when the skull comes within about 7 tiles it digs into the ground, and a moment later a crack opens right under the skull (on the ground or a ledge up to 6 tiles below it, never in spikes or lava), shakes for most of a second, and the gremlin pops up out of it (about 2.5 tiles). Then it stands there giggling. The crack stays where the skull was, so moving is the way to dodge it. Landing on it just bounces the skull off, and slams don't hurt it: only a dash knocks it out (for good). A dash drops a carried key, so gremlins between a key and its door have to be dodged. It can pop up anywhere near the skull, so keep gremlins 9+ tiles from checkpoints, and don't put them where players must stand still |
+| `n`  | Ben the Zombie boss (one boss per level). Put him on the floor of an arena with a wall at each end, at least 30 tiles wide with 9+ tiles of room above (his belly flop goes high). He snores until the skull comes in, then belly flops (shockwaves), calls up gremlins and throws his own head, which bounces along the floor. While his head is off, his body stumbles about: that's the only time a stomp hurts him. 6 hits, and at 3 he gets angry. The exit `E` stays hidden until he's defeated |
 | `@`  | horde spot (only in `horde.txt`, THE HORDE's arena): skeletons and zombies climb out of the ground here. Put it in the cell right above ground or a wooden ledge |
 | `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead) |
 
@@ -104,7 +106,7 @@ directly above a `#`. Lava `~` usually goes in the top ground row, with `#` unde
 ## THE HORDE's arena
 
 `horde.txt` isn't a numbered level, so it isn't on the level menu: it's the arena of THE HORDE
-game mode (title screen → GAMEMODE). Skeletons and zombies climb out of its `@` spots in waves
+game mode (title screen → GAMEMODE). Skeletons, zombies and gremlins climb out of its `@` spots in waves
 (`scripts/horde.gd`) and chase the skull: they drop off ledges and hop up (up to about 7 tiles)
 after it. Keep it one wide room with no pits or hazards, 40+ tiles wide (wide screens show that
 much), with wooden ledges no more than 3–4 tiles apart so the horde can follow you up.

@@ -1,13 +1,14 @@
 extends Node2D
 ## THE HORDE game mode (title screen → GAMEMODE). The level scene builds the
 ## arena (levels/horde.txt) and adds this node, which sends out waves of
-## enemies (skeletons, then zombies too) from the `@` spots. Clearing a wave
+## enemies (skeletons, then zombies and gremlins too) from the `@` spots. Clearing a wave
 ## puts Game.horde_wave_gems(wave) gems in the gem bag (15 for wave 1, 305 for
 ## wave 30). You have LIVES lives; clearing a wave gives one back too.
 
 const T := 32
 const Skeleton = preload("res://scripts/objects/skeleton.gd")
 const Zombie = preload("res://scripts/objects/zombie.gd")
+const Gremlin = preload("res://scripts/objects/gremlin.gd")
 const FONT = preload("res://assets/fonts/rubik_medium.tres")
 
 const LIVES := 3
@@ -26,6 +27,9 @@ const KINDS := [
 	# zombies throw their heads at you, and a head that hits a skeleton turns it into a zombie
 	{"script": Zombie, "from_wave": 2, "weight": 2, "feet": Zombie.FEET,
 		"speed": 50.0, "speed_per_wave": 5.0, "max_speed": 100.0},
+	# gremlins burrow and pop up under the skull: only a dash knocks them out
+	{"script": Gremlin, "from_wave": 3, "weight": 1, "feet": Gremlin.FEET,
+		"speed": 70.0, "speed_per_wave": 4.0, "max_speed": 110.0},
 ]
 
 var level: Node2D  # set by the level

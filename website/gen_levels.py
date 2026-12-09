@@ -17,7 +17,7 @@ THEME_COLORS = {
     "cauldron": "#b07cff", "circus": "#ffd166",
     "serpent": "#c8a040", "olive": "#8fa032",
     "cave": "#6ad8e8", "hollow": "#ffb23e", "plains": "#c9a35a", "castle": "#a898e0",
-    "dungeon": "#8fc46a",
+    "dungeon": "#8fc46a", "sewer": "#5ad8b0",
 }
 
 
@@ -31,7 +31,7 @@ def read_level(path):
             in_map = True
             continue
         if in_map:
-            if not line.startswith(";") and any(b in line for b in "KLAOu"):  # the bosses
+            if not line.startswith(";") and any(b in line for b in "KLAOun"):  # the bosses
                 is_boss = True
         elif ":" in line and not line.startswith(";"):
             key, value = line.split(":", 1)

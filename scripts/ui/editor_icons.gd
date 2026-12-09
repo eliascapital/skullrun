@@ -23,6 +23,8 @@ const Olive = preload("res://scripts/objects/olive.gd")
 const Troll = preload("res://scripts/objects/troll.gd")
 const HorseRider = preload("res://scripts/objects/horse_rider.gd")
 const Zombie = preload("res://scripts/objects/zombie.gd")
+const Gremlin = preload("res://scripts/objects/gremlin.gd")
+const Ben = preload("res://scripts/objects/ben.gd")
 const SkeletonGuard = preload("res://scripts/objects/skeleton_guard.gd")
 const FallingStalactite = preload("res://scripts/objects/falling_stalactite.gd")
 const Lich = preload("res://scripts/objects/lich.gd")
@@ -33,9 +35,9 @@ const Reaper = preload("res://scripts/objects/reaper.gd")
 
 const TILE_CHARS := "#-I=m"
 const CELL_CHARS := "%?*:XH^v~FMV"
-const BOSS_CHARS := "KLAOu"
+const BOSS_CHARS := "KLAOun"
 ## Only one of each of these in a level (all the bosses count as one).
-const UNIQUE_CHARS := "PEYZKLAOu"
+const UNIQUE_CHARS := "PEYZKLAOun"
 const SIGN := "1"  # the palette's sign: placing it picks the next free number
 
 ## The warp portal colours (the same as level.gd's WARP_COLORS).
@@ -80,6 +82,7 @@ const TABS := [
 		["t", "CAVE TROLL", "Too big to squish. Bounce on his head!"],
 		["k", "HORSE RIDER", "Swings a flaming sword. Jump on the horse!"],
 		["z", "ZOMBIE", "Throws its head at you!"],
+		["i", "GREMLIN", "Hides until you're close, pops up under you. Dash into it!"],
 	]],
 	["STUFF", [
 		["P", "START", "Where the skull starts. You can move it."],
@@ -110,6 +113,7 @@ const TABS := [
 		["A", "ALETHEA THE CLOWN", "Needs a room 30 tiles wide with walls."],
 		["O", "JETT THE SCARECROW", "Needs a room 30 wide with a ceiling 11 up."],
 		["u", "ALEXANDRA", "The unicorn! Needs a room 30 tiles wide."],
+		["n", "BEN THE ZOMBIE", "Stomp him when his head is off. Needs a room 30 wide."],
 		["Y", "REAPER CHASE", "The Reaper starts chasing you here!"],
 		["Z", "CHASE END", "The Reaper stops chasing you here."],
 	]],
@@ -158,6 +162,10 @@ static func offset(ch: String) -> Vector2:
 			return Vector2(0, -6)
 		"z":
 			return Vector2(0, 16.0 - Zombie.FEET)
+		"i":
+			return Vector2(0, 16.0 - Gremlin.FEET)
+		"n":
+			return Vector2(0, 16.0 - Ben.HALF_HEIGHT)
 		"!":
 			return Vector2(0, -16)
 	if is_tile(ch) or is_cell(ch):
@@ -175,6 +183,10 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-12, -36, 26, 54)
 		"S", "z":
 			return Rect2(-12, -22, 24, 38)
+		"i":
+			return Rect2(-18, -12, 36, 28)
+		"n":
+			return Rect2(-34, -106, 68, 122)
 		"D":
 			return Rect2(-22, -40, 44, 56)
 		"Q":
@@ -381,6 +393,10 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 			HorseRider.draw_rider(ci, -1.0, 0.0, 0.0, true, 0.0)
 		"z":
 			Zombie.draw_zombie(ci, Vector2.ZERO, -1.0, 0.0, 0, 1.0, false)
+		"i":
+			Gremlin.draw_gremlin(ci, Vector2.ZERO, -1.0, 0.0, 0)
+		"n":
+			Ben.draw_ben(ci, -1.0, 0.0, 0, true, false)
 		"!":
 			FallingStalactite.draw_stalactite(ci, colors["tile_light"], false)
 		"T":

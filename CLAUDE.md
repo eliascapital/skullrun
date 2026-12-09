@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 55 levels, five bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 60 levels, six bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O` and `u`).
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u` and `n`).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
   controls section and the in-game How to Play panel (`scripts/ui/title_screen.gd`) if it has a key.
@@ -27,7 +27,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, and Alexandra the Unicorn as a `full boss-card`) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, and Alexandra the Unicorn and Ben the Zombie as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -43,7 +43,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **Legendary powers** (a skin's `"power"`, `Skins.POWERS`, `POWER_COOLDOWN` 15 s, in `player.gd`
   under "Legendary skin powers"): `fire` (Dragon): C / gamepad Y / a touch fire button shoots
   `dragon_fire.gd`, which calls `slam_hit()` on the first enemy it touches (so it only beats what a
-  stomp or slam can: never trolls, ghosts, bats, wraiths, the Reaper or bosses), stops at walls.
+  stomp or slam can: never trolls, ghosts, bats, wraiths, gremlins, the Reaper or bosses), stops at walls.
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
@@ -51,7 +51,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `scripts/ui/editor_icons.gd`, with a picture in `draw_object` or `draw_cell`, and its
   `offset`/`bounds` if it isn't one tile big). Story-only characters (`$`, `&`, `q`, `r`, `@`) stay out.
 - **THE HORDE:** new kinds of horde enemies go in `KINDS` in `scripts/horde.gd` (skeletons,
-  and zombies from wave 2); mention them in the `#horde` section of the website.
+  zombies from wave 2, gremlins from wave 3); mention them in the `#horde` section of the website.
 - **New world/theme:** consider adding a screenshot to the gallery (`website/img/<name>.webp`,
   1280×720 in-game capture with the HUD). The gallery is 3 wide: add shots in threes.
 - **New level, or a changed map:** run `python3 tools/s_times.py levels/level_XX.txt --write` to
@@ -299,6 +299,34 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   out, then it grows up out of the ground) at the last spot it stood. Zombies never reset or die
   for good. A head can fly over a 1-tile post: use 2-high posts between zombies and checkpoints.
 
+### Map characters added in levels 56–60 (theme `sewer`: under the dungeons)
+- Theme `sewer`: brown brick, teal slime tops, yellow-green sludge (`~`), no moon, scenery `sewer`
+  (a flat wall with big round tunnels on the far layer, pipes dripping sludge and round grates on
+  the near layer). Like the dungeon: 2-row ceiling, floor at row 18.
+- `i` gremlin (`gremlin.gd`, `draw_gremlin`): small (feet at `FEET` = 10 px under its middle), only
+  visible near the skull (fades in from `SHOW_DIST` 5 tiles, full at 2.5). SNEAK 75 px/s, turns at
+  walls/ledges. Skull within `SEE` (7×5 tiles, either side) and there's ground under it → DIG 0.4 s →
+  UNDER 0.45 s → WARN 0.75 s: moved to the ground under the skull (`_spot_under_skull()`: first
+  solid cell up to 6 tiles down, not when the cell above it is spikes/lava/a flame jet, so never
+  under moving platforms over sludge), a big shaking crack and two eyes → POP (−560 px/s, ≈2.7
+  tiles, hurts) → GIGGLE 1.3 s → 1.4 s cooldown. No skull spot for 1.5 s: it comes back up where it
+  dug. Only `player.is_dashing()` (the dash and 0.08 s after it) knocks it out (`defeated`, freed);
+  landing on it bounces the skull off (`is_falling_onto`, it ducks), and it has no `slam_hit`, so
+  slams and dragon fire do nothing. Touching it otherwise hurts. Gremlins never reset. In group
+  `gremlin`; not zombie food. Keep them 9+ tiles from checkpoints (1-tile posts fence them in) and
+  away from wait spots; a dash drops keys, so gremlins on a key route must be dodged.
+- `n` Ben the Zombie (`ben.gd`, `draw_ben`; `ben_head.gd`, `draw_head`): 6 HP, angry at 3
+  (`ANGRY_AT`). SLEEP (snoring, wakes like Jett when the skull is in the arena) → INTRO → pattern
+  WALK, FLOP_CROUCH, CALL, WALK, THROW_WINDUP (angry: FLOP ×2, CALL, WALK, THROW). FLOP: a leap at
+  the skull with green shockwaves on landing. CALL: up to 2 (angry 3) gremlins with `chase` set, in
+  group `boss_projectile`, rise out of the floor 5+ tiles from the skull. THROW: his head
+  (`BenHead`) flies at the skull and bounces (2 floor bounces, angry 4 and off the walls), then
+  rests chomping (hurts on touch); the body is HEADLESS 3.4 s (2.8 angry), stumbling, with a
+  shorter hitbox: the only stompable state (land on his shoulders). Then HEAD_BACK: the head hops
+  home (`call_back`, `home` signal). Landing on his head otherwise bounces you off. A hit pops the
+  head back on and clears shockwaves and gremlins. Needs a 30-wide arena with 9+ tiles of headroom.
+  Level 60 uses the Reaper's chase (`Y`/`Z`) before his arena.
+
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
   builds `levels/horde.txt` (`Game.HORDE_ARENA`, not a `level_XX` file, so it's on no level list)
@@ -308,14 +336,15 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   tiles of the skull. Clearing a wave gives a life back (3 max). Out of lives: `player.stay_dead`
   stops the respawn and the HUD shows `show_horde_over`. Respawning poofs enemies within 4 tiles
   (they spawn again later).
-- Kills (the enemy's `defeated` signal: stomp, slam or dragon fire) are counted, but gems come
+- Kills (the enemy's `defeated` signal: stomp, slam, dragon fire, or a dash for gremlins) are counted, but gems come
   per wave: clearing wave n puts `Game.horde_wave_gems(n)` = 5 + 10·n in `Game.gem_bag` (15 for
   wave 1, 305 for wave 30: the owner's choice) and saves. `Game.horde_best` is the most kills.
 - Horde enemies need `defeated`, `rise_up(dir)`, `poof()`, `chase`, `speed`, `is_solid`
   (see `skeleton.gd`, `zombie.gd`; `player` and `level` are set too if they have them): they climb out of the ground (`RISE_TIME`, can't hurt or be hurt), walk at
   the skull (dropping off ledges), and hop up at it when it's above them (just high enough, at
   most ~7 tiles), so a skull can't hide on a ledge. Add new kinds to `KINDS` in `horde.gd`
-  (`from_wave`, `weight`, `feet`, speeds). Zombies join from wave 2; with `chase` set a stomped
+  (`from_wave`, `weight`, `feet`, speeds). Gremlins (from wave 3) don't hop: they burrow at a skull up to
+  14 tiles away. Zombies join from wave 2; with `chase` set a stomped
   zombie is `defeated` and freed after SINK instead of coming back, and throws a bit less often.
   A head that zombifies a horde skeleton: `level.zombify` calls `horde.adopt(zombie, skeleton)`,
   so the new zombie is part of the wave (the skeleton gives no gems).
@@ -334,7 +363,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BUILD paints the brush, a press on a placed object drags it (dropping it on the palette deletes it,
   a tap on a sign edits its words), ERASE, MOVE pans (right/middle drag, arrows/WASD, wheel zoom too).
   Every stroke is one undo step (a snapshot of the grid and settings) and saves the file. Rules kept by
-  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u`), one `Y`/`Z`, two
+  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n`), one `Y`/`Z`, two
   portals per letter, signs numbered 1-9. Building near the right end adds 20 columns; SETTINGS
   changes name, theme, abilities, height (20-40, rows added at the top) and the start banner.
 - PLAY saves, keeps the camera in `Game.editor_view`, and calls `Game.play_custom()`: `Game.mode` is
