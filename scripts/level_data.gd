@@ -123,3 +123,29 @@ static func _parse_header_line(line: String, info: Dictionary) -> void:
 		info[key] = value.replace("\\n", "\n")
 	elif key == "s_time" and value.is_valid_float():
 		info[key] = value.to_float()
+
+
+## Writes a level back out as text (the level editor saves your levels with
+## this). `info` holds name, theme, abilities, banner and signs; `grid` is the
+## map, one String per row.
+static func to_text(info: Dictionary, grid: Array) -> String:
+	var lines := PackedStringArray()
+	lines.append("name: " + _one_line(str(info.get("name", "My Level"))))
+	lines.append("theme: " + str(info.get("theme", Config.DEFAULT_THEME)))
+	lines.append("abilities: " + str(info.get("abilities", "jump double dash wall slam")))
+	var banner := str(info.get("banner", ""))
+	if banner.strip_edges() != "":
+		lines.append("banner: " + _one_line(banner))
+	var signs: Dictionary = info.get("signs", {})
+	var nums := signs.keys()
+	nums.sort()
+	for n in nums:
+		lines.append("sign%s: %s" % [n, _one_line(str(signs[n]))])
+	lines.append("---")
+	for row in grid:
+		lines.append(row)
+	return "\n".join(lines) + "\n"
+
+
+static func _one_line(text: String) -> String:
+	return text.strip_edges().replace("\r", "").replace("\n", "\\n")

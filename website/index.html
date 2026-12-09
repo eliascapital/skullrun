@@ -25,6 +25,7 @@
     <a href="#horde">Horde</a>
     <a href="#skins">Skins</a>
     <a href="#controls">Controls</a>
+    <a href="#create">Create</a>
     <a class="nav-play" href="play/">Play</a>
   </nav>
 </header>
@@ -45,7 +46,7 @@
       <a class="btn btn-primary" href="play/">&#9654;&nbsp; Play in your browser</a>
       <a class="btn" href="https://github.com/eliascapital/skullrun/archive/refs/heads/main.zip">Download for Godot</a>
     </div>
-    <p class="facts">Free &nbsp;•&nbsp; {{LEVEL_COUNT}} levels &nbsp;•&nbsp; five boss fights &nbsp;•&nbsp; a horde mode &nbsp;•&nbsp; keyboard, gamepad or touch screen</p>
+    <p class="facts">Free &nbsp;•&nbsp; {{LEVEL_COUNT}} levels &nbsp;•&nbsp; five boss fights &nbsp;•&nbsp; a horde mode &nbsp;•&nbsp; a level editor &nbsp;•&nbsp; keyboard, gamepad or touch screen</p>
     <figure class="hero-shot">
       <img src="img/boss.webp" alt="The skull facing the Bone King in his throne room" width="1280" height="720">
     </figure>
@@ -222,9 +223,15 @@
     and turn your phone sideways. Want the buttons somewhere else? Pause and tap MOVE TOUCH BUTTONS.</p>
 </section>
 
-<section class="section make">
+<section id="create" class="section make">
   <h2>Make your own levels</h2>
-  <p class="section-lead">Every level is a plain text file you can edit. Draw the map with characters,
+  <p class="section-lead">Press CREATE on the title screen to open the level editor.
+    Drag ground, spikes, enemies, portals and even bosses into your level, then press PLAY
+    at the top to try it. Your levels are saved, so you can come back and make them even better!</p>
+  <figure class="hero-shot">
+    <img src="img/editor.webp" alt="The level editor: a snake being dragged into a level" width="1280" height="720" loading="lazy">
+  </figure>
+  <p class="section-lead">Every level in the game is a plain text file too. Draw the map with characters,
     drop it in the <code>levels</code> folder, and it shows up in the game.</p>
 <pre class="map" aria-label="Example level map"><span class="c">name: My First Level</span>
 <span class="c">theme: graveyard</span>
