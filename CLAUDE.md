@@ -105,7 +105,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
 - Ranks: finishing a level gives S/A/B/C/D/F for the time (`Game.RANKS`, `Game.rank_for(index, time)`):
   S up to the level's `s_time:` (header line, `Game.s_time(i)`), A up to 1.25×, B 1.5×, C 2×, D 3×,
   F slower. Each rank also gives gems every time you finish (`RANKS`' 4th value, `Game.rank_gems()`:
-  S 75, A 55, B 45 are the owner's numbers, C 35, D 25, F 15), added in `complete_level` (`rank_gems_added`).
+  S 75, A 55, B 45, D 5, F 0 are the owner's numbers, C 35), added in `complete_level` (`rank_gems_added`).
   The level-complete screen shows the letter, its gems, and the time to beat for the next rank;
   the level menu shows the best time's rank (worked out from `best_times`, nothing extra saved); levels made in the editor have no S time, so no rank (`hud.custom`).
   The S time is "every power used as well as you can, dash spammed the whole way":

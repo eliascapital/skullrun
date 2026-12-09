@@ -320,14 +320,14 @@ func complete_level(index: int, time: float, gems: int) -> void:
 # ---------------------------------------------------------------------
 ## [letter, the most time allowed (times the S time), colour, gems it gives],
 ## best first. The gems go in the gem bag every time you finish (the owner's
-## numbers: S 75, A 55, B 45).
+## numbers: S 75, A 55, B 45, D 5, F none).
 const RANKS := [
 	["S", 1.0, Color("ffd166"), 75],
 	["A", 1.25, Color("5ef2c2"), 55],
 	["B", 1.5, Color("6cb4ff"), 45],
 	["C", 2.0, Color("ece4d0"), 35],
-	["D", 3.0, Color("ff9f43"), 25],
-	["F", INF, Color("e63946"), 15],
+	["D", 3.0, Color("ff9f43"), 5],
+	["F", INF, Color("e63946"), 0],
 ]
 
 

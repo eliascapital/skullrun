@@ -421,7 +421,8 @@ func _add_rank_row(stats: GridContainer, rank: String, time: float) -> void:
 	row.add_child(holder)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 0)
-	words.add_child(UI.make_label("+%d gems!" % Game.rank_gems_added, 16, Config.COLOR_GOLD, HORIZONTAL_ALIGNMENT_LEFT))
+	if Game.rank_gems_added > 0:  # (an F gives none)
+		words.add_child(UI.make_label("+%d gems!" % Game.rank_gems_added, 16, Config.COLOR_GOLD, HORIZONTAL_ALIGNMENT_LEFT))
 	var goal := Game.next_rank_time(Game.current_level, time)
 	var why := "the best there is!" if rank == "S" else ""
 	if goal > 0.0:
