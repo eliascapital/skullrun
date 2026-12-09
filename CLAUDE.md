@@ -54,6 +54,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   and zombies from wave 2); mention them in the `#horde` section of the website.
 - **New world/theme:** consider adding a screenshot to the gallery (`website/img/<name>.webp`,
   1280×720 in-game capture with the HUD). The gallery is 3 wide: add shots in threes.
+- **New level, or a changed map:** run `python3 tools/s_times.py levels/level_XX.txt --write` to
+  give it an `s_time:` line (the rank's S time, see "Ranks" below).
 - Also update the level table in `README.md`, and hint signs that name keys should
   mention the touch controls too ("SPACE (or the jump button)").
 - **No hint signs after level 38.** The story: Griselda (`&`, the witch who puts up the signs) is
@@ -100,6 +102,16 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   behind the head, like the turkey's feathers); the player draws itself
   with `Game.current_skin()`. MAKE YOUR OWN costs `CUSTOM_PRICE` (500,000, the owner's choice; a
   full run of the game is about 1,300 gems) and opens the skull maker (`Game.custom_skin`).
+- Ranks: finishing a level gives S/A/B/C/D/F for the time (`Game.RANKS`, `Game.rank_for(index, time)`):
+  S up to the level's `s_time:` (header line, `Game.s_time(i)`), A up to 1.25×, B 1.5×, C 2×, D 3×,
+  F slower. The level-complete screen shows the letter and the time to beat for the next rank;
+  the level menu shows the best time's rank (worked out from `best_times`, nothing extra saved); levels made in the editor have no S time, so no rank (`hud.custom`).
+  The S time is "every power used as well as you can, dash spammed the whole way":
+  `tools/s_times.py` finds the fastest route with the level's abilities (Dijkstra over
+  check_level.py's physics, with dash-spam running, cannons, warps, keys and doors), adds a fixed
+  `BOSS_TIME` per boss, and gives back a little for people (`HUMAN_SLACK`: ×1.1 + 1 s). Parts the
+  search can't get through (vents in pits, gravity zones, witch/troll bounces) are guessed at
+  `FALLBACK_SPEED`. The owner can change any level's `s_time:` by hand.
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
   seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin). `Game.save_progress()` writes both.
 

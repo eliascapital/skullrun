@@ -2,6 +2,7 @@ name: Snakes Cave
 theme: olive
 about: Snakes! Lots of snakes!
 abilities: jump double dash wall slam
+s_time: 20.5
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice
 ;           ^ spikes   ~ lava/acid   o soul gem   P start   E exit portal   C checkpoint   K L bosses

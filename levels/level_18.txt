@@ -2,6 +2,7 @@ name: Halls of Echoes
 theme: keep
 about: Portals, wraiths and fire
 abilities: jump double dash wall slam
+s_time: 16.5
 sign1: A WRAITH guards this hall.\nIt can drift through walls, but it can't use portals!
 sign2: A portal in the sky! You'll drop onto\ncrumbling blocks, so jump off quickly.
 sign3: Another wraith, and fire ahead.\nDon't wait too long!

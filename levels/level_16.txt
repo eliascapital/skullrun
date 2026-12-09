@@ -2,6 +2,7 @@ name: The Warp Gates
 theme: keep
 about: Warp portals
 abilities: jump double dash wall slam
+s_time: 17.0
 banner: NEW: WARP PORTALS!\nStep into a portal to come out of its twin.
 sign1: WARP PORTALS come in pairs of the same colour.\nStep into one and you pop out of the other!
 sign2: Far too wide to jump.\nTake the golden portal across!

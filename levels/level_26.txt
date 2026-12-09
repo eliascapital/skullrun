@@ -2,6 +2,7 @@ name: The Circus Gates
 theme: circus
 about: Cannons
 abilities: jump double dash wall slam
+s_time: 23.5
 banner: NEW: CANNONS!\nWalk into one and BOOM, you fly!
 sign1: A CANNON! Walk into it and it shoots you far away.\nYou land with your double jump and dash ready.
 sign2: Too high to jump! Fly from the cannon,\nthen double jump at the top of your flight.

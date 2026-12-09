@@ -94,6 +94,9 @@ func _button_text(i: int) -> String:
 	var best := Game.shown_best(i)
 	if best >= 0.0:
 		text += "\n%s %s" % ["Code" if Game.show_code_scores else "Best", Game.format_time(best)]
+		var rank := Game.rank_for(i, best)
+		if rank != "":
+			text += "  •  " + rank
 	return text
 
 

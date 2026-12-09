@@ -2,6 +2,7 @@ name: The Vanishing Bridge
 theme: castle
 about: Vanishing blocks: you see them from far away, but they disappear up close!
 abilities: jump double dash wall slam
+s_time: 24.5
 banner: NEW BLOCK: VANISHING BLOCKS!\nYou can see them from far away, but they\ndisappear up close. Remember where they were!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

@@ -2,6 +2,7 @@ name: The Locked Maze
 theme: dungeon
 about: Hidden keys (carry two at once!), a warp portal, vanishing stones and a slam into a key box
 abilities: jump double dash wall slam
+s_time: 25.5
 banner: THE LOCKED MAZE\nSome keys are very well hidden.\nYou can carry more than one at a time!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

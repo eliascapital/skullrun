@@ -2,6 +2,7 @@ name: Crystal Mines
 theme: cave
 about: Trolls, rocks, slams, portals and bats... and who's been putting up the signs?
 abilities: jump double dash wall slam
+s_time: 24.0
 banner: THE CRYSTAL MINES\nEvery trick you know, deep underground!
 sign1: The mine floor is cracked. Slam through it!\nPress DOWN (or the joystick down) in the air.
 sign2: Rocks and spikes in the tunnel. Keep running!

@@ -2,6 +2,7 @@ name: Tightrope Terror
 theme: circus
 about: Tightropes, fire hoops, trapezes and cannons
 abilities: jump double dash wall slam
+s_time: 19.0
 sign1: The tightrope crumbles as you cross. Don't stop!
 sign2: FIRE HOOPS! Too tall to fly over while they burn.\nWait for them to go dark, then take the cannon.
 sign3: Ride the trapezes. A guard waits on the island!

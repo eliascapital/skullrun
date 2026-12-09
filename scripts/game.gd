@@ -81,6 +81,13 @@ func level_name(index: int) -> String:
 	return level_headers[index].get("name", "Level %d" % (index + 1))
 
 
+## The level's S time in seconds (its `s_time:` line, see tools/s_times.py), or -1.
+func s_time(index: int) -> float:
+	if index < 0 or index >= level_headers.size():
+		return -1.0
+	return level_headers[index].get("s_time", -1.0)
+
+
 func is_last_level(index: int) -> bool:
 	return index >= level_count() - 1
 
@@ -301,6 +308,53 @@ func complete_level(index: int, time: float, gems: int) -> void:
 	gems_added = gems
 	gem_bag += gems
 	save_progress()
+
+
+# ---------------------------------------------------------------------
+#  Ranks: S, A, B, C, D or F for your time on a level. The S time (in the
+#  level file) is about how fast you go using all your powers as well as you
+#  can, dash spammed the whole way (tools/s_times.py works it out).
+# ---------------------------------------------------------------------
+## [letter, the most time allowed (times the S time), colour], best first.
+const RANKS := [
+	["S", 1.0, Color("ffd166")],
+	["A", 1.25, Color("5ef2c2")],
+	["B", 1.5, Color("6cb4ff")],
+	["C", 2.0, Color("ece4d0")],
+	["D", 3.0, Color("ff9f43")],
+	["F", INF, Color("e63946")],
+]
+
+
+## The rank for a time on a level ("" if the level has no S time).
+func rank_for(index: int, time: float) -> String:
+	var s := s_time(index)
+	if s <= 0.0 or time < 0.0:
+		return ""
+	for r in RANKS:
+		if time <= s * r[1] + 0.0001:
+			return r[0]
+	return "F"
+
+
+## The time to beat for the next rank up (-1 if you got an S, or no rank).
+func next_rank_time(index: int, time: float) -> float:
+	var s := s_time(index)
+	var rank := rank_for(index, time)
+	if rank == "" or rank == "S":
+		return -1.0
+	for i in RANKS.size():
+		if RANKS[i][0] == rank:
+			# rounded down, so a time shown like this really does get it
+			return floorf(s * RANKS[i - 1][1] * 10.0) / 10.0
+	return -1.0
+
+
+static func rank_color(rank: String) -> Color:
+	for r in RANKS:
+		if r[0] == rank:
+			return r[2]
+	return Config.COLOR_MUTED
 
 
 # ---------------------------------------------------------------------

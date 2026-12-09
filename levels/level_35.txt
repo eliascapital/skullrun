@@ -2,6 +2,7 @@ name: The Serpent Temple
 theme: serpent
 about: Everything you know, and a temple full of snakes
 abilities: jump double dash wall slam
+s_time: 18.5
 banner: THE SERPENT TEMPLE\nUse every trick you know!
 sign1: The serpent temple. Not every wall here is real...
 sign2: The mirror goes through the wall.\nOr does the wall have a secret?

@@ -2,6 +2,7 @@ name: The Trick Tower
 theme: castle
 about: Nothing is what it seems: vanishing blocks, hidden magma, fake walls and a cannon
 abilities: jump double dash wall slam
+s_time: 25.5
 banner: THE TRICK TOWER\nVanishing blocks, hidden magma, fake walls...\nNothing here is what it looks like!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

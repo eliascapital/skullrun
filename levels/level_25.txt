@@ -2,6 +2,7 @@ name: The Witches' Wood
 theme: bog
 about: Trapdoors, upside-down magma and witch trampolines
 abilities: jump double dash wall slam
+s_time: 22.5
 banner: THE WITCHES' WOOD\nUse every trick you know!
 sign1: The witches' wood. Watch out for potions and magma!
 sign2: Three trapdoors. Two have MAGMA under them!\nLook for the glow, then GROUND SLAM through the dark one.

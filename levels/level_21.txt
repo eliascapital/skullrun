@@ -2,6 +2,7 @@ name: The Witch's Bog
 theme: bog
 about: Witches and their potions
 abilities: jump double dash wall slam
+s_time: 20.5
 banner: NEW ENEMY: WITCHES!\nTheir smiley potions go BOOM. Keep moving!
 sign1: A WITCH! She throws smiley potions that explode where they land.\nKeep moving and they will miss you!
 sign2: Jump on a witch's head to send her away!

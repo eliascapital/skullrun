@@ -2,6 +2,7 @@ name: Topsy-Turvy Tombs
 theme: abyss
 about: Gravity, slams and spitters
 abilities: jump double dash wall slam
+s_time: 32.5
 sign1: Jump into the zone, then GROUND SLAM\nUPWARD through the cracked ceiling!
 sign2: Spitters below can't reach you on the ceiling.\nHop over the hanging spikes.
 sign3: Drill down into the tomb, then let\nthe gravity well carry you up and out.

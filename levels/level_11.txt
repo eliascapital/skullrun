@@ -2,6 +2,7 @@ name: The Upside Abyss
 theme: abyss
 about: Reverse-gravity zones
 abilities: jump double dash wall
+s_time: 33.5
 banner: GRAVITY ZONES!\nInside the blue zones you fall UP.
 sign1: See the blue zone? Walk in and you'll fall UP\nonto the ceiling. Walk out the other end to drop back down.
 sign2: Cross the pit on the ceiling!\nUpside down, JUMP takes you towards the floor.

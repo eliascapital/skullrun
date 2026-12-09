@@ -121,6 +121,8 @@ static func _parse_header_line(line: String, info: Dictionary) -> void:
 		info["signs"][key[4]] = value.replace("\\n", "\n")
 	elif key in ["name", "theme", "abilities", "banner"]:
 		info[key] = value.replace("\\n", "\n")
+	elif key == "s_time" and value.is_valid_float():
+		info[key] = value.to_float()
 
 
 ## Writes a level back out as text (the level editor saves your levels with

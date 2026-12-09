@@ -2,6 +2,7 @@ name: Gates of the Keep
 theme: keep
 about: Everything at once
 abilities: jump double dash wall slam
+s_time: 20.0
 sign1: The way on is buried. GROUND SLAM through\nthe cracked blocks and find the portal below!
 sign2: Wall jump up the shaft. A spitter waits on the other side.
 sign3: Two portals in a row! The second one floats in the air,\nso jump into it before the bridge crumbles.

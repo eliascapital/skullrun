@@ -2,6 +2,7 @@ name: Brewing Marsh
 theme: bog
 about: Witches and magma together
 abilities: jump double dash wall slam
+s_time: 19.0
 sign1: Witches AND magma! Keep moving,\nbut look where you land.
 sign2: The bridge crumbles! Don't stop on it.
 sign3: Climb the ledges. Watch for the glow!

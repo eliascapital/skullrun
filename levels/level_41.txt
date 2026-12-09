@@ -2,6 +2,7 @@ name: The Bone Plains
 theme: plains
 about: Skeleton riders: jump on the horse's head!
 abilities: jump double dash wall slam
+s_time: 24.0
 banner: NEW ENEMY: SKELETON RIDERS!\nWatch out for the flaming sword! Jump on the\nhorse's head. It's too big to ground slam!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

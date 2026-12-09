@@ -2,6 +2,7 @@ name: Windmill Hill
 theme: plains
 about: Up the hill: bounce off a rider's back, jump pads, a cannon and a wall-jump climb
 abilities: jump double dash wall slam
+s_time: 25.5
 banner: WINDMILL HILL\nLand on a rider's back to bounce up high!\n(The horse's head knocks it out.)
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

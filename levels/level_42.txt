@@ -2,6 +2,7 @@ name: Riders' Road
 theme: plains
 about: Riders on the road, moving platforms, a witch and a wall-jump climb
 abilities: jump double dash wall slam
+s_time: 26.0
 banner: RIDERS' ROAD\nWhen a rider lifts his sword, jump on\nthe horse's head quick, or back off!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

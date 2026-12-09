@@ -2,6 +2,7 @@ name: Troll Tunnels
 theme: cave
 about: Cave trolls: bounce on their heads, or drop a rock on them
 abilities: jump double dash wall slam
+s_time: 24.0
 banner: NEW ENEMY: CAVE TROLLS!\nToo big to squish. Bounce on their heads,\nor get them to thump under a rock!
 sign1: A CAVE TROLL! He's too big to squish.\nBounce on his head to fly up high!
 sign2: You can't get past this one...\nMake him thump right under a rock!

@@ -2,6 +2,7 @@ name: The Crypt
 theme: crypt
 about: Running, jumping, spikes and ghosts
 abilities: jump
+s_time: 45.5
 sign1: Welcome, little skull!\nMove with A / D, the arrow keys or the joystick.
 sign2: Press SPACE (or the jump button) to jump.\nHold it down to jump higher!
 sign3: Don't fall into the dark pits!

@@ -7,3 +7,4 @@ export_credentials.cfg
 *.tmp
 # Exported builds
 /build/
+__pycache__/

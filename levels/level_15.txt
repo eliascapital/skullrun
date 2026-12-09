@@ -2,6 +2,7 @@ name: Heart of the Abyss
 theme: abyss
 about: The grand finale
 abilities: jump double dash wall slam
+s_time: 34.5
 sign1: The Heart of the Abyss.\nEverything you've learned, all at once!
 sign2: A wall blocks the way. Drill down,\nand slam close to the spitters to smash them!
 sign3: Upside-down ICE! Once you're on it,\nyou can't jump or turn. Slide across!

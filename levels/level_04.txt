@@ -2,6 +2,7 @@ name: The Ember Forge
 theme: forge
 about: Lava and rising platforms
 abilities: jump double dash
+s_time: 34.5
 sign1: The forge floor is molten LAVA.\nDon't touch it!
 sign2: These platforms rise and sink.\nRide them up to the pillars.
 sign3: Bone springs work over lava too.\nHold right after you bounce!

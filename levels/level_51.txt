@@ -2,6 +2,7 @@ name: The Locked Dungeon
 theme: dungeon
 about: Keys and locked doors: find the key, then carry it to the door (a double jump or a dash drops it!)
 abilities: jump double dash wall slam
+s_time: 19.5
 banner: THE REAPER'S DUNGEONS!\nFind the key and take it to the locked door.\nDouble jump or dash, and you drop it!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice

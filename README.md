@@ -118,6 +118,10 @@ Skip it with Space or Esc, or watch it again with the **STORY** button.
 Each level should take about 2–4 minutes the first time through, and each has
 checkpoints and optional soul gems. Levels 1–38 also have hint signs (until you catch
 Griselda putting them up); after that, each level's opening banner gives the hint. Your progress and best times are saved.
+Finishing a level gives you a **rank** for your time: **S** if you're as fast as the level's
+S time (using every power as well as you can, dash spammed the whole way), then **A** (up to
+1.25× the S time), **B** (1.5×), **C** (2×), **D** (3×) and **F**. The level menu shows your
+best rank next to your best time.
 The level timer starts when you first move, and right after a respawn you blink
 for a moment while enemies can't hurt you.
 
@@ -254,5 +258,4 @@ otherwise the levels are left out of the exported game.
 * **Collapsing floors** that crumble one after another behind you as you run.
 * **More bosses** every 10 levels (the Bone King's code in `scripts/objects/bone_king.gd` is a good starting point).
 * **Swamps** that slow you down, and **switches** that flip platforms on and off.
-* **Time-trial medals** (bronze, silver, gold) for each level's best time.
 * **Music**: a spooky chiptune loop per theme.

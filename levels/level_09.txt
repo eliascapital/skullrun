@@ -2,6 +2,7 @@ name: The Ossuary
 theme: ossuary
 about: Soul vents and wraiths
 abilities: jump double dash wall
+s_time: 36.0
 banner: NEW: SOUL VENTS!\nStep into the purple wind to float upward.
 sign1: A SOUL VENT! Walk into the purple wind\nand it lifts you up. Drift onto the ledge.
 sign2: Fall into the pit! The vents carry you back up,\nand riding one refills your double jump AND dash.
