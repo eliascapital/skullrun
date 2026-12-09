@@ -419,12 +419,17 @@ func _add_rank_row(stats: GridContainer, rank: String, time: float) -> void:
 	letter.pivot_offset = letter.size / 2.0
 	holder.add_child(letter)
 	row.add_child(holder)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	if Game.rank_gems_added > 0:  # (an F gives none)
+		words.add_child(UI.make_label("+%d gems!" % Game.rank_gems_added, 16, Config.COLOR_GOLD, HORIZONTAL_ALIGNMENT_LEFT))
 	var goal := Game.next_rank_time(Game.current_level, time)
 	var why := "the best there is!" if rank == "S" else ""
 	if goal > 0.0:
 		var next: String = Game.RANKS[maxi(0, "SABCDF".find(rank) - 1)][0]
-		why = "beat %s for %s" % [Game.format_time(goal), next]
-	row.add_child(UI.make_label(why, 16, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+		why = "beat %s for %s (+%d)" % [Game.format_time(goal), next, Game.rank_gems(next)]
+	words.add_child(UI.make_label(why, 14, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	row.add_child(words)
 	stats.add_child(row)
 	letter.scale = Vector2(2.6, 2.6)
 	letter.modulate.a = 0.0
