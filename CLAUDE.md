@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 60 levels, six bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 65 levels, six bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -329,6 +329,18 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   head hops home (`call_back`, `home` signal, `_one_head_home`). Landing on his head otherwise bounces you off. A hit pops the
   head back on and clears shockwaves and gremlins. Needs a 30-wide arena with 9+ tiles of headroom.
   Level 60 uses the Reaper's chase (`Y`/`Z`) before his arena.
+
+### Levels 61–65 (theme `nest`: the spiders' nest under the sewers)
+- Theme `nest`: dark violet rock, silk-white tops (`tile_top`), purple venom (`~`), no moon,
+  `"style": "web"`: `TileChunk.draw_block` draws the stone block and then `_draw_webbing` (strands
+  sagging under ceilings, loose threads with egg sacs, corner webs (`_corner_web`) where a ceiling
+  meets a wall, silk on the sides, tufts on top; lines and `_lump`s only). Scenery `nest`: a cave
+  roof with big round webs (`_web`) on the far layer, threads with wrapped bundles and egg clusters
+  on the near layer. Like the sewer: 2-row ceiling, floor at row 18. No boss in 65.
+- Spider columns are timing gates: keep them 3+ tiles from checkpoints, wait spots and each other.
+  A low tunnel (its roof joined to the top ceiling) gives a short, fast spider. Spiders all start
+  where they're drawn: spiders drawn in the same row move together (easy), different rows stagger.
+  `tools/s_times.py` adds `SPIDER_TIME` (0.6 s) per spider.
 
 ### The spider (`s`, for levels 61–65)
 - `s` spider (`spider.gd`, `draw_spider`, an `Area2D` like the bat): runs straight up and down its

@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 60 levels,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 65 levels,
 collect soul gems, face six bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
@@ -115,6 +115,11 @@ menu (it asks first).
 | 58 | Gremlin Burrows | A wall-jump shaft up into the gremlins' tunnel, a key hidden inside a fake wall, and a soul vent over a wall too tall to jump |
 | 59 | The Flooded Tunnels | Everything together: gremlins popping up on the ledges, a key in a box of cracked blocks, a portal over the sludge, lifts, and a crumbling bridge over a zombie pit |
 | 60 | Ben's Big Drain | **Boss**: the Reaper chases you through the sewers, then you meet **Ben the Zombie**. Stomp him while his head is off, 6 times! |
+| 61 | The Spider Nest | Down in **the spiders' nest**. **Spiders** run up and down, right through the rock, much faster than bats. Don't touch them: wait until one is up high, then run past |
+| 62 | Silk Ledges | Spiders running through the ledges, gremlins in the nest, a crumbling bridge over venom and a key to carry past a spider |
+| 63 | The Egg Chamber | A jump pad, a wall-jump shaft, a key hidden inside the nest wall, and a soul vent over a wall too tall to jump |
+| 64 | Web of Secrets | Slam into a hidden tunnel, walk through a wall that isn't there, stomp a zombie and hop the islands over the venom |
+| 65 | Heart of the Nest | Everything together: rows of spiders, a crumbling bridge, a wall-jump shaft, a key under cracked rock, a zombie, a soul vent and a hidden way down |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -193,6 +198,14 @@ his own head and **throws** it at you. It bounces along the floor, and while it'
 stumbles about looking for it: that's the only time a stomp hurts him (landing on his head any
 other time just bounces you off). Six hits. At 3 he gets **angry**: he's faster, belly flops
 twice, calls more gremlins, and his head bounces off the walls and keeps going.
+
+### The spiders' nest (levels 61–65)
+
+Even deeper, under the sewers, is **the spiders' nest**: dark rock wrapped in silk, webs
+everywhere and pools of purple venom. **Spiders** run straight up and down, right through the
+rock and the ledges, much faster than bats. At the floor a spider flips upside down and shoots up
+to the ceiling, then flips back and drops down again. Touching one is the end of you, and you
+can't stomp it, so watch it: when it's up high, run past!
 
 ### THE HORDE (GAMEMODE on the title screen)
 

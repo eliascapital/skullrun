@@ -16,7 +16,8 @@ name: Moonlit Graveyard          <- shown on the level menu and HUD
 theme: graveyard                 <- crypt, graveyard, bonecaves, forge, tower,
                                     frost, wells, ossuary, throne, abyss, keep,
                                     bog, cauldron, circus, serpent, olive,
-                                    cave, hollow, plains, castle, dungeon or sewer
+                                    cave, hollow, plains, castle, dungeon,
+                                    sewer or nest
 about: Double jump, skeletons     <- short description for the website's level list
 abilities: jump double           <- any of: jump double dash wall slam (leave it out for all of them)
 s_time: 45.5                     <- seconds for an S rank (tools/s_times.py works it out: run it after changing the map)
