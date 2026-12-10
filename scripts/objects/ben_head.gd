@@ -1,10 +1,13 @@
 extends Node2D
-## Ben the Zombie's head (ben.gd), thrown at the skull. It bounces along the
-## floor a few times (off the walls too) and then sits there chomping, until
-## Ben calls it back (`call_back`) and it hops home onto his neck. It hurts
-## the skull whenever it touches it, except on the way home.
+## Ben the Zombie's head (ben.gd), thrown at the skull. At the top of its arc
+## it splits (`split`, Ben makes the pieces) into 5 small heads that fan out.
+## They bounce along the floor a few times (off the walls too), then sit there
+## chomping and hop after the skull, until Ben calls them back (`call_back`)
+## and they hop home onto his neck. They hurt the skull whenever they touch
+## it, except on the way home.
 
 signal home  # back on Ben's neck
+signal split(at: Vector2, vel: Vector2)  # the big head pops into small ones
 
 const GRAVITY := 1100.0
 const RADIUS := 15.0
@@ -16,6 +19,11 @@ var level: Node
 var bounces := 2  # floor bounces before it stops
 var facing := 1.0
 var angry := false
+var size := 1.0  # 1 = the big head, SMALL for the split heads
+var splits := false  # pops into small heads at the top of its arc
+var hop_wait := 1.2  # resting small heads hop at the skull this often
+
+const SMALL := 0.62
 
 var _rot := 0.0
 var _t := 0.0
@@ -24,6 +32,7 @@ var _returning := false
 var _from := Vector2.ZERO
 var _to: Node2D
 var _back_t := 0.0
+var _hop_t := 0.0
 const BACK_TIME := 0.55
 
 
@@ -49,17 +58,23 @@ func _physics_process(delta: float) -> void:
 			home.emit()
 			queue_free()
 		return
+	var radius := RADIUS * size
+	if splits and velocity.y >= 0.0:
+		splits = false
+		split.emit(global_position, velocity)
+		queue_free()
+		return
 	if not _resting:
 		velocity.y = minf(velocity.y + GRAVITY * delta, 900.0)
 		var next := position + velocity * delta
 		# walls: bounce back
-		if is_solid.is_valid() and is_solid.call(next + Vector2(signf(velocity.x) * RADIUS, 0)):
+		if is_solid.is_valid() and is_solid.call(next + Vector2(signf(velocity.x) * radius, 0)):
 			velocity.x = -velocity.x * 0.9
 			next.x = position.x
 			Sfx.play("splat", 1.3)
 		# the floor (or a ceiling)
-		if is_solid.is_valid() and velocity.y > 0.0 and is_solid.call(next + Vector2(0, RADIUS)):
-			next.y = floorf((next.y + RADIUS) / 32.0) * 32.0 - RADIUS
+		if is_solid.is_valid() and velocity.y > 0.0 and is_solid.call(next + Vector2(0, radius)):
+			next.y = floorf((next.y + radius) / 32.0) * 32.0 - radius
 			if bounces > 0:
 				bounces -= 1
 				velocity.y = -absf(velocity.y) * BOUNCE
@@ -71,14 +86,31 @@ func _physics_process(delta: float) -> void:
 				_resting = true
 				velocity = Vector2.ZERO
 				Sfx.play("splat", 0.7)
-		elif is_solid.is_valid() and velocity.y < 0.0 and is_solid.call(next - Vector2(0, RADIUS)):
+		elif is_solid.is_valid() and velocity.y < 0.0 and is_solid.call(next - Vector2(0, radius)):
 			velocity.y = 0.0
 			next.y = position.y
 		position = next
 		_rot += velocity.x * delta * 0.05
 	else:
 		_rot = lerpf(_rot, 0.0, delta * 6.0)
+		_hop_t += delta
+		if size < 1.0 and _hop_t > hop_wait:
+			_hop_at_skull()
 	_hurt_skull()
+
+
+## A resting small head chomps its way after the skull in little hops.
+func _hop_at_skull() -> void:
+	var p: Node2D = level.player if level else null
+	if p == null or p.dead:
+		return
+	_hop_t = 0.0
+	_resting = false
+	bounces = 0
+	var dx: float = p.global_position.x - global_position.x
+	facing = signf(dx + 0.01)
+	velocity = Vector2(clampf(dx * 1.6, -170.0, 170.0), -340.0)
+	Sfx.play("bounce", 1.6)
 
 
 func _hurt_skull() -> void:
@@ -86,7 +118,8 @@ func _hurt_skull() -> void:
 	if p == null or p.dead:
 		return
 	var d: Vector2 = p.global_position - global_position
-	if absf(d.x) < 10.0 + RADIUS - 3.0 and absf(d.y) < 13.0 + RADIUS - 3.0:
+	var radius := RADIUS * size
+	if absf(d.x) < 10.0 + radius - 3.0 and absf(d.y) < 13.0 + radius - 3.0:
 		p.hurt()
 
 
@@ -104,11 +137,15 @@ func is_returning() -> bool:
 
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, RADIUS + 5.0, Color(Color("8cff5a"), 0.1))
+	draw_circle(Vector2.ZERO, RADIUS * size + 5.0, Color(Color("8cff5a"), 0.1))
 	var chomp := 0.0
 	if _resting:
 		chomp = absf(sin(_t * 9.0))
+	elif size < 1.0:
+		chomp = absf(sin(_t * 14.0)) * 0.6
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(size, size))
 	draw_head(self, Vector2.ZERO, facing, _rot, chomp, angry)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Ben's big head: green, a tuft of hair, one big eye and one stitched shut,
