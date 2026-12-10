@@ -6,11 +6,13 @@ extends CharacterBody2D
 ##
 ## He sits snoring against the wall until you come in. Then he shambles after
 ## you, belly flops (shockwaves along the floor: jump them), calls up gremlins,
-## and pulls off his big head and THROWS it: it bounces along the floor at you.
-## While his head is off, his body stumbles about looking for it, and that's
-## the only time a stomp hurts him (landing on his head any other time just
-## bounces you off). Six hits. At 3 he gets ANGRY: faster, two belly flops in
-## a row, more gremlins, and his head bounces off the walls and keeps going.
+## and pulls off his big head and THROWS it: at the top of its arc it splits
+## into 5 small heads that fan out, bounce along the floor and then hop after
+## you, chomping. While his head is off, his body stumbles about looking for
+## it, and that's the only time a stomp hurts him (landing on his head any
+## other time just bounces you off). Six hits. At 3 he gets ANGRY: faster,
+## three belly flops in a row, more gremlins, and the small heads bounce off
+## the walls, keep going and hop after you twice as often.
 ## If you die, he sits back down at full health.
 
 signal defeated
@@ -28,8 +30,11 @@ const HALF_HEIGHT := 44.0  # from his middle to his feet
 const WALK_SPEED := 70.0
 const WALK_TIME := 1.6
 const THROW_WINDUP := 0.7
-const HEADLESS := 3.4  # how long his head stays off (the time to stomp him)
-const HEADLESS_ANGRY := 2.8
+const HEADLESS := 3.0  # how long his head stays off (the time to stomp him)
+const HEADLESS_ANGRY := 2.5
+const SPLIT_HEADS := 5  # the thrown head pops into this many small heads
+const SPLIT_SPREAD := 105.0  # px/s between the small heads' sideways speeds
+const FLOPS_ANGRY := 3  # belly flops in a row when he's angry
 # belly flops: [seconds in the air, height in pixels]
 const FLOP := [0.85, 150.0]
 const FLOP_ANGRY := [1.05, 165.0]
@@ -52,7 +57,8 @@ var _home := Vector2.ZERO
 var _floor_y := 0.0
 var _arena_left := 0.0
 var _arena_right := 0.0
-var _head: Node2D  # the thrown head (ben_head.gd)
+var _heads: Array = []  # the thrown head, then the small heads it split into (ben_head.gd)
+var _heads_out := 0  # small heads still on their way home
 var _gremlins: Array = []
 var _hitbox: Area2D
 var _hit_shape: CollisionShape2D
@@ -102,7 +108,7 @@ func is_angry() -> bool:
 
 
 func _speed_mult() -> float:
-	return [1.0, 1.08, 1.16, 1.3, 1.4, 1.5][clampi(MAX_HP - hp, 0, 5)]
+	return [1.0, 1.1, 1.2, 1.35, 1.45, 1.6][clampi(MAX_HP - hp, 0, 5)]
 
 
 func _player() -> Node2D:
@@ -171,7 +177,7 @@ func _physics_process(delta: float) -> void:
 				_call_head_back()
 		State.HEAD_BACK:
 			velocity.x = 0.0
-			if not is_instance_valid(_head):
+			if _live_heads().is_empty():
 				_head_home()
 		State.FLOP_CROUCH:
 			velocity.x = 0.0
@@ -190,7 +196,7 @@ func _physics_process(delta: float) -> void:
 				velocity.x = 0.0
 				_land()
 				_count += 1
-				if is_angry() and _count < 2:
+				if is_angry() and _count < FLOPS_ANGRY:
 					var done := _count
 					_set_state(State.FLOP_CROUCH)
 					_count = done
@@ -265,7 +271,7 @@ func _get_angry() -> void:
 	_set_state(State.RAGE)
 	Sfx.play("roar", 0.9)
 	Sfx.play("burp", 0.8)
-	level.hud.show_banner("BEN IS ANGRY!\nNow his head bounces off the walls!", 2.6, 24)
+	level.hud.show_banner("BEN IS ANGRY!\nNow his heads bounce off the walls!", 2.6, 24)
 
 
 func _face_player() -> void:
@@ -281,7 +287,8 @@ func _say(text: String, time: float = 1.4) -> void:
 	_speech_t = time
 
 
-## Off comes his head, thrown in an arc to land at the skull.
+## Off comes his head, thrown in an arc towards the skull. At the top it
+## splits into small heads (`_split_head`).
 func _throw_head() -> void:
 	var p := _player()
 	has_head = false
@@ -292,25 +299,63 @@ func _throw_head() -> void:
 	h.level = level
 	h.facing = facing
 	h.angry = is_angry()
-	h.bounces = 4 if is_angry() else 2
+	h.splits = true
 	var dx := p.global_position.x - h.position.x if p else facing * 200.0
-	var flight := 0.75
-	var speed := clampf(dx / flight, -420.0, 420.0)
-	if is_angry():
-		speed = signf(dx + 0.01) * maxf(absf(speed), 300.0)  # angry: it keeps on bouncing across
+	var speed := clampf(dx / 1.2, -260.0, 260.0)
 	h.velocity = Vector2(speed, -420.0)
+	h.split.connect(_split_head)
 	get_parent().add_child(h)
-	_head = h
+	_heads = [h]
 	Sfx.play("dash", 0.7)
 	Sfx.play("groan", 1.2)
 
 
+## POP! The big head becomes 5 small ones fanning out (with gaps to jump
+## through), all a little faster when he's angry.
+func _split_head(at: Vector2, vel: Vector2) -> void:
+	_heads.clear()
+	Sfx.play("burp", 1.5)
+	Sfx.play("splat", 1.6)
+	level.shake(4.0, 0.15)
+	var angry := is_angry()
+	var spread := SPLIT_SPREAD * (1.15 if angry else 1.0)
+	for i in SPLIT_HEADS:
+		var k := i - (SPLIT_HEADS - 1) * 0.5
+		var h := BenHead.new()
+		h.position = at
+		h.is_solid = level.is_solid_at
+		h.level = level
+		h.size = BenHead.SMALL
+		h.angry = angry
+		h.bounces = 3 if angry else 2
+		h.hop_wait = 0.7 if angry else 1.3
+		h.velocity = Vector2(vel.x * 0.6 + k * spread, -260.0 + absf(k) * 40.0)
+		h.facing = signf(h.velocity.x + 0.01)
+		get_parent().add_child.call_deferred(h)
+		_heads.append(h)
+
+
+func _live_heads() -> Array:
+	_heads = _heads.filter(func(h): return is_instance_valid(h) and not h.is_queued_for_deletion())
+	return _heads
+
+
 func _call_head_back() -> void:
 	_set_state(State.HEAD_BACK)
-	if is_instance_valid(_head):
-		_head.home.connect(_head_home, CONNECT_ONE_SHOT)
-		_head.call_back(self)
-	else:
+	var heads := _live_heads()
+	_heads_out = heads.size()
+	if heads.is_empty():
+		_head_home()
+		return
+	for h in heads:
+		h.splits = false
+		h.home.connect(_one_head_home, CONNECT_ONE_SHOT)
+		h.call_back(self)
+
+
+func _one_head_home() -> void:
+	_heads_out -= 1
+	if _heads_out <= 0:
 		_head_home()
 
 
@@ -318,7 +363,7 @@ func _head_home() -> void:
 	if has_head:
 		return
 	has_head = true
-	_head = null
+	_heads.clear()
 	Sfx.play("click", 0.5)
 	_next_attack()
 
@@ -425,9 +470,10 @@ func _take_hit(p: Node2D) -> void:
 
 ## His head pops back on; shockwaves and gremlins go away.
 func _clear_projectiles() -> void:
-	if is_instance_valid(_head):
-		_head.queue_free()
-	_head = null
+	for h in _heads:
+		if is_instance_valid(h):
+			h.queue_free()
+	_heads.clear()
 	has_head = true
 	for proj in get_tree().get_nodes_in_group("boss_projectile"):
 		proj.queue_free()

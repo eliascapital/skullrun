@@ -25,6 +25,7 @@ const HorseRider = preload("res://scripts/objects/horse_rider.gd")
 const Zombie = preload("res://scripts/objects/zombie.gd")
 const Gremlin = preload("res://scripts/objects/gremlin.gd")
 const Ben = preload("res://scripts/objects/ben.gd")
+const Spider = preload("res://scripts/objects/spider.gd")
 const SkeletonGuard = preload("res://scripts/objects/skeleton_guard.gd")
 const FallingStalactite = preload("res://scripts/objects/falling_stalactite.gd")
 const Lich = preload("res://scripts/objects/lich.gd")
@@ -76,6 +77,7 @@ const TABS := [
 		["D", "GUARD", "Stabs with his spear. Two stomps."],
 		["G", "GHOST", "Floats left and right. Don't touch!"],
 		["B", "BAT", "Flies up and down. Don't touch!"],
+		["s", "SPIDER", "Zooms up and down through walls. Don't touch!"],
 		["R", "WRAITH", "Chases you through walls!"],
 		["Q", "WITCH", "Throws potions. Stomp her for a big bounce."],
 		["N", "SNAKE", "Lunges when you get close."],
@@ -191,6 +193,8 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-18, -12, 36, 28)
 		"w":
 			return Rect2(-56, -42, 112, 66)
+		"s":
+			return Rect2(-34, -24, 68, 40)
 		"n":
 			return Rect2(-34, -106, 68, 122)
 		"D":
@@ -403,6 +407,8 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 			Gremlin.draw_gremlin(ci, Vector2.ZERO, -1.0, 0.0, 0)
 		"w":
 			RubberDuck.draw_duck(ci, 1.0, 0.0, 0.0)
+		"s":
+			Spider.draw_spider(ci, Vector2.ZERO, 0.0, 0.0)
 		"n":
 			Ben.draw_ben(ci, -1.0, 0.0, 0, true, false)
 		"!":

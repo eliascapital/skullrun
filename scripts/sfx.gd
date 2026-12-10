@@ -54,6 +54,7 @@ func _ready() -> void:
 	_streams["hover"] = _make([[440, 440, 0.025, "triangle", 0.12]])
 	_streams["giggle"] = _make([[900, 1200, 0.06, "square", 0.16], [1000, 1300, 0.06, "square", 0.16], [1100, 1450, 0.06, "square", 0.16], [1200, 900, 0.1, "square", 0.14]])
 	_streams["squeak"] = _make([[1400, 2200, 0.08, "triangle", 0.3], [2200, 600, 0.2, "triangle", 0.25]])
+	_streams["skitter"] = _make([[2400, 1800, 0.03, "noise", 0.12], [2000, 1600, 0.03, "noise", 0.1], [2600, 1900, 0.03, "noise", 0.12], [2200, 1500, 0.04, "noise", 0.1]])
 	_streams["burp"] = _make([[110, 70, 0.3, "saw", 0.35], [90, 60, 0.25, "noise", 0.2]])
 
 

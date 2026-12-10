@@ -2,7 +2,7 @@ name: Ben's Big Drain
 theme: sewer
 about: Boss: ride giant rubber ducks down a sludge river, then meet Ben the Zombie. Stomp him when his head is off, 6 times!
 abilities: jump double dash wall slam
-s_time: 79.5
+s_time: 91.0
 banner: BEN'S BIG DRAIN\nHop on a rubber duck and ride the sludge!\nSomething big lives down here...
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice
