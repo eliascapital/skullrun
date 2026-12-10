@@ -317,13 +317,16 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   away from wait spots; a dash drops keys, so gremlins on a key route must be dodged.
 - `n` Ben the Zombie (`ben.gd`, `draw_ben`; `ben_head.gd`, `draw_head`): 6 HP, angry at 3
   (`ANGRY_AT`). SLEEP (snoring, wakes like Jett when the skull is in the arena) → INTRO → pattern
-  WALK, FLOP_CROUCH, CALL, WALK, THROW_WINDUP (angry: FLOP ×2, CALL, WALK, THROW). FLOP: a leap at
+  WALK, FLOP_CROUCH, CALL, WALK, THROW_WINDUP (angry: FLOP ×3 (`FLOPS_ANGRY`), CALL, WALK, THROW). FLOP: a leap at
   the skull with green shockwaves on landing. CALL: up to 2 (angry 3) gremlins with `chase` set, in
   group `boss_projectile`, rise out of the floor 5+ tiles from the skull. THROW: his head
-  (`BenHead`) flies at the skull and bounces (2 floor bounces, angry 4 and off the walls), then
-  rests chomping (hurts on touch); the body is HEADLESS 3.4 s (2.8 angry), stumbling, with a
-  shorter hitbox: the only stompable state (land on his shoulders). Then HEAD_BACK: the head hops
-  home (`call_back`, `home` signal). Landing on his head otherwise bounces you off. A hit pops the
+  (`BenHead`, `splits`) flies up toward the skull and at the top of its arc splits (`split` signal,
+  `_split_head`) into `SPLIT_HEADS` (5) small heads (`size` = `BenHead.SMALL`) fanned out
+  `SPLIT_SPREAD` px/s apart, so there are gaps to jump through. They bounce (2 floor bounces, angry
+  3, always off the walls), rest chomping, and hop after the skull every `hop_wait` s (1.3, angry
+  0.7); they hurt on touch. The body is HEADLESS 3.0 s (2.5 angry), stumbling, with a
+  shorter hitbox: the only stompable state (land on his shoulders). Then HEAD_BACK: every small
+  head hops home (`call_back`, `home` signal, `_one_head_home`). Landing on his head otherwise bounces you off. A hit pops the
   head back on and clears shockwaves and gremlins. Needs a 30-wide arena with 9+ tiles of headroom.
   Level 60 uses the Reaper's chase (`Y`/`Z`) before his arena.
 
