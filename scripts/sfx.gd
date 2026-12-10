@@ -51,6 +51,9 @@ func _ready() -> void:
 	_streams["dig"] = _make([[90, 60, 0.15, "noise", 0.3], [110, 70, 0.15, "noise", 0.3], [140, 60, 0.2, "noise", 0.3]])
 	_streams["click"] = _make([[660, 660, 0.04, "square", 0.15]])
 	_streams["hover"] = _make([[440, 440, 0.025, "triangle", 0.12]])
+	_streams["giggle"] = _make([[900, 1200, 0.06, "square", 0.16], [1000, 1300, 0.06, "square", 0.16], [1100, 1450, 0.06, "square", 0.16], [1200, 900, 0.1, "square", 0.14]])
+	_streams["squeak"] = _make([[1400, 2200, 0.08, "triangle", 0.3], [2200, 600, 0.2, "triangle", 0.25]])
+	_streams["burp"] = _make([[110, 70, 0.3, "saw", 0.35], [90, 60, 0.25, "noise", 0.2]])
 
 
 func play(sound: String, pitch: float = 1.0) -> void:

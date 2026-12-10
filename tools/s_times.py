@@ -46,6 +46,7 @@ BOSS_TIME = {
     "r": 42.0,  # the Reaper: survive 30 s, then he talks, grabs and throws you
     "O": 60.0,  # Jett: 5 hits, crazy rounds with cave-ins and double leaps
     "u": 50.0,  # Alexandra: 4 hits (the cage scene comes at 1 HP), zooms
+    "n": 58.0,  # Ben the Zombie: 6 hits, a WALK/FLOP/CALL/THROW round each (shorter when angry)
 }
 # Bosses that move the skull somewhere else when they're done (no walking):
 # the Reaper throws you to Jett's arena; Alexandra zaps you to hers.
@@ -227,7 +228,7 @@ def s_time(path, verbose=False):
 
     # the route: P, then each boss (or the cages before Alexandra), then E
     stops = [("P", find("P")[0])]
-    for c in "qKLAruO":
+    for c in "qKLAruOn":
         cells = find(c)
         if cells:
             stops.append((c, cells[0]))

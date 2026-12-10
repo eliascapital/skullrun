@@ -375,6 +375,45 @@ func _draw() -> void:
 					draw_rect(Rect2(x - 7, ty - 4, 14, 6), color.lightened(0.1))
 					draw_colored_polygon(PackedVector2Array([Vector2(x - 6, ty - 4), Vector2(x - 2, ty - 22),
 						Vector2(x + 1, ty - 12), Vector2(x + 4, ty - 26), Vector2(x + 6, ty - 4)]), Color(1.0, 0.6, 0.2, 0.55))
+		"sewer":
+			# the Reaper's sewers: big round tunnels far off, pipes dripping
+			# sludge on the wall up close
+			if depth < 0.5:
+				draw_rect(Rect2(0, -400, SEGMENT, ground + 400), color)
+				for i in 3:
+					var x := (i + 0.5) * SEGMENT / 3.0 + rng.randf_range(-40, 40)
+					var r := rng.randf_range(90, 120)
+					var cy := ground - r * 0.6
+					draw_circle(Vector2(x, cy), r + 18.0, color.lightened(0.07))
+					draw_circle(Vector2(x, cy), r, color.darkened(0.45))
+					for k in 10:
+						var a := PI + k * PI / 9.0
+						draw_line(Vector2(x, cy) + Vector2(cos(a), sin(a)) * r, Vector2(x, cy) + Vector2(cos(a), sin(a)) * (r + 18.0),
+							color.darkened(0.2), 2.0)
+					draw_rect(Rect2(x - r, cy + r * 0.45, 2 * r, r), Color(0.45, 0.55, 0.15, 0.25))
+			else:
+				for i in 4:
+					var y := ground - rng.randf_range(120, 260)
+					var x0 := rng.randf_range(0, SEGMENT * 0.5)
+					var w := rng.randf_range(180, 420)
+					var pc := color.lightened(0.1)
+					draw_rect(Rect2(x0, y, w, 14), pc)
+					draw_rect(Rect2(x0, y + 2, w, 3), color.lightened(0.18))
+					for k in int(w / 70.0):
+						draw_rect(Rect2(x0 + 30 + k * 70.0, y - 3, 8, 20), pc)
+					# a pipe end bending down, dripping sludge
+					var ex := x0 + w
+					draw_rect(Rect2(ex - 14, y, 14, 40), pc)
+					draw_rect(Rect2(ex - 18, y + 36, 22, 8), pc)
+					draw_rect(Rect2(ex - 11, y + 44, 8, 26), Color(0.65, 0.8, 0.2, 0.35))
+				for i in 3:
+					# round grates on the wall
+					var gx := rng.randf_range(40, SEGMENT - 40)
+					var gy := ground - rng.randf_range(60, 110)
+					draw_circle(Vector2(gx, gy), 22.0, color.lightened(0.1))
+					draw_circle(Vector2(gx, gy), 17.0, color.darkened(0.4))
+					for k in 3:
+						draw_rect(Rect2(gx - 14, gy - 9 + k * 7.0, 28, 2), color.lightened(0.1))
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)

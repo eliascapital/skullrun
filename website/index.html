@@ -46,7 +46,7 @@
       <a class="btn btn-primary" href="play/">&#9654;&nbsp; Play in your browser</a>
       <a class="btn" href="https://github.com/eliascapital/skullrun/archive/refs/heads/main.zip">Download for Godot</a>
     </div>
-    <p class="facts">Free &nbsp;•&nbsp; {{LEVEL_COUNT}} levels &nbsp;•&nbsp; five boss fights &nbsp;•&nbsp; a horde mode &nbsp;•&nbsp; a level editor &nbsp;•&nbsp; keyboard, gamepad or touch screen</p>
+    <p class="facts">Free &nbsp;•&nbsp; {{LEVEL_COUNT}} levels &nbsp;•&nbsp; six boss fights &nbsp;•&nbsp; a horde mode &nbsp;•&nbsp; a level editor &nbsp;•&nbsp; keyboard, gamepad or touch screen</p>
     <figure class="hero-shot">
       <img src="img/boss.webp" alt="The skull facing the Bone King in his throne room" width="1280" height="720">
     </figure>
@@ -96,6 +96,9 @@
     <button class="shot" data-full="img/keys.webp"><img src="img/keys.webp" alt="The skull carrying a golden key to a locked door in the dungeon" loading="lazy"><span>The Locked Dungeon</span></button>
     <button class="shot" data-full="img/zombies.webp"><img src="img/zombies.webp" alt="A zombie throwing its own head at the skull" loading="lazy"><span>Zombie Cells</span></button>
     <button class="shot" data-full="img/deepdungeon.webp"><img src="img/deepdungeon.webp" alt="Zombies, skeletons and a snake in a pit under wooden ledges" loading="lazy"><span>The Deepest Dungeon</span></button>
+    <button class="shot" data-full="img/sewer.webp"><img src="img/sewer.webp" alt="A gremlin popping up out of the sewer floor next to the skull" loading="lazy"><span>Gremlin Pipes</span></button>
+    <button class="shot" data-full="img/burrows.webp"><img src="img/burrows.webp" alt="The skull inside a fake wall, finding a hidden key" loading="lazy"><span>Gremlin Burrows</span></button>
+    <button class="shot" data-full="img/bigdrain.webp"><img src="img/bigdrain.webp" alt="Ben the Zombie throwing his own head at the skull" loading="lazy"><span>Ben's Big Drain</span></button>
   </div>
 
   <ol class="levels">
@@ -112,7 +115,7 @@
     </article>
     <article class="card">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h14M4 24h18M8 30h14" /><path d="M26 14l12 10-12 10z" class="fill"/></svg>
-      <h3>Dash</h3><p>A burst of speed, on the ground or in the air, to blast over spikes.</p><small>Level 3</small>
+      <h3>Dash</h3><p>A burst of speed, on the ground or in the air, to blast over spikes (and knock out gremlins).</p><small>Level 3</small>
     </article>
     <article class="card">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 6v36M40 6v36" /><path d="M10 38l26-10M38 24L12 14" /></svg>
@@ -160,11 +163,13 @@
     <article class="wide"><img src="img/e_reaper.webp" alt=""><h3>The Reaper</h3><p>He's found you! Drifts after you through walls. In his lair he fights you himself: you can't hurt him, so just survive!</p></article>
     <article class="full"><img src="img/e_rider.webp" alt=""><div><h3>Skeleton Rider</h3><p>One of the Reaper's riders, with a flaming sword. When he lifts it, back off or be quick! Jump on the horse's head to knock it out (it's too big to ground slam). Then the rider is just a normal skeleton.</p></div></article>
     <article class="full"><img src="img/e_zombie.webp" alt=""><div><h3>Zombie</h3><p>Lives in the Reaper's dungeons. It pulls off its own head and throws it at you, so keep moving! If the head hits another enemy, that one turns into a zombie too. Stomp it... and it climbs back out of the ground a few seconds later.</p></div></article>
+    <article class="full"><img src="img/e_gremlin.webp" alt=""><div><h3>Gremlin</h3><p>Lives in the Reaper's sewers. You can only see it when you're close! It digs into the ground and pops up right under you, so keep moving. Jumping on it doesn't work: it ducks. DASH into it to knock it out!</p></div></article>
     <article class="boss-card wide"><img src="img/e_boneking.webp" alt=""><h3>The Bone King</h3><p>Throws bones, charges and slams the ground. Make him crash into a wall, then stomp his crown three times.</p></article>
     <article class="boss-card wide"><img src="img/e_lich.webp" alt=""><h3>Mortis the Lich</h3><p>Floats out of reach casting soul bolts and soul rain. When his magic runs out he sinks down: stomp him!</p></article>
     <article class="boss-card wide"><img src="img/e_alethea.webp" alt=""><h3>Alethea the Happy Clown</h3><p>Juggles, throws pies and charges on her unicycle. Stomp her only when she's dizzy, five times. At three she goes crazy!</p></article>
     <article class="boss-card wide"><img src="img/e_jett.webp" alt=""><h3>Jett the Scarecrow</h3><p>Throws his sickle, calls up witches and leaps on his pole. When it gets stuck in the ground, stomp him! Five times, and at three his head catches fire.</p></article>
     <article class="boss-card full"><img src="img/e_alexandra.webp" alt=""><div><h3>Alexandra the Unicorn</h3><p>She thinks you're locking up her babies! She screams "ALEXANDRA!" and zooms across her cloud arena, so jump over her. When she's dizzy, stomp her. She also shoots stars and makes it rain rainbows. Then... she wants you to explain yourself.</p></div></article>
+    <article class="boss-card full"><img src="img/e_ben.webp" alt=""><div><h3>Ben the Zombie</h3><p>The biggest zombie in the sewers, and the gremlins are his pets. He belly flops, calls up gremlins and throws his own head at you! While his head is off, his body can't find it: stomp him then. Six times, and at three he gets angry.</p></div></article>
   </div>
 </section>
 
@@ -173,7 +178,8 @@
   <p class="section-lead">Press GAMEMODE on the title screen and pick THE HORDE.
     Skeletons climb out of the ground, wave after wave, and they hop up after you!
     From wave 2 zombies come too: they throw their heads at you, and a head that hits
-    a skeleton turns it into a zombie! Stomp them all! Every wave you clear wins gems for your gem bag:
+    a skeleton turns it into a zombie! From wave 3 gremlins pop up under your feet: dash into them!
+    Stomp them all! Every wave you clear wins gems for your gem bag:
     15 for wave 1, and 10 more for each wave after that (wave 30 gives 305!). You have 3 lives,
     and clearing a wave gives one back too. How many can you get?</p>
   <figure class="hero-shot">

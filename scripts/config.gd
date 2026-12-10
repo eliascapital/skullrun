@@ -216,6 +216,15 @@ const THEMES := {
 		"hazard": Color("e0e6d8"), "liquid": Color("9cff3a"),
 		"moon": false, "scenery": "dungeon",
 	},
+	# The sewers under the dungeons: gremlins and Ben the Zombie (levels 56-60)
+	"sewer": {
+		"sky_top": Color("05080a"), "sky_bottom": Color("16242a"),
+		"far": Color("0c1518"), "near": Color("121d21"),
+		"tile": Color("4a4038"), "tile_dark": Color("322a25"), "tile_light": Color("62564c"),
+		"tile_top": Color("5ad8b0"), "platform": Color("5a6a6e"),
+		"hazard": Color("dce8e0"), "liquid": Color("b8d83a"),
+		"moon": false, "scenery": "sewer",
+	},
 }
 
 const DEFAULT_THEME := "crypt"

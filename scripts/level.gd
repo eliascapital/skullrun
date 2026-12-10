@@ -52,6 +52,8 @@ const Alexandra = preload("res://scripts/objects/alexandra.gd")
 const KeyItem = preload("res://scripts/objects/key.gd")
 const KeyDoor = preload("res://scripts/objects/key_door.gd")
 const Zombie = preload("res://scripts/objects/zombie.gd")
+const Gremlin = preload("res://scripts/objects/gremlin.gd")
+const Ben = preload("res://scripts/objects/ben.gd")
 const Horde = preload("res://scripts/horde.gd")
 
 ## Warp portal pairs: map letter -> colour.
@@ -69,7 +71,7 @@ var height := 0
 
 var player: Player
 var hud: Hud
-var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow or Alexandra
+var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra or Ben
 var boss_name := ""
 var reaper: Reaper
 var reaper_boss: ReaperBoss  # the Reaper fighting you himself, before Jett
@@ -91,6 +93,7 @@ var cracked := {}  # Vector2i cell -> cracked block
 var keys: Array = []  # keys `+` (key.gd)
 var doors: Array = []  # locked doors `[` and the doors they lead to `]` (key_door.gd)
 var zombies: Array = []
+var gremlins: Array = []
 var objects: Node2D
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
@@ -383,7 +386,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u":
+				"K", "L", "A", "O", "u", "n":
 					if c == "K":
 						boss = BoneKing.new()
 						boss.position = center + Vector2(0, -28)
@@ -400,6 +403,10 @@ func _build_objects() -> Vector2:
 						boss = Alexandra.new()
 						boss.position = center + Vector2(0, 16.0 - Alexandra.FEET)
 						boss_name = Alexandra.BOSS_NAME
+					elif c == "n":
+						boss = Ben.new()
+						boss.position = center + Vector2(0, 16.0 - Ben.HALF_HEIGHT)
+						boss_name = Ben.BOSS_NAME
 					else:
 						boss = Lich.new()
 						boss.position = center
@@ -574,6 +581,13 @@ func _build_objects() -> Vector2:
 					zb.level = self
 					objects.add_child(zb)
 					zombies.append(zb)
+				"i":
+					var gr := Gremlin.new()
+					gr.position = center + Vector2(0, 16.0 - Gremlin.FEET)
+					gr.is_solid = is_solid_at
+					gr.level = self
+					objects.add_child(gr)
+					gremlins.append(gr)
 				"$":
 					var cpic := CollabPicture.new()
 					cpic.position = center
@@ -700,6 +714,8 @@ func _build_player(start: Vector2) -> void:
 		dr.player = player
 	for zb in zombies:
 		zb.player = player
+	for gr in gremlins:
+		gr.player = player
 	if reaper_boss:
 		reaper_boss.player = player
 		player.respawned.connect(reaper_boss.reset)
