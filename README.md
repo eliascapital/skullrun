@@ -114,7 +114,7 @@ menu (it asks first).
 | 57 | The Sludge Works | Carry a key past the gremlins: jump on them, but a dash drops your key. Moving pipes over the sludge, a crumbling bridge and zombies |
 | 58 | Gremlin Burrows | A wall-jump shaft up into the gremlins' tunnel, a key hidden inside a fake wall, and a soul vent over a wall too tall to jump |
 | 59 | The Flooded Tunnels | Everything together: gremlins popping up on the ledges, a key in a box of cracked blocks, a portal over the sludge, lifts, and a crumbling bridge over a zombie pit |
-| 60 | Ben's Big Drain | **Boss**: the Reaper chases you through the sewers, then you meet **Ben the Zombie**. Stomp him while his head is off, 6 times! |
+| 60 | Ben's Big Drain | **Boss**: ride **giant rubber ducks** down a sludge river (hop the low bridges, and jump off before your duck sinks), then you meet **Ben the Zombie**. Stomp him while his head is off, 6 times! |
 | 61 | The Spider Nest | Down in **the spiders' nest**. **Spiders** run up and down, right through the rock, much faster than bats. Don't touch them: wait until one is up high, then run past |
 | 62 | Silk Ledges | Spiders running through the ledges, gremlins in the nest, a crumbling bridge over venom and a key to carry past a spider |
 | 63 | The Egg Chamber | A jump pad, a wall-jump shaft, a key hidden inside the nest wall, and a soul vent over a wall too tall to jump |
@@ -190,6 +190,11 @@ later a crack opens right under you, shakes... and the gremlin pops up out of it
 where you were, so keep moving! When it stops to giggle, **jump on its
 head** to knock it out (a slam close by works too), but not while it's popping up: that hurts.
 Careful when you carry a key: a dash drops it, so jump on the gremlins or run past them.
+
+On the way to him you ride **giant rubber ducks** down a river of sludge. A duck bobs at the
+shore until you land on its back, then the current carries it along (slower than you run, so
+no rushing!). Hop over the low bridges, keep your hops small under the spikes, and when your duck
+bumps into a wall it wobbles and sinks: jump over the wall onto the next duck.
 
 **Ben the Zombie** (level 60) is the biggest zombie of them all, and the gremlins are his pets.
 He sits snoring until you drop into his drain. Then he shambles after you, **belly flops**

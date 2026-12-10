@@ -328,7 +328,16 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   shorter hitbox: the only stompable state (land on his shoulders). Then HEAD_BACK: every small
   head hops home (`call_back`, `home` signal, `_one_head_home`). Landing on his head otherwise bounces you off. A hit pops the
   head back on and clears shockwaves and gremlins. Needs a 30-wide arena with 9+ tiles of headroom.
-  Level 60 uses the Reaper's chase (`Y`/`Z`) before his arena.
+  Level 60 has the rubber duck river (`w`) before his arena (it replaced a Reaper chase).
+- `w` rubber duck (`rubber_duck.gd`, `draw_duck`): an `AnimatableBody2D` (one-way back, 88 px wide,
+  `BACK` 21 px over the waterline = the bottom of its cell; put it in the row above `~`). WAIT (bobs)
+  → the skull stands on it → DRIFT right at `SPEED` 130 px/s → front reaches a cell whose `~` row
+  isn't `~` or whose own row is solid → WOBBLE 0.5 s → SINK 1 s (a rider sinks into the sludge) →
+  GONE 1.6 s → RISE at home. `reset()` on respawn. Keep its x in `_x` (reading `position` back with
+  `sync_to_physics` lags, so `position.x +=` never moves it). Solids one row above its row knock the
+  skull off (low bridges to hop; the head tucks under them); shores you board from are 1 tile above
+  the `~` (the back is 11 px under that). `check_level.py` treats a ride as floor; `s_times.py` adds
+  the drift time (`DUCK_SPEED`).
 
 ### Levels 61–65 (theme `nest`: the spiders' nest under the sewers)
 - Theme `nest`: dark violet rock, silk-white tops (`tile_top`), purple venom (`~`), no moon,

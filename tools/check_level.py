@@ -8,7 +8,8 @@ skull can stand. It reports whether E, every gem and every key can be reached.
 Locked doors `[` open if a key can be carried to them WITHOUT double jumps or
 dashes (key mode); then the door pair works like a warp.
 Enemies are ignored. Moving platforms are treated as standing still at both
-ends of their path (rough).
+ends of their path (rough). A rubber duck `w` is treated as a floor along the
+whole stretch of sludge it drifts down (rough: its back is really 11 px lower).
 """
 import math
 import sys
@@ -71,6 +72,7 @@ class Level:
         self.w = len(grid[0])
         self.broken = set()
         self.plats = set()  # one-way platform cells (x, y)
+        self.duck_rides = []  # px each rubber duck `w` drifts before it sinks
         for y in range(self.h):
             x = 0
             while x < self.w:
@@ -88,6 +90,14 @@ class Level:
                     continue
                 if c == "-":
                     self.plats.add((x, y))
+                if c == "w":
+                    # it drifts right until the sludge ends or something solid is in its row
+                    xx = x + 1
+                    while xx + 1 < self.w and self.g[y + 1][xx + 2] == "~" and self.g[y][xx + 2] not in SOLID:
+                        xx += 1
+                    for cx in range(x - 1, xx + 2):
+                        self.plats.add((cx, y))
+                    self.duck_rides.append((xx - x) * T)
                 x += 1
         self.warps = {}
         for y in range(self.h):
