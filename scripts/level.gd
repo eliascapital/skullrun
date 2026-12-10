@@ -54,6 +54,7 @@ const KeyDoor = preload("res://scripts/objects/key_door.gd")
 const Zombie = preload("res://scripts/objects/zombie.gd")
 const Gremlin = preload("res://scripts/objects/gremlin.gd")
 const Ben = preload("res://scripts/objects/ben.gd")
+const Spider = preload("res://scripts/objects/spider.gd")
 const Horde = preload("res://scripts/horde.gd")
 
 ## Warp portal pairs: map letter -> colour.
@@ -94,6 +95,7 @@ var keys: Array = []  # keys `+` (key.gd)
 var doors: Array = []  # locked doors `[` and the doors they lead to `]` (key_door.gd)
 var zombies: Array = []
 var gremlins: Array = []
+var spiders: Array = []
 var objects: Node2D
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
@@ -588,6 +590,19 @@ func _build_objects() -> Vector2:
 					gr.level = self
 					objects.add_child(gr)
 					gremlins.append(gr)
+				"s":
+					var sp_top := 0
+					while sp_top < height - 1 and is_solid_at(Vector2(center.x, sp_top * T + 16)):
+						sp_top += 1
+					var sp_bottom := height - 1
+					while sp_bottom > sp_top and is_solid_at(Vector2(center.x, sp_bottom * T + 16)):
+						sp_bottom -= 1
+					var spd := Spider.new()
+					spd.top_y = sp_top * T + Spider.FEET
+					spd.bottom_y = (sp_bottom + 1) * T - Spider.FEET
+					spd.position = Vector2(center.x, clampf(center.y, spd.top_y, spd.bottom_y))
+					objects.add_child(spd)
+					spiders.append(spd)
 				"$":
 					var cpic := CollabPicture.new()
 					cpic.position = center
@@ -705,6 +720,8 @@ func _build_player(start: Vector2) -> void:
 		player.respawned.connect(tr.reset)
 	for st in stalactites:
 		st.player = player
+	for sd in spiders:
+		sd.player = player
 	for ky in keys:
 		ky.player = player
 	if not keys.is_empty():
