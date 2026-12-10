@@ -17,6 +17,7 @@ const ExitPortal = preload("res://scripts/objects/exit_portal.gd")
 const Ghost = preload("res://scripts/objects/ghost.gd")
 const Skeleton = preload("res://scripts/objects/skeleton.gd")
 const MovingPlatform = preload("res://scripts/objects/moving_platform.gd")
+const RubberDuck = preload("res://scripts/objects/rubber_duck.gd")
 const CrumbleBlock = preload("res://scripts/objects/crumble_block.gd")
 const JumpPad = preload("res://scripts/objects/jump_pad.gd")
 const Hazard = preload("res://scripts/objects/hazard.gd")
@@ -94,6 +95,7 @@ var keys: Array = []  # keys `+` (key.gd)
 var doors: Array = []  # locked doors `[` and the doors they lead to `]` (key_door.gd)
 var zombies: Array = []
 var gremlins: Array = []
+var ducks: Array = []  # rubber ducks `w` floating on the sludge (level 60)
 var objects: Node2D
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
@@ -561,6 +563,13 @@ func _build_objects() -> Vector2:
 					mp.color = colors["platform"]
 					mp.position = corner
 					objects.add_child(mp)
+				"w":
+					var dk := RubberDuck.new()
+					dk.position = Vector2(center.x, (y + 1) * T)
+					dk.is_solid = is_solid_at
+					dk.tile_at = tile_at
+					objects.add_child(dk)
+					ducks.append(dk)
 				"+":
 					var ky := KeyItem.new()
 					ky.position = center
@@ -716,6 +725,9 @@ func _build_player(start: Vector2) -> void:
 		zb.player = player
 	for gr in gremlins:
 		gr.player = player
+	for dk in ducks:
+		dk.player = player
+		player.respawned.connect(dk.reset)
 	if reaper_boss:
 		reaper_boss.player = player
 		player.respawned.connect(reaper_boss.reset)

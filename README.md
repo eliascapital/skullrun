@@ -114,7 +114,7 @@ menu (it asks first).
 | 57 | The Sludge Works | A dash drops your key, so run the key past the gremlins instead. Moving pipes over the sludge, a crumbling bridge and zombies |
 | 58 | Gremlin Burrows | A wall-jump shaft up into the gremlins' tunnel, a key hidden inside a fake wall, and a soul vent over a wall too tall to jump |
 | 59 | The Flooded Tunnels | Everything together: gremlins popping up on the ledges, a key in a box of cracked blocks, a portal over the sludge, lifts, and a crumbling bridge over a zombie pit |
-| 60 | Ben's Big Drain | **Boss**: the Reaper chases you through the sewers, then you meet **Ben the Zombie**. Stomp him while his head is off, 6 times! |
+| 60 | Ben's Big Drain | **Boss**: ride **giant rubber ducks** down a sludge river (hop the low bridges, and jump off before your duck sinks), then you meet **Ben the Zombie**. Stomp him while his head is off, 6 times! |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -185,6 +185,11 @@ later a crack opens right under you, shakes... and the gremlin pops up out of it
 where you were, so keep moving! Jumping on a gremlin doesn't work (it ducks and you bounce off),
 and neither does a slam: only a **dash** into it knocks it out. But careful when you carry a key:
 a dash drops it, so run past the gremlins instead.
+
+On the way to him you ride **giant rubber ducks** down a river of sludge. A duck bobs at the
+shore until you land on its back, then the current carries it along (slower than you run, so
+no rushing!). Hop over the low bridges, keep your hops small under the spikes, and when your duck
+bumps into a wall it wobbles and sinks: jump over the wall onto the next duck.
 
 **Ben the Zombie** (level 60) is the biggest zombie of them all, and the gremlins are his pets.
 He sits snoring until you drop into his drain. Then he shambles after you, **belly flops**
