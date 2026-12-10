@@ -85,7 +85,7 @@ const TABS := [
 		["t", "CAVE TROLL", "Too big to squish. Bounce on his head!"],
 		["k", "HORSE RIDER", "Swings a flaming sword. Jump on the horse!"],
 		["z", "ZOMBIE", "Throws its head at you!"],
-		["i", "GREMLIN", "Hides until you're close, pops up under you. Dash into it!"],
+		["i", "GREMLIN", "Hides until you're close, pops up under you. Jump on it!"],
 	]],
 	["STUFF", [
 		["P", "START", "Where the skull starts. You can move it."],

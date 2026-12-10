@@ -1,9 +1,9 @@
 name: Gremlin Pipes
 theme: sewer
-about: Gremlins: you only see them up close. They burrow and pop up under you, so keep moving, and DASH into them
+about: Gremlins: you only see them up close. They burrow and pop up under you, so keep moving, then jump on their heads
 abilities: jump double dash wall slam
 s_time: 18.5
-banner: THE REAPER'S SEWERS!\nGremlins live here. You only see them up close.\nKeep moving, and DASH into them!
+banner: THE REAPER'S SEWERS!\nGremlins live here. You only see them up close.\nKeep moving, then jump on their heads!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice
 ;           ^ spikes   ~ lava/acid   o soul gem   P start   E exit portal   C checkpoint   K L bosses
@@ -21,10 +21,10 @@ banner: THE REAPER'S SEWERS!\nGremlins live here. You only see them up close.\nK
 ;           q baby unicorn in a cage   u Alexandra the Unicorn
 ;           + key (it follows you, but drops off if you double jump or dash)
 ;           [ locked door (bring a key!)   ] where that door leads   z zombie (throws its head!)
-;           i gremlin (you only see it up close; only a dash beats it!)   n Ben the Zombie
+;           i gremlin (you only see it up close; jump on its head!)   n Ben the Zombie
 ; Blocks separated by a blank line are placed left-to-right. See levels/README.md.
 ---
-; Part 1: a gremlin! Keep moving, and dash into it
+; Part 1: a gremlin! Keep moving, and jump on it
 ########################################
 ########################################
 ........................................

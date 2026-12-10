@@ -225,6 +225,15 @@ const THEMES := {
 		"hazard": Color("dce8e0"), "liquid": Color("b8d83a"),
 		"moon": false, "scenery": "sewer",
 	},
+	# The spiders' nest under the sewers: webs everywhere (levels 61-65)
+	"nest": {
+		"sky_top": Color("07060c"), "sky_bottom": Color("1f1a2b"),
+		"far": Color("120f1a"), "near": Color("18141f"),
+		"tile": Color("3e3848"), "tile_dark": Color("29242f"), "tile_light": Color("575062"),
+		"tile_top": Color("d9d4e8"), "platform": Color("857868"),
+		"hazard": Color("e8e4f0"), "liquid": Color("b65cff"),
+		"moon": false, "scenery": "nest", "style": "web",
+	},
 }
 
 const DEFAULT_THEME := "crypt"

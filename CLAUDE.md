@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 60 levels, six bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 65 levels, six bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -310,11 +310,11 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   solid cell up to 6 tiles down, not when the cell above it is spikes/lava/a flame jet, so never
   under moving platforms over sludge), a big shaking crack and two eyes → POP (−560 px/s, ≈2.7
   tiles, hurts) → GIGGLE 1.3 s → 1.4 s cooldown. No skull spot for 1.5 s: it comes back up where it
-  dug. Only `player.is_dashing()` (the dash and 0.08 s after it) knocks it out (`defeated`, freed);
-  landing on it bounces the skull off (`is_falling_onto`, it ducks), and it has no `slam_hit`, so
-  slams and dragon fire do nothing. Touching it otherwise hurts. Gremlins never reset. In group
+  dug. A stomp (`is_falling_onto` + `bounce()`) knocks it out (`defeated`, freed), except in POP
+  while it's still flying up (`_stompable()`); `slam_hit()` (a nearby slam, dragon fire) does too,
+  unless it's underground. Dashing does nothing special (the old dash knock-out is gone). Touching it otherwise hurts. Gremlins never reset. In group
   `gremlin`; not zombie food. Keep them 9+ tiles from checkpoints (1-tile posts fence them in) and
-  away from wait spots; a dash drops keys, so gremlins on a key route must be dodged.
+  away from wait spots; a dash drops keys, so on a key route gremlins are stomped or dodged.
 - `n` Ben the Zombie (`ben.gd`, `draw_ben`; `ben_head.gd`, `draw_head`): 6 HP, angry at 3
   (`ANGRY_AT`). SLEEP (snoring, wakes like Jett when the skull is in the arena) → INTRO → pattern
   WALK, FLOP_CROUCH, CALL, WALK, THROW_WINDUP (angry: FLOP ×3 (`FLOPS_ANGRY`), CALL, WALK, THROW). FLOP: a leap at
@@ -339,6 +339,18 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   the `~` (the back is 11 px under that). `check_level.py` treats a ride as floor; `s_times.py` adds
   the drift time (`DUCK_SPEED`).
 
+### Levels 61–65 (theme `nest`: the spiders' nest under the sewers)
+- Theme `nest`: dark violet rock, silk-white tops (`tile_top`), purple venom (`~`), no moon,
+  `"style": "web"`: `TileChunk.draw_block` draws the stone block and then `_draw_webbing` (strands
+  sagging under ceilings, loose threads with egg sacs, corner webs (`_corner_web`) where a ceiling
+  meets a wall, silk on the sides, tufts on top; lines and `_lump`s only). Scenery `nest`: a cave
+  roof with big round webs (`_web`) on the far layer, threads with wrapped bundles and egg clusters
+  on the near layer. Like the sewer: 2-row ceiling, floor at row 18. No boss in 65.
+- Spider columns are timing gates: keep them 3+ tiles from checkpoints, wait spots and each other.
+  A low tunnel (its roof joined to the top ceiling) gives a short, fast spider. Spiders all start
+  where they're drawn: spiders drawn in the same row move together (easy), different rows stagger.
+  `tools/s_times.py` adds `SPIDER_TIME` (0.6 s) per spider.
+
 ### The spider (`s`, for levels 61–65)
 - `s` spider (`spider.gd`, `draw_spider`, an `Area2D` like the bat): runs straight up and down its
   column through anything solid at `SPEED` 360 px/s (a bat peaks at ~110). Track: `level.gd` scans the
@@ -359,7 +371,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   tiles of the skull. Clearing a wave gives a life back (3 max). Out of lives: `player.stay_dead`
   stops the respawn and the HUD shows `show_horde_over`. Respawning poofs enemies within 4 tiles
   (they spawn again later).
-- Kills (the enemy's `defeated` signal: stomp, slam, dragon fire, or a dash for gremlins) are counted, but gems come
+- Kills (the enemy's `defeated` signal: stomp, slam or dragon fire) are counted, but gems come
   per wave: clearing wave n puts `Game.horde_wave_gems(n)` = 5 + 10·n in `Game.gem_bag` (15 for
   wave 1, 305 for wave 30: the owner's choice) and saves. `Game.horde_best` is the most kills.
 - Horde enemies need `defeated`, `rise_up(dir)`, `poof()`, `chase`, `speed`, `is_solid`

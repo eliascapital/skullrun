@@ -15,7 +15,8 @@ Enemies, flame jet waits and moving platforms (treated as standing still at
 both ends) are ignored, so the route is a little faster than real life.
 Rubber ducks `w` are a floor in the search, so each ride adds the time the
 duck's slow drift really takes (DUCK_SPEED) over running it.
-HUMAN_SLACK gives a bit back for reaction time.
+HUMAN_SLACK gives a bit back for reaction time, and every spider `s` adds
+SPIDER_TIME (even a perfect run sometimes has to wait for one to run up).
 
 With --write it puts the result in the level file as an `s_time:` line (the
 game ranks your time against it: see Game.rank_for). Change a level's
@@ -40,6 +41,9 @@ HUMAN_SLACK = (1.1, 1.0)  # S time = route time * 1.1 + 1 s
 # speed of the fastest routes on the levels it does finish.
 FALLBACK_SPEED = 12.0
 DUCK_SPEED = 130.0  # rubber_duck.gd SPEED: you can't go faster than the current
+# Seconds for each spider: its column is a gate that's shut for about 0.8 s
+# of every 3.8 s at floor level, so a good run waits about this long on average.
+SPIDER_TIME = 0.6
 
 # Seconds for the shortest fight, from waking the boss to the exit appearing.
 BOSS_TIME = {
@@ -263,6 +267,7 @@ def s_time(path, verbose=False):
         total += frames / 60.0
         i += 1
     total += sum(px / DUCK_SPEED - px / RUN for px in lv.duck_rides)
+    total += SPIDER_TIME * len(find("s"))
     slack = total * HUMAN_SLACK[0] + HUMAN_SLACK[1]
     return math.ceil(slack * 2.0) / 2.0  # round up to half seconds
 

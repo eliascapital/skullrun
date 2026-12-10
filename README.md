@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 60 levels,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 65 levels,
 collect soul gems, face six bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
@@ -110,11 +110,16 @@ menu (it asks first).
 | 53 | The Rotten Halls | When a zombie's head hits another enemy (a skeleton, a guard, a snake or even a horse rider), it turns into a zombie too |
 | 54 | The Locked Maze | Two keys at once, a key carried through a warp portal, vanishing stones crossed twice, and a slam into a box of cracked blocks |
 | 55 | The Deepest Dungeon | Everything together: a key over a crumbling bridge, up a soul vent and in a secret room in the ceiling, a pit of zombies, skeletons and a snake, and a guard at the last door |
-| 56 | Gremlin Pipes | Down in **the Reaper's sewers**. **Gremlins**: you can only see them up close. They dig into the ground and pop up right under you, so keep moving. Jumping on one doesn't work: **dash** into it to knock it out |
-| 57 | The Sludge Works | A dash drops your key, so run the key past the gremlins instead. Moving pipes over the sludge, a crumbling bridge and zombies |
+| 56 | Gremlin Pipes | Down in **the Reaper's sewers**. **Gremlins**: you can only see them up close. They dig into the ground and pop up right under you, so keep moving. When it stops to giggle, **jump on its head** to knock it out |
+| 57 | The Sludge Works | Carry a key past the gremlins: jump on them, but a dash drops your key. Moving pipes over the sludge, a crumbling bridge and zombies |
 | 58 | Gremlin Burrows | A wall-jump shaft up into the gremlins' tunnel, a key hidden inside a fake wall, and a soul vent over a wall too tall to jump |
 | 59 | The Flooded Tunnels | Everything together: gremlins popping up on the ledges, a key in a box of cracked blocks, a portal over the sludge, lifts, and a crumbling bridge over a zombie pit |
 | 60 | Ben's Big Drain | **Boss**: ride **giant rubber ducks** down a sludge river (hop the low bridges, and jump off before your duck sinks), then you meet **Ben the Zombie**. Stomp him while his head is off, 6 times! |
+| 61 | The Spider Nest | Down in **the spiders' nest**. **Spiders** run up and down, right through the rock, much faster than bats. Don't touch them: wait until one is up high, then run past |
+| 62 | Silk Ledges | Spiders running through the ledges, gremlins in the nest, a crumbling bridge over venom and a key to carry past a spider |
+| 63 | The Egg Chamber | A jump pad, a wall-jump shaft, a key hidden inside the nest wall, and a soul vent over a wall too tall to jump |
+| 64 | Web of Secrets | Slam into a hidden tunnel, walk through a wall that isn't there, stomp a zombie and hop the islands over the venom |
+| 65 | Heart of the Nest | Everything together: rows of spiders, a crumbling bridge, a wall-jump shaft, a key under cracked rock, a zombie, a soul vent and a hidden way down |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -182,9 +187,9 @@ back out.
 Under the dungeons are **the Reaper's sewers**, full of **gremlins**: small sneaky things you
 can only see when you're close. When you come near, a gremlin digs into the ground, and a moment
 later a crack opens right under you, shakes... and the gremlin pops up out of it. The crack stays
-where you were, so keep moving! Jumping on a gremlin doesn't work (it ducks and you bounce off),
-and neither does a slam: only a **dash** into it knocks it out. But careful when you carry a key:
-a dash drops it, so run past the gremlins instead.
+where you were, so keep moving! When it stops to giggle, **jump on its
+head** to knock it out (a slam close by works too), but not while it's popping up: that hurts.
+Careful when you carry a key: a dash drops it, so jump on the gremlins or run past them.
 
 On the way to him you ride **giant rubber ducks** down a river of sludge. A duck bobs at the
 shore until you land on its back, then the current carries it along (slower than you run, so
@@ -199,13 +204,21 @@ stumbles about looking for it: that's the only time a stomp hurts him (landing o
 other time just bounces you off). Six hits. At 3 he gets **angry**: he's faster, belly flops
 twice, calls more gremlins, and his head bounces off the walls and keeps going.
 
+### The spiders' nest (levels 61–65)
+
+Even deeper, under the sewers, is **the spiders' nest**: dark rock wrapped in silk, webs
+everywhere and pools of purple venom. **Spiders** run straight up and down, right through the
+rock and the ledges, much faster than bats. At the floor a spider flips upside down and shoots up
+to the ceiling, then flips back and drops down again. Touching one is the end of you, and you
+can't stomp it, so watch it: when it's up high, run past!
+
 ### THE HORDE (GAMEMODE on the title screen)
 
 **GAMEMODE** has two choices: **CLASSIC** (the levels, the same as PLAY) and **THE HORDE**.
 In THE HORDE you're in one graveyard arena ([`levels/horde.txt`](levels/horde.txt)) and skeletons
 climb out of the ground in waves, with zombies too from wave 2 (they throw their heads, and turn
-skeletons into zombies) and gremlins from wave 3 (they pop up under you: dash into them). They walk after you, drop off ledges and hop up after you. In THE HORDE a
-stomped zombie stays down. Stomp (or slam, or burn, or dash into the gremlins) them all to clear the wave: each wave you clear
+skeletons into zombies) and gremlins from wave 3 (they pop up under you: jump on them). They walk after you, drop off ledges and hop up after you. In THE HORDE a
+stomped zombie stays down. Stomp (or slam, or burn) them all to clear the wave: each wave you clear
 puts gems in your gem bag, **15 for wave 1** and 10 more for each wave after that (305 for wave 30).
 You have 3 lives, and clearing a wave gives one back too. Each wave has more of them, and they get faster. Your best
 number of kills is saved and shown on the GAMEMODE screen. The waves are in

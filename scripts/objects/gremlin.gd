@@ -9,14 +9,15 @@ extends CharacterBody2D
 ## up out of it (POP), which hurts. The crack stays where the skull was when it
 ## appeared, so keep moving! Then it stands there giggling for a moment.
 ##
-## Stomping doesn't work (it ducks, and you bounce off it), and neither does a
-## slam or the dragon's fire: only a DASH into it knocks it out.
+## Jump on its head to knock it out (a ground slam close by or the dragon's
+## fire works too). While it's flying up out of its crack it can't be stomped:
+## that's when it hurts.
 ##
 ## In THE HORDE (scripts/horde.gd, `chase` set) and when Ben the Zombie calls
 ## it (ben.gd), it climbs out of a crack (`rise_up`), scurries after the skull
 ## and burrows at it from farther away.
 
-signal defeated  # dashed into: it's gone for good
+signal defeated  # stomped, slammed or burnt: it's gone for good
 
 const SPEED := 75.0
 const GRAVITY := 1800.0
@@ -29,7 +30,7 @@ const DIG := 0.4
 const UNDER := 0.45
 const WARN := 0.75  # the crack shakes under the skull for this long before it pops out
 const POP_SPEED := -560.0  # about 2.7 tiles up
-const GIGGLE := 1.3  # stands there laughing: dash into it now!
+const GIGGLE := 1.3  # stands there laughing: jump on it now!
 const COOLDOWN := 1.4
 const MAX_DROP := 6  # how many tiles under the skull it looks for ground to pop out of
 const UNSAFE := ["^", "~", "v", "F"]  # it won't pop out in these cells
@@ -51,7 +52,6 @@ var _state_time := 0.0
 var _cooldown := 0.8
 var _hole := Vector2.ZERO  # where it went down
 var _seen := 0.0  # 0 = invisible, 1 = fully visible
-var _duck := 0.0  # squashed for a moment after being landed on
 var _spin := 1.0
 var _gone := false
 var _hitbox: Area2D
@@ -91,7 +91,6 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	_state_time += delta
 	_cooldown -= delta
-	_duck = maxf(0.0, _duck - delta * 3.0)
 	_update_seen(delta)
 	queue_redraw()
 	match state:
@@ -168,16 +167,22 @@ func _check_skull() -> void:
 	for body in _hitbox.get_overlapping_bodies():
 		if not body.is_in_group("player") or body.dead:
 			continue
-		if body.has_method("is_dashing") and body.is_dashing():
+		if _stompable() and body.is_falling_onto(global_position.y - 4.0):
+			body.bounce()
 			_knock_out(body)
 			return
-		if state != State.POP and body.is_falling_onto(global_position.y - 4.0):
-			# it ducks, and the skull bounces off its head
-			body.bounce()
-			_duck = 1.0
-			Sfx.play("giggle", 1.3)
-			return
 		body.hurt()
+
+
+## It can be stomped unless it's on its way up out of its crack.
+func _stompable() -> bool:
+	return state != State.POP or velocity.y > 0.0
+
+
+## Flattened by a nearby ground slam (or the dragon's fire), unless it's underground.
+func slam_hit() -> void:
+	if state in [State.SNEAK, State.GIGGLE, State.POP] or (state == State.DIG and _state_time < DIG * 0.5):
+		_knock_out(player if player else self)
 
 
 ## How visible it is: only when the skull is close.
@@ -238,7 +243,7 @@ func _come_up_at(ground: Vector2) -> void:
 	Sfx.play("dig", 0.8)
 
 
-## Dashed into: off it flies.
+## Stomped (or slammed): off it flies.
 func _knock_out(p: Node2D) -> void:
 	_set_state(State.DEAD)
 	_spin = signf(global_position.x - p.global_position.x + 0.01)
@@ -314,8 +319,6 @@ func _draw() -> void:
 	if state == State.POP:
 		# the hole it came out of
 		_crack(_hole - global_position, 1.0 - minf(1.0, _state_time * 2.0))
-	if _duck > 0.0:
-		draw_set_transform(feet * _duck * 0.4, 0.0, Vector2(1.0 + _duck * 0.3, 1.0 - _duck * 0.4))
 	draw_gremlin(self, Vector2.ZERO, facing, _t, pose, a)
 	draw_set_transform(Vector2.ZERO)
 

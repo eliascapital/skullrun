@@ -73,6 +73,10 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 	if colors.get("style", "") == "stone":
 		_draw_stone_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		return
+	if colors.get("style", "") == "web":
+		_draw_stone_block(ci, g, x, y, p, colors, exposed_top, alpha)
+		_draw_webbing(ci, g, x, y, p, colors, exposed_top, alpha)
+		return
 	var deep := is_solid_cell(g, x, y - 1) and is_solid_cell(g, x, y - 2) and is_solid_cell(g, x - 1, y) \
 		and is_solid_cell(g, x + 1, y)
 	var base := dark if deep else tile
@@ -208,6 +212,66 @@ static func _draw_stone_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vecto
 			var cx := 8.0 + d % 16
 			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(cx - 3, 0), p + Vector2(cx + 3, 0),
 				p + Vector2(cx + 1, -8), p + Vector2(cx - 1, -9)]), Color(top.lightened(0.3), alpha))
+
+
+## The spiders' nest: rock (drawn by _draw_stone_block) wrapped in silk.
+## Strands sag under ceilings, little webs fill the corners where a wall
+## meets a ceiling, and silk is wound round the edges. Lines and small
+## polygons only, like the stone (no circles).
+static func _draw_webbing(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,
+		exposed_top: bool, alpha: float) -> void:
+	var open_l := not is_solid_cell(g, x - 1, y)
+	var open_r := not is_solid_cell(g, x + 1, y)
+	var open_b := not is_solid_cell(g, x, y + 1)
+	if not (exposed_top or open_l or open_r or open_b):
+		return
+	var silk := Color(colors["tile_top"], 0.55 * alpha)
+	var faint := Color(colors["tile_top"], 0.3 * alpha)
+	var h := cell_hash(x + 5, y * 7 + 3)
+	if open_b:
+		# a strand sagging from the ceiling
+		if h % 2 == 0:
+			var sag := 8.0 + h % 10
+			ci.draw_polyline(PackedVector2Array([p + Vector2(2, T), p + Vector2(10, T + sag * 0.75),
+				p + Vector2(18, T + sag), p + Vector2(26, T + sag * 0.7), p + Vector2(32, T + 1)]), silk, 1.0)
+		# a loose thread hanging down, now and then with a tiny egg sac
+		if h % 5 == 1:
+			var lx := 6.0 + h % 20
+			var ll := 14.0 + h % 22
+			ci.draw_line(p + Vector2(lx, T), p + Vector2(lx, T + ll), faint, 1.0)
+			if h % 3 == 0:
+				ci.draw_colored_polygon(_lump(p + Vector2(lx, T + ll + 3), 3.0), Color(colors["tile_top"], 0.75 * alpha))
+		# a corner web where the ceiling meets a wall below it
+		if is_solid_cell(g, x - 1, y + 1) and h % 3 != 2:
+			_corner_web(ci, p + Vector2(0, T), 1.0, silk, faint)
+		if is_solid_cell(g, x + 1, y + 1) and h % 3 != 1:
+			_corner_web(ci, p + Vector2(T, T), -1.0, silk, faint)
+	# silk wound round the sides of the rock
+	if open_l and h % 3 == 0:
+		ci.draw_line(p + Vector2(0, 6 + h % 8), p + Vector2(4, 16 + h % 10), silk, 1.0)
+		ci.draw_line(p + Vector2(0, 12 + h % 8), p + Vector2(4, 22 + h % 8), faint, 1.0)
+	if open_r and h % 3 == 1:
+		ci.draw_line(p + Vector2(T, 6 + h % 8), p + Vector2(T - 4, 16 + h % 10), silk, 1.0)
+		ci.draw_line(p + Vector2(T, 12 + h % 8), p + Vector2(T - 4, 22 + h % 8), faint, 1.0)
+	if exposed_top and h % 4 == 0:
+		# a silky tuft on top
+		var tx := 6.0 + h % 18
+		ci.draw_line(p + Vector2(tx - 5, -1), p + Vector2(tx, -5), silk, 1.0)
+		ci.draw_line(p + Vector2(tx, -5), p + Vector2(tx + 6, -1), silk, 1.0)
+
+
+## A little web in the corner at `c` (a ceiling above it, a wall to one side:
+## `dir` 1 when the wall is on the left). Three spokes and two sagging rings.
+static func _corner_web(ci: CanvasItem, c: Vector2, dir: float, silk: Color, faint: Color) -> void:
+	var r := 22.0
+	var spokes := [Vector2(dir * r, 0), Vector2(dir * r * 0.72, r * 0.72), Vector2(0, r)]
+	for v in spokes:
+		ci.draw_line(c, c + v, silk, 1.0)
+	for k in [0.45, 0.85]:
+		var pts := PackedVector2Array()
+		for v in spokes:
+			pts.append(c + v * k)
+		ci.draw_polyline(pts, faint, 1.0)
 
 
 ## A small rounded lump (a hexagon), much cheaper to draw than a circle.

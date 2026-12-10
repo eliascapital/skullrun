@@ -21,7 +21,7 @@ banner: BEN'S BIG DRAIN\nHop on a rubber duck and ride the sludge!\nSomething bi
 ;           q baby unicorn in a cage   u Alexandra the Unicorn
 ;           + key (it follows you, but drops off if you double jump or dash)
 ;           [ locked door (bring a key!)   ] where that door leads   z zombie (throws its head!)
-;           i gremlin (you only see it up close; only a dash beats it!)   n Ben the Zombie
+;           i gremlin (you only see it up close; jump on its head!)   n Ben the Zombie
 ; Blocks separated by a blank line are placed left-to-right. See levels/README.md.
 ---
 ; Part 1: one last gremlin

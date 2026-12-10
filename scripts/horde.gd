@@ -27,7 +27,7 @@ const KINDS := [
 	# zombies throw their heads at you, and a head that hits a skeleton turns it into a zombie
 	{"script": Zombie, "from_wave": 2, "weight": 2, "feet": Zombie.FEET,
 		"speed": 50.0, "speed_per_wave": 5.0, "max_speed": 100.0},
-	# gremlins burrow and pop up under the skull: only a dash knocks them out
+	# gremlins burrow and pop up under the skull: stomp them while they giggle
 	{"script": Gremlin, "from_wave": 3, "weight": 1, "feet": Gremlin.FEET,
 		"speed": 70.0, "speed_per_wave": 4.0, "max_speed": 110.0},
 ]

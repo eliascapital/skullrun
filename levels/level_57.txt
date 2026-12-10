@@ -1,9 +1,9 @@
 name: The Sludge Works
 theme: sewer
-about: Keys and gremlins: a dash drops your key, so run past the gremlins instead. Moving pipes over the sludge, a crumbling bridge and zombies
+about: Keys and gremlins: carry a key past the gremlins (jump on them, but don't dash or you drop it). Moving pipes over the sludge, a crumbling bridge and zombies
 abilities: jump double dash wall slam
 s_time: 19.0
-banner: CAREFUL WITH KEYS!\nA dash makes you drop your key...\nso run past the gremlins instead!
+banner: CAREFUL WITH KEYS!\nA dash or a double jump drops your key.\nJump on the gremlins or run past them!
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice
 ;           ^ spikes   ~ lava/acid   o soul gem   P start   E exit portal   C checkpoint   K L bosses
@@ -21,7 +21,7 @@ banner: CAREFUL WITH KEYS!\nA dash makes you drop your key...\nso run past the g
 ;           q baby unicorn in a cage   u Alexandra the Unicorn
 ;           + key (it follows you, but drops off if you double jump or dash)
 ;           [ locked door (bring a key!)   ] where that door leads   z zombie (throws its head!)
-;           i gremlin (you only see it up close; only a dash beats it!)   n Ben the Zombie
+;           i gremlin (you only see it up close; jump on its head!)   n Ben the Zombie
 ; Blocks separated by a blank line are placed left-to-right. See levels/README.md.
 ---
 ; Part 1: a gremlin and a zombie

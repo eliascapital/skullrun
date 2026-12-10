@@ -17,7 +17,7 @@ THEME_COLORS = {
     "cauldron": "#b07cff", "circus": "#ffd166",
     "serpent": "#c8a040", "olive": "#8fa032",
     "cave": "#6ad8e8", "hollow": "#ffb23e", "plains": "#c9a35a", "castle": "#a898e0",
-    "dungeon": "#8fc46a", "sewer": "#5ad8b0",
+    "dungeon": "#8fc46a", "sewer": "#5ad8b0", "nest": "#d9d4e8",
 }
 
 

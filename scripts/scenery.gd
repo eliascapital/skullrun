@@ -414,6 +414,38 @@ func _draw() -> void:
 					draw_circle(Vector2(gx, gy), 17.0, color.darkened(0.4))
 					for k in 3:
 						draw_rect(Rect2(gx - 14, gy - 9 + k * 7.0, 28, 2), color.lightened(0.1))
+		"nest":
+			# the spiders' nest: huge webs strung across the dark far off,
+			# silk threads with egg sacs and wrapped-up bundles up close
+			if depth < 0.5:
+				_cave_roof(rng)
+				for i in 3:
+					var c := Vector2((i + 0.5) * SEGMENT / 3.0 + rng.randf_range(-60, 60), rng.randf_range(110, 190))
+					_web(c, rng.randf_range(110, 160), rng)
+			else:
+				var thread := Color(color.lightened(0.22), 0.9)
+				for i in 7:
+					var x := rng.randf_range(0, SEGMENT)
+					var tl := rng.randf_range(80, 260)
+					draw_line(Vector2(x, -10), Vector2(x, tl), thread, 2.0)
+					if i % 2 == 0:
+						# a wrapped-up bundle (something the spiders caught...)
+						var b := Vector2(x, tl + 26)
+						draw_colored_polygon(PackedVector2Array([b + Vector2(0, -28), b + Vector2(11, -16), b + Vector2(13, 6),
+							b + Vector2(6, 24), b + Vector2(-6, 24), b + Vector2(-13, 6), b + Vector2(-11, -16)]), thread)
+						for k in 4:
+							var wy := b.y - 18.0 + k * 10.0
+							draw_line(Vector2(x - 11, wy), Vector2(x + 11, wy + 5), color, 1.5)
+					else:
+						# a cluster of eggs
+						for k in 3:
+							draw_circle(Vector2(x + (k - 1) * 9.0, tl + 6.0 + (k % 2) * 7.0), 7.0, thread)
+				for i in 4:
+					# webs strung between the ground and the air
+					var wx := rng.randf_range(0, SEGMENT)
+					var wy := ground - rng.randf_range(10, 40)
+					for k in 5:
+						draw_line(Vector2(wx, wy), Vector2(wx + (k - 2) * 40.0, wy - rng.randf_range(70, 130)), Color(thread, 0.35), 1.5)
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)
@@ -433,6 +465,27 @@ func _cave_roof(rng: RandomNumberGenerator) -> void:
 		var slen := rng.randf_range(30, 120) * (0.6 + depth * 0.6)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - w, 20), Vector2(x + w, 20), Vector2(x + w * 0.3, 20 + slen * 0.4),
 			Vector2(x, 20 + slen)]), color)
+
+
+## A big round spider web centred on `c`: spokes, then a spiral of sagging rings.
+func _web(c: Vector2, r: float, rng: RandomNumberGenerator) -> void:
+	var silk := Color(color.lightened(0.3), 0.55)
+	var n := 12
+	var ends := []
+	for k in n:
+		var a := k * TAU / n + rng.randf_range(-0.08, 0.08)
+		var e := c + Vector2(cos(a), sin(a)) * r * rng.randf_range(0.85, 1.1)
+		ends.append(e)
+		draw_line(c, e, silk, 1.5)
+	for ring in 6:
+		var f := 0.18 + ring * 0.15
+		var pts := PackedVector2Array()
+		for k in n + 1:
+			var e: Vector2 = ends[k % n]
+			pts.append(c + (e - c) * f)
+		draw_polyline(pts, silk, 1.0)
+	# threads holding the web up to the roof
+	draw_line(ends[n * 3 / 4], Vector2(ends[n * 3 / 4].x, -20), silk, 1.0)
 
 
 ## The Reaper's castle on a hill, far away, with a red light in its tower.
