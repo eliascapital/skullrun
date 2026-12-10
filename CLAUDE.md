@@ -27,7 +27,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, and Alexandra the Unicorn and Ben the Zombie as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, and Alexandra the Unicorn and Ben the Zombie as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -43,7 +43,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **Legendary powers** (a skin's `"power"`, `Skins.POWERS`, `POWER_COOLDOWN` 15 s, in `player.gd`
   under "Legendary skin powers"): `fire` (Dragon): C / gamepad Y / a touch fire button shoots
   `dragon_fire.gd`, which calls `slam_hit()` on the first enemy it touches (so it only beats what a
-  stomp or slam can: never trolls, ghosts, bats, wraiths, gremlins, the Reaper or bosses), stops at walls.
+  stomp or slam can: never trolls, ghosts, bats, spiders, wraiths, gremlins, the Reaper or bosses), stops at walls.
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
@@ -329,6 +329,17 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   head hops home (`call_back`, `home` signal, `_one_head_home`). Landing on his head otherwise bounces you off. A hit pops the
   head back on and clears shockwaves and gremlins. Needs a 30-wide arena with 9+ tiles of headroom.
   Level 60 uses the Reaper's chase (`Y`/`Z`) before his arena.
+
+### The spider (`s`, for levels 61–65)
+- `s` spider (`spider.gd`, `draw_spider`, an `Area2D` like the bat): runs straight up and down its
+  column through anything solid at `SPEED` 360 px/s (a bat peaks at ~110). Track: `level.gd` scans the
+  column from the top of the map past solid cells (`top_y`, legs up under the ceiling) and from the
+  bottom up past solid cells (`bottom_y`, standing on the floor); no ceiling = the top of the map.
+  At each end TURN (0.55 s: flips over in the first `FLIP` 0.22 s, then the legs twitch), then RUN
+  feet first, trailing a faint silk line, with a `skitter` sound when the skull is within 11 tiles.
+  Starts where it's drawn, heading for the farther end (that's how levels stagger spiders). Touch
+  hurts (`RADIUS` 13); no stomp, slam or dragon fire. Never resets. `level.spiders`. Keep spider
+  columns off checkpoints and wait spots.
 
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
