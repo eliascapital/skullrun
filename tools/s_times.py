@@ -267,6 +267,7 @@ def s_time(path, verbose=False):
         total += frames / 60.0
         i += 1
     total += sum(px / DUCK_SPEED - px / RUN for px in lv.duck_rides)
+    total += SPIDER_TIME * len(find("s"))
     slack = total * HUMAN_SLACK[0] + HUMAN_SLACK[1]
     return math.ceil(slack * 2.0) / 2.0  # round up to half seconds
 
