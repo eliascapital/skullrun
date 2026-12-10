@@ -110,8 +110,8 @@ menu (it asks first).
 | 53 | The Rotten Halls | When a zombie's head hits another enemy (a skeleton, a guard, a snake or even a horse rider), it turns into a zombie too |
 | 54 | The Locked Maze | Two keys at once, a key carried through a warp portal, vanishing stones crossed twice, and a slam into a box of cracked blocks |
 | 55 | The Deepest Dungeon | Everything together: a key over a crumbling bridge, up a soul vent and in a secret room in the ceiling, a pit of zombies, skeletons and a snake, and a guard at the last door |
-| 56 | Gremlin Pipes | Down in **the Reaper's sewers**. **Gremlins**: you can only see them up close. They dig into the ground and pop up right under you, so keep moving. Jumping on one doesn't work: **dash** into it to knock it out |
-| 57 | The Sludge Works | A dash drops your key, so run the key past the gremlins instead. Moving pipes over the sludge, a crumbling bridge and zombies |
+| 56 | Gremlin Pipes | Down in **the Reaper's sewers**. **Gremlins**: you can only see them up close. They dig into the ground and pop up right under you, so keep moving. When it stops to giggle, **jump on its head** to knock it out |
+| 57 | The Sludge Works | Carry a key past the gremlins: jump on them, but a dash drops your key. Moving pipes over the sludge, a crumbling bridge and zombies |
 | 58 | Gremlin Burrows | A wall-jump shaft up into the gremlins' tunnel, a key hidden inside a fake wall, and a soul vent over a wall too tall to jump |
 | 59 | The Flooded Tunnels | Everything together: gremlins popping up on the ledges, a key in a box of cracked blocks, a portal over the sludge, lifts, and a crumbling bridge over a zombie pit |
 | 60 | Ben's Big Drain | **Boss**: the Reaper chases you through the sewers, then you meet **Ben the Zombie**. Stomp him while his head is off, 6 times! |
@@ -182,9 +182,9 @@ back out.
 Under the dungeons are **the Reaper's sewers**, full of **gremlins**: small sneaky things you
 can only see when you're close. When you come near, a gremlin digs into the ground, and a moment
 later a crack opens right under you, shakes... and the gremlin pops up out of it. The crack stays
-where you were, so keep moving! Jumping on a gremlin doesn't work (it ducks and you bounce off),
-and neither does a slam: only a **dash** into it knocks it out. But careful when you carry a key:
-a dash drops it, so run past the gremlins instead.
+where you were, so keep moving! When it stops to giggle, **jump on its
+head** to knock it out (a slam close by works too), but not while it's popping up: that hurts.
+Careful when you carry a key: a dash drops it, so jump on the gremlins or run past them.
 
 **Ben the Zombie** (level 60) is the biggest zombie of them all, and the gremlins are his pets.
 He sits snoring until you drop into his drain. Then he shambles after you, **belly flops**
@@ -199,8 +199,8 @@ twice, calls more gremlins, and his head bounces off the walls and keeps going.
 **GAMEMODE** has two choices: **CLASSIC** (the levels, the same as PLAY) and **THE HORDE**.
 In THE HORDE you're in one graveyard arena ([`levels/horde.txt`](levels/horde.txt)) and skeletons
 climb out of the ground in waves, with zombies too from wave 2 (they throw their heads, and turn
-skeletons into zombies) and gremlins from wave 3 (they pop up under you: dash into them). They walk after you, drop off ledges and hop up after you. In THE HORDE a
-stomped zombie stays down. Stomp (or slam, or burn, or dash into the gremlins) them all to clear the wave: each wave you clear
+skeletons into zombies) and gremlins from wave 3 (they pop up under you: jump on them). They walk after you, drop off ledges and hop up after you. In THE HORDE a
+stomped zombie stays down. Stomp (or slam, or burn) them all to clear the wave: each wave you clear
 puts gems in your gem bag, **15 for wave 1** and 10 more for each wave after that (305 for wave 30).
 You have 3 lives, and clearing a wave gives one back too. Each wave has more of them, and they get faster. Your best
 number of kills is saved and shown on the GAMEMODE screen. The waves are in
