@@ -37,6 +37,7 @@ func _ready() -> void:
 	_streams["cast"] = _make([[200, 700, 0.18, "saw", 0.2], [700, 350, 0.12, "triangle", 0.2]])
 	_streams["vanish"] = _make([[900, 150, 0.3, "triangle", 0.3]])
 	_streams["laugh"] = _make([[180, 150, 0.12, "saw", 0.3], [170, 140, 0.12, "saw", 0.3], [160, 120, 0.2, "saw", 0.3]])
+	_streams["glug"] = _make([[320, 140, 0.18, "triangle", 0.3], [240, 90, 0.22, "triangle", 0.28]])
 	_streams["boom"] = _make([[260, 40, 0.35, "noise", 0.4], [120, 50, 0.2, "square", 0.2]])
 	_streams["cannon"] = _make([[160, 40, 0.3, "noise", 0.45], [90, 50, 0.25, "square", 0.25]])
 	_streams["honk"] = _make([[330, 300, 0.12, "square", 0.25], [440, 420, 0.16, "square", 0.25]])

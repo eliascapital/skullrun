@@ -33,6 +33,7 @@ const Alethea = preload("res://scripts/objects/alethea.gd")
 const Jett = preload("res://scripts/objects/jett.gd")
 const Alexandra = preload("res://scripts/objects/alexandra.gd")
 const Reaper = preload("res://scripts/objects/reaper.gd")
+const RubberDuck = preload("res://scripts/objects/rubber_duck.gd")
 
 const TILE_CHARS := "#-I=m"
 const CELL_CHARS := "%?*:XH^v~FMV"
@@ -95,6 +96,7 @@ const TABS := [
 		["W", "SOUL VENT", "Wind that lifts you up."],
 		[">", "CANNON", "Shoots the skull up and right."],
 		["<", "CANNON", "Shoots the skull up and left."],
+		["w", "RUBBER DUCK", "Put it on lava. Ride it until it bumps into something!"],
 		[":", "UPSIDE DOWN", "Gravity flips in here! Touch a ceiling."],
 		["+", "KEY", "Carry it to a locked door."],
 		["[", "LOCKED DOOR", "Needs a key. Takes you to its other door."],
@@ -170,6 +172,8 @@ static func offset(ch: String) -> Vector2:
 			return Vector2(0, 16.0 - Ben.HALF_HEIGHT)
 		"!":
 			return Vector2(0, -16)
+		"w":
+			return Vector2(0, 16)  # its waterline is the bottom of its cell
 	if is_tile(ch) or is_cell(ch):
 		return Vector2(-16, -16)  # cells are drawn from their top-left corner
 	return Vector2.ZERO
@@ -187,6 +191,8 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-12, -22, 24, 38)
 		"i":
 			return Rect2(-18, -12, 36, 28)
+		"w":
+			return Rect2(-56, -42, 112, 66)
 		"s":
 			return Rect2(-34, -24, 68, 40)
 		"n":
@@ -399,6 +405,8 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 			Zombie.draw_zombie(ci, Vector2.ZERO, -1.0, 0.0, 0, 1.0, false)
 		"i":
 			Gremlin.draw_gremlin(ci, Vector2.ZERO, -1.0, 0.0, 0)
+		"w":
+			RubberDuck.draw_duck(ci, 1.0, 0.0, 0.0)
 		"s":
 			Spider.draw_spider(ci, Vector2.ZERO, 0.0, 0.0)
 		"n":

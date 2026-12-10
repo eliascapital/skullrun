@@ -12,7 +12,9 @@ route from P to E (Dijkstra over the places the skull can stand), with:
   - a fixed time for each boss fight (BOSS_TIME below, read from the bosses'
     attack timings: the shortest fight, hitting the boss at every chance).
 Enemies, flame jet waits and moving platforms (treated as standing still at
-both ends) are ignored, so the route is a little faster than real life:
+both ends) are ignored, so the route is a little faster than real life.
+Rubber ducks `w` are a floor in the search, so each ride adds the time the
+duck's slow drift really takes (DUCK_SPEED) over running it.
 HUMAN_SLACK gives a bit back for reaction time.
 
 With --write it puts the result in the level file as an `s_time:` line (the
@@ -37,6 +39,7 @@ HUMAN_SLACK = (1.1, 1.0)  # S time = route time * 1.1 + 1 s
 # can't get through (soul vents in pits, some moving platforms): about the
 # speed of the fastest routes on the levels it does finish.
 FALLBACK_SPEED = 12.0
+DUCK_SPEED = 130.0  # rubber_duck.gd SPEED: you can't go faster than the current
 
 # Seconds for the shortest fight, from waking the boss to the exit appearing.
 BOSS_TIME = {
@@ -259,6 +262,7 @@ def s_time(path, verbose=False):
             return None
         total += frames / 60.0
         i += 1
+    total += sum(px / DUCK_SPEED - px / RUN for px in lv.duck_rides)
     slack = total * HUMAN_SLACK[0] + HUMAN_SLACK[1]
     return math.ceil(slack * 2.0) / 2.0  # round up to half seconds
 
