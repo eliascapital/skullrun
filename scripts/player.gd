@@ -58,6 +58,8 @@ const FLOAT_TIME := 3.0  # stolen ghost float
 const FLOAT_FALL := 110.0
 const THUMP_RADIUS := 5.0 * 32.0  # stolen troll thump: stuns enemies this close
 const THUMP_STUN := 3.0
+const WEB_SLOW := 0.25  # stuck in a web: you move at a quarter of your speed (75% slower)...
+const WEB_JUMP := 0.7  # ...jump a bit lower, and can't dash
 
 var can_double_jump := true
 var can_dash := true
@@ -129,6 +131,11 @@ var cooldowns := {}
 var active := {}
 ## Jett's scarecrow form: enemies don't notice the skull (they check this).
 var unseen := false
+## Spider webs (web_patch.gd, King Goliath's web shots): seconds left stuck in
+## a web. Slow, low jumps, no dash.
+var webbed := 0.0
+## King Goliath's hyperbeam: seconds left with LEFT and RIGHT swapped.
+var confused := 0.0
 ## Risaan: the power he got from the last enemy he ate ("" = none, see
 ## Abilities.STOLEN), and seconds until he spits that enemy back out.
 var stolen := ""
@@ -236,6 +243,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var dir := Input.get_axis("move_left", "move_right")
+	if confused > 0.0:
+		confused -= delta
+		dir = -dir
+	if webbed > 0.0:
+		webbed -= delta
 	if not has_moved and (not is_zero_approx(dir) or Input.is_action_just_pressed("jump")
 			or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("move_down")):
 		has_moved = true
@@ -322,7 +334,10 @@ func _physics_process(delta: float) -> void:
 			var accel := GROUND_ACCEL if on_floor else AIR_ACCEL
 			if is_zero_approx(dir) and on_floor:
 				accel = GROUND_FRICTION
-			velocity.x = move_toward(velocity.x, dir * RUN_SPEED, accel * delta)
+			var top := RUN_SPEED * (WEB_SLOW if webbed > 0.0 else 1.0)
+			velocity.x = move_toward(velocity.x, dir * top, accel * delta)
+			if webbed > 0.0:
+				velocity.x = clampf(velocity.x, -top, top)
 		# fall (slowly, if you're pressing into a wall) - or float up a soul vent
 		if _wind_time > 0.0:
 			_wind_time -= delta
@@ -350,7 +365,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_released("jump") and velocity.y * g < 0.0 and not _launched:
 			velocity.y *= JUMP_CUT
 		# dash (never on ice)
-		if can_dash and _dash_ready and not _on_ice and Input.is_action_just_pressed("dash"):
+		if can_dash and _dash_ready and not _on_ice and webbed <= 0.0 and Input.is_action_just_pressed("dash"):
 			_dash_ready = false
 			_dash_time = DASH_TIME
 			_blast_time = 0.0
@@ -727,7 +742,7 @@ func _wall_jump() -> void:
 
 
 func _jump(v: float) -> void:
-	velocity.y = v
+	velocity.y = v * (WEB_JUMP if webbed > 0.0 else 1.0)
 	_coyote = 0.0
 	_buffer = 0.0
 	_launched = false
@@ -743,6 +758,26 @@ func launch(v: float) -> void:
 	_dash_ready = true
 	_dash_time = 0.0
 	_squash = Vector2(0.7, 1.35)
+
+
+## Sticks the skull in a spider web for at least `seconds` (web_patch.gd
+## calls this every frame the skull is in a web).
+func web(seconds: float) -> void:
+	if webbed <= 0.0:
+		_dash_time = 0.0
+		_rolling = false
+	webbed = maxf(webbed, seconds)
+
+
+func is_webbed() -> bool:
+	return webbed > 0.0
+
+
+## King Goliath's hyperbeam: LEFT and RIGHT are swapped for `seconds`.
+func confuse(seconds: float) -> void:
+	if confused <= 0.0:
+		Sfx.play("warp", 0.6)
+	confused = maxf(confused, seconds)
 
 
 ## Called when the skull lands on an enemy's head.
@@ -827,6 +862,8 @@ func die(fell: bool = false) -> void:
 	_rolling = false
 	_lunge_time = 0.0
 	_float_time = 0.0
+	webbed = 0.0
+	confused = 0.0
 	velocity = Vector2.ZERO
 	_dash_time = 0.0
 	_slamming = false
@@ -859,6 +896,8 @@ func respawn() -> void:
 	_rolling = false
 	_roll_spin = 0.0
 	_safe_time = RESPAWN_SAFE_TIME
+	webbed = 0.0
+	confused = 0.0
 	camera.reset_smoothing()
 	respawned.emit()
 
@@ -988,6 +1027,28 @@ func _draw() -> void:
 				draw_circle(Vector2(side * 10.0 + facing * 2.0, 6.0), 5.5, _bone().darkened(0.08))
 	draw_set_transform(Vector2.ZERO)
 	_draw_ability_fx()
+	if webbed > 0.0:
+		draw_web_wrap(self, Vector2.ZERO, _time, minf(webbed / 0.4, 1.0))
+	if confused > 0.0:
+		# a red swirl and swapped arrows over the skull
+		var a := 1.0 if confused > 1.0 else 0.5 + 0.5 * sin(_time * 20.0)
+		var red := Color(Color("ff3b4a"), 0.85 * a)
+		draw_arc(Vector2(0, -26), 7.0, _time * 6.0, _time * 6.0 + 4.5, 12, red, 2.5, true)
+		draw_arc(Vector2(0, -26), 3.0, _time * 6.0 + PI, _time * 6.0 + PI + 4.0, 8, red, 2.0, true)
+		for s in [-1.0, 1.0]:
+			var tip := Vector2(s * 20.0, -26.0)
+			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-s * 6.0, -4.0), tip + Vector2(-s * 6.0, 4.0)]), red)
+
+
+## White silk strands wrapped round the skull (`a` fades them in and out).
+static func draw_web_wrap(ci: CanvasItem, c: Vector2, t: float, a: float) -> void:
+	var silk := Color(0.95, 0.95, 1.0, 0.75 * a)
+	for i in 5:
+		var ang := i * 0.63 + sin(t * 2.0 + i) * 0.08
+		var d := Vector2(cos(ang), sin(ang)) * 17.0
+		ci.draw_line(c - d, c + d, silk, 1.3)
+	ci.draw_arc(c, 11.0, 0.0, TAU, 14, Color(silk, 0.5 * a), 1.0)
+	ci.draw_arc(c, 16.0, 0.0, TAU, 18, Color(silk, 0.4 * a), 1.0)
 
 
 ## Skull Rain, sword swings, thumps and web lines (drawn around the skull).

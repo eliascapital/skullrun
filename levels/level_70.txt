@@ -1,0 +1,83 @@
+name: King of the Nest
+theme: nest
+about: Boss: King Goliath of the Nest, a giant spider king. Webs, poison spit, eggs, a brain beam and a silk cage
+abilities: jump double dash wall slam
+s_time: 85.0
+banner: THE THRONE OF THE NEST\nThe spider king is waiting.\nJump on his head while he refills his silk!
+
+; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice
+;           ^ spikes   ~ lava/acid   o soul gem   P start   E exit portal   C checkpoint   K L bosses
+;           G ghost (left/right)   B bat (up/down)   S skeleton (stomp it!)   R wraith (chases you)
+;           J jump pad   W soul vent   T skull spitter   H cracked block (slam it!)   F flame jet
+;           : reverse-gravity zone   v ceiling spikes   a-h warp portals (two of each letter)
+;           M moving platform (left/right)   V moving platform (up/down)   1-9 hint signs
+;           Y / Z where the Reaper starts / stops chasing you
+;           Q witch (throws potions)   m hidden magma (looks like ground until you're close)
+;           > < cannon (fires up-right / up-left)   D skeleton guard (spear!)   A Alethea the Happy Clown
+;           N snake (rears up, then lunges)   U olive (waddles, then charges)   % fake wall (walk right through)
+;           t cave troll (bounce on him!)   ! falling stalactite   O Jett the Scarecrow
+;           r the Reaper (survive him!)   & Griselda   k skeleton horse rider (jump on the horse's head!)
+;           ? vanishing block (you can't see it up close)   = cloud
+;           q baby unicorn in a cage   u Alexandra the Unicorn
+;           + key (it follows you, but drops off if you double jump or dash)
+;           [ locked door (bring a key!)   ] where that door leads   z zombie (throws its head!)
+;           i gremlin (you only see it up close; jump on its head!)   n Ben the Zombie
+;           s spider (runs up and down, right through the rock: don't touch it!)
+;           x sticky web (slows you down, no dash)   0 spider egg (jump on it before it hatches!)
+;           y black widow (chases you: slam it twice!)   j King Goliath
+; Blocks separated by a blank line are placed left-to-right. See levels/README.md.
+; Part 1: three spiders in a row. Find the gaps
+; Part 2: across the crumbling bridge, then a gremlin
+; Part 3: up the wall-jump shaft, then over the egg sacs
+; Part 4: slam down through the cracked rock, into the key room
+; Part 5: a zombie, then ride the soul vent
+; Part 6: the high path. A hidden way down
+; Part 7: the last spiders. Run for the exit!
+---
+; Part 1: the last hall before the throne. Mind the webs
+########################################
+########################################
+.............s.............s............
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+........................................
+....................oo..................
+.........o.....................o....o...
+..................................######
+....................xx............######
+..P.................xx............######
+########################################
+########################################
+########################################
+########################################
+
+; Part 2: King Goliath's throne room. Jump on him while he refills his silk
+########################################
+########################################
+########################################
+########################################
+########################################
+########################################
+......................................##
+......................................##
+......................................##
+......................................##
+......................................##
+..C...................................##
+######................................##
+######..............o.................##
+######......o.........................##
+######................................##
+######................................##
+######......................j.....E...##
+########################################
+########################################
+########################################
+########################################

@@ -58,6 +58,8 @@ const MOBS := {
 	"ghost": {"reach": 20.0, "steal": "float"},
 	"wraith": {"reach": 24.0, "steal": "float"},
 	"spider": {"reach": 18.0, "steal": "web"},
+	"black_widow": {"reach": 16.0, "steal": "web"},
+	"spider_egg": {"reach": 12.0, "steal": "web"},
 	"skull_spitter": {"reach": 22.0, "steal": "fireball"},
 }
 

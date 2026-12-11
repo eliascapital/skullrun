@@ -56,6 +56,10 @@ const KeyDoor = preload("res://scripts/objects/key_door.gd")
 const Zombie = preload("res://scripts/objects/zombie.gd")
 const Gremlin = preload("res://scripts/objects/gremlin.gd")
 const Ben = preload("res://scripts/objects/ben.gd")
+const KingGoliath = preload("res://scripts/objects/king_goliath.gd")
+const WebPatch = preload("res://scripts/objects/web_patch.gd")
+const SpiderEgg = preload("res://scripts/objects/spider_egg.gd")
+const BlackWidow = preload("res://scripts/objects/black_widow.gd")
 const Spider = preload("res://scripts/objects/spider.gd")
 const Horde = preload("res://scripts/horde.gd")
 
@@ -74,7 +78,7 @@ var height := 0
 
 var player: Player
 var hud: Hud
-var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra or Ben
+var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra, Ben or King Goliath
 var boss_name := ""
 var reaper: Reaper
 var reaper_boss: ReaperBoss  # the Reaper fighting you himself, before Jett
@@ -99,6 +103,8 @@ var zombies: Array = []
 var gremlins: Array = []
 var ducks: Array = []  # rubber ducks `w` floating on the sludge (level 60)
 var spiders: Array = []
+var eggs: Array = []  # spider eggs `0` (they come back when the skull respawns)
+var widows: Array = []  # black widows `y` from the map (they go home when the skull respawns)
 var objects: Node2D
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
@@ -398,7 +404,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n":
+				"K", "L", "A", "O", "u", "n", "j":
 					if c == "K":
 						boss = BoneKing.new()
 						boss.position = center + Vector2(0, -28)
@@ -415,6 +421,10 @@ func _build_objects() -> Vector2:
 						boss = Alexandra.new()
 						boss.position = center + Vector2(0, 16.0 - Alexandra.FEET)
 						boss_name = Alexandra.BOSS_NAME
+					elif c == "j":
+						boss = KingGoliath.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = KingGoliath.BOSS_NAME
 					elif c == "n":
 						boss = Ben.new()
 						boss.position = center + Vector2(0, 16.0 - Ben.HALF_HEIGHT)
@@ -620,6 +630,24 @@ func _build_objects() -> Vector2:
 					spd.position = Vector2(center.x, clampf(center.y, spd.top_y, spd.bottom_y))
 					objects.add_child(spd)
 					spiders.append(spd)
+				"x":
+					var wb := WebPatch.new()
+					wb.position = corner
+					objects.add_child(wb)
+				"0":
+					var egg := SpiderEgg.new()
+					egg.position = center + Vector2(0, 16.0 - SpiderEgg.RADIUS)
+					egg.is_solid = is_solid_at
+					egg.level = self
+					objects.add_child(egg)
+					eggs.append(egg)
+				"y":
+					var bw := BlackWidow.new()
+					bw.position = center + Vector2(0, 16.0 - BlackWidow.FEET)
+					bw.is_solid = is_solid_at
+					bw.level = self
+					objects.add_child(bw)
+					widows.append(bw)
 				"$":
 					var cpic := CollabPicture.new()
 					cpic.position = center
@@ -750,6 +778,12 @@ func _build_player(start: Vector2) -> void:
 		zb.player = player
 	for gr in gremlins:
 		gr.player = player
+	for eg in eggs:
+		eg.player = player
+		player.respawned.connect(eg.reset)
+	for bw in widows:
+		bw.player = player
+		player.respawned.connect(bw.reset)
 	for dk in ducks:
 		dk.player = player
 		player.respawned.connect(dk.reset)

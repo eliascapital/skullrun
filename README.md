@@ -1,8 +1,8 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 65 levels,
-collect soul gems, face six bosses, fall upward through the Abyss, and find hidden keys in the
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 70 levels,
+collect soul gems, face seven bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
 Or press **GAMEMODE** and try **THE HORDE**: skeletons and zombies keep coming, and every wave you clear wins gems.
@@ -120,6 +120,11 @@ menu (it asks first).
 | 63 | The Egg Chamber | A jump pad, a wall-jump shaft, a key hidden inside the nest wall, and a soul vent over a wall too tall to jump |
 | 64 | Web of Secrets | Slam into a hidden tunnel, walk through a wall that isn't there, stomp a zombie and hop the islands over the venom |
 | 65 | Heart of the Nest | Everything together: rows of spiders, a crumbling bridge, a wall-jump shaft, a key under cracked rock, a zombie, a soul vent and a hidden way down |
+| 66 | Sticky Webs | **Sticky webs** make you slow and stop your dash: jump over them, keep your hops small under a web roof |
+| 67 | Egg Sacs | **Spider eggs**: jump on them before they hatch. What hatches is a **black widow**: ground slam it twice |
+| 68 | Widow Run | Black widows chase you, even up a wall-jump shaft. Slam one through cracked rock, or outrun them |
+| 69 | The Royal Nursery | Eggs, widows, webs and spiders together, and a key in the den under the rock |
+| 70 | King of the Nest | **Boss**: **King Goliath of the Nest**, the giant spider king. Dodge his webs and poison spit, then his eggs, brain beam, silk cage and fang smash in NEST MODE. Jump on him while he refills his silk, 5 times! |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -212,6 +217,21 @@ rock and the ledges, much faster than bats. At the floor a spider flips upside d
 to the ceiling, then flips back and drops down again. Touching one is the end of you, and you
 can't stomp it, so watch it: when it's up high, run past!
 
+Deeper in (levels 66–70) the nest gets sticky. **Sticky webs** make the skull slow, low-jumping and
+unable to dash, so jump over them. **Spider eggs** wobble when you come near and hatch two seconds
+later, so jump on them first. What hatches is a **black widow**: it runs after you (a little slower
+than you run) and climbs up walls. Touching it is the end of you and jumping on it just bounces you
+off: **ground slam it twice**.
+
+**King Goliath of the Nest** (level 70) is the giant spider king. He hangs from the ceiling of his
+throne room until you come in. With **green eyes** he shoots **webs** (stuck = slow, no dash), and
+right after a web comes his **poison spit**: a blob that splits into two globules when it misses,
+and each of those into two droplets. At 3 hits left his eyes go **red: NEST MODE**. He climbs to the
+ceiling and **lays eggs**, fires a red **hyperbeam** that swaps LEFT and RIGHT for 5 seconds (and
+knocks out a skull that's stuck in a web), traps you in a flashing **silk cage** (touch the strings
+and you're out) and **smashes his fangs** into the floor, sending fireballs both ways. After every
+three attacks he's out of silk and crouches down to refill: jump on him then. Five hits.
+
 ### THE HORDE (GAMEMODE on the title screen)
 
 **GAMEMODE** has two choices: **CLASSIC** (the levels, the same as PLAY) and **THE HORDE**.
@@ -279,7 +299,7 @@ scripts/skins.gd       skull skins: the shop list, hats, and their drawing code
 scripts/pixel_skins.gd the pixel-art pack skins (Medieval Pack, The Skullsons)
 scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
-levels/                level_01.txt … level_60.txt, and horde.txt (THE HORDE's arena)
+levels/                level_01.txt … level_70.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```

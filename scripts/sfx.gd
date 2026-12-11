@@ -60,6 +60,9 @@ func _ready() -> void:
 	_streams["spit"] = _make([[180, 900, 0.1, "noise", 0.3], [700, 300, 0.12, "triangle", 0.2]])
 	_streams["morph"] = _make([[300, 1400, 0.15, "triangle", 0.3], [1400, 700, 0.1, "square", 0.18], [700, 1600, 0.15, "triangle", 0.25]])
 	_streams["burp"] = _make([[110, 70, 0.3, "saw", 0.35], [90, 60, 0.25, "noise", 0.2]])
+	_streams["thwip"] = _make([[1400, 500, 0.09, "noise", 0.18], [700, 300, 0.08, "triangle", 0.15]])
+	_streams["hatch"] = _make([[1800, 900, 0.04, "noise", 0.2], [1200, 700, 0.05, "noise", 0.18], [500, 900, 0.08, "square", 0.12]])
+	_streams["beam"] = _make([[220, 220, 0.08, "saw", 0.16], [240, 200, 0.12, "saw", 0.2], [200, 260, 0.12, "saw", 0.2], [260, 140, 0.18, "saw", 0.18]])
 
 
 func play(sound: String, pitch: float = 1.0) -> void:

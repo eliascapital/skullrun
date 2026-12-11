@@ -3,6 +3,7 @@ extends Area2D
 
 var dir := 1.0
 var speed := 190.0
+var color := Color("8cff5a")  # King Goliath's fireballs are orange
 var is_solid: Callable
 var _age := 0.0
 
@@ -31,7 +32,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var c := Color("8cff5a")
+	var c := color
 	for i in 4:
 		draw_circle(Vector2(-dir * (5.0 + i * 5.0), sin(_age * 20.0 + i) * 1.5), 5.0 - i, Color(c, 0.35 - i * 0.07))
 	draw_circle(Vector2.ZERO, 10.0, Color(c, 0.15))

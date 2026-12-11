@@ -34,12 +34,16 @@ const Jett = preload("res://scripts/objects/jett.gd")
 const Alexandra = preload("res://scripts/objects/alexandra.gd")
 const Reaper = preload("res://scripts/objects/reaper.gd")
 const RubberDuck = preload("res://scripts/objects/rubber_duck.gd")
+const WebPatch = preload("res://scripts/objects/web_patch.gd")
+const SpiderEgg = preload("res://scripts/objects/spider_egg.gd")
+const BlackWidow = preload("res://scripts/objects/black_widow.gd")
+const KingGoliath = preload("res://scripts/objects/king_goliath.gd")
 
 const TILE_CHARS := "#-I=m"
-const CELL_CHARS := "%?*:XH^v~FMV"
-const BOSS_CHARS := "KLAOun"
+const CELL_CHARS := "%?*:XH^v~FMVx"
+const BOSS_CHARS := "KLAOunj"
 ## Only one of each of these in a level (all the bosses count as one).
-const UNIQUE_CHARS := "PEYZKLAOun"
+const UNIQUE_CHARS := "PEYZKLAOunj"
 const SIGN := "1"  # the palette's sign: placing it picks the next free number
 
 ## The warp portal colours (the same as level.gd's WARP_COLORS).
@@ -71,6 +75,7 @@ const TABS := [
 		["F", "FLAME JET", "Blasts fire every 3 seconds."],
 		["!", "STALACTITE", "Falls when you run under it. Hang it from a ceiling."],
 		["T", "SKULL SPITTER", "Spits fireballs along the ground."],
+		["x", "STICKY WEB", "Makes you slow, and you can't dash in it."],
 	]],
 	["ENEMIES", [
 		["S", "SKELETON", "Walks back and forth. Stomp it!"],
@@ -86,6 +91,8 @@ const TABS := [
 		["k", "HORSE RIDER", "Swings a flaming sword. Jump on the horse!"],
 		["z", "ZOMBIE", "Throws its head at you!"],
 		["i", "GREMLIN", "Hides until you're close, pops up under you. Jump on it!"],
+		["0", "SPIDER EGG", "Jump on it before it hatches a black widow!"],
+		["y", "BLACK WIDOW", "Runs after you, even up walls. Slam it twice!"],
 	]],
 	["STUFF", [
 		["P", "START", "Where the skull starts. You can move it."],
@@ -118,6 +125,7 @@ const TABS := [
 		["O", "JETT THE SCARECROW", "Needs a room 30 wide with a ceiling 11 up."],
 		["u", "ALEXANDRA", "The unicorn! Needs a room 30 tiles wide."],
 		["n", "BEN THE ZOMBIE", "Stomp him when his head is off. Needs a room 30 wide."],
+		["j", "KING GOLIATH", "The spider king! Room 30 wide, ceiling 11 up. Jump on him when he refills."],
 		["Y", "REAPER CHASE", "The Reaper starts chasing you here!"],
 		["Z", "CHASE END", "The Reaper stops chasing you here."],
 	]],
@@ -170,6 +178,12 @@ static func offset(ch: String) -> Vector2:
 			return Vector2(0, 16.0 - Gremlin.FEET)
 		"n":
 			return Vector2(0, 16.0 - Ben.HALF_HEIGHT)
+		"j":
+			return Vector2(0, 16)  # his feet are on the floor
+		"0":
+			return Vector2(0, 16.0 - SpiderEgg.RADIUS)
+		"y":
+			return Vector2(0, 16.0 - BlackWidow.FEET)
 		"!":
 			return Vector2(0, -16)
 		"w":
@@ -197,6 +211,12 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-34, -24, 68, 40)
 		"n":
 			return Rect2(-34, -106, 68, 122)
+		"j":
+			return Rect2(-140, -126, 280, 142)
+		"0":
+			return Rect2(-14, -12, 28, 28)
+		"y":
+			return Rect2(-18, -10, 36, 24)
 		"D":
 			return Rect2(-22, -40, 44, 56)
 		"Q":
@@ -240,6 +260,8 @@ static func draw_cell(ci: CanvasItem, g: Array, x: int, y: int, colors: Dictiona
 	var hz: Color = colors["hazard"]
 	var liquid: Color = colors["liquid"]
 	match ch:
+		"x":
+			WebPatch.draw_web(ci, Rect2(p, Vector2(T, T)), x * 0.7 + y * 0.3)
 		"%":
 			TileChunk.draw_block(ci, g, x, y, colors, 0.55)
 			_dashed_box(ci, p, Color(1, 1, 1, 0.5))
@@ -411,6 +433,12 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 			Spider.draw_spider(ci, Vector2.ZERO, 0.0, 0.0)
 		"n":
 			Ben.draw_ben(ci, -1.0, 0.0, 0, true, false)
+		"j":
+			KingGoliath.draw_goliath(ci, -1.0, 0.0, 0.0)
+		"0":
+			SpiderEgg.draw_egg(ci, Vector2.ZERO)
+		"y":
+			BlackWidow.draw_widow(ci, Vector2.ZERO, -1.0, 0.0, 0.0)
 		"!":
 			FallingStalactite.draw_stalactite(ci, colors["tile_light"], false)
 		"T":
