@@ -1,0 +1,186 @@
+extends RefCounted
+## Skin abilities: what a skin can do besides looking good. A skin lists them
+## in its "abilities" (scripts/skins.gd); a legendary pack skin's single
+## "power" counts as a one-ability list. The player (scripts/player.gd, under
+## "Skin abilities") does the actual work, the HUD shows a badge for each one
+## and touch screens get a button for each one that has a key.
+##
+## To add an ability: add it to LIST and give it a branch in
+## `player._use_ability` (and an icon in `draw_icon`).
+##
+## An ability's entry:
+##   name, how      its name and a one-line "how to use it" for the shop
+##   cooldown       seconds before it can be used again (after it ends, if it lasts)
+##   time           how long it lasts once used (0 = it happens at once)
+##   key            false = no key of its own (passive, or held UP for the roll)
+##   slot           which key it always sits on (0 = C, 1 = V, 2 = B); others
+##                  take the free keys in order
+##   hint           what the HUD shows instead of a key letter
+
+const LIST := {
+	"fire": {"name": "Dragon fire", "how": "Press C to breathe fire!", "cooldown": 15.0},
+	"roll": {"name": "Wall roll", "how": "Hold UP at a wall to roll up it!", "cooldown": 15.0,
+		"key": false, "hint": "UP"},
+	"morph": {"name": "Translutional Morph", "how": "Turn into Risaan, Jett or Aiden (and back)!",
+		"cooldown": 1.0, "slot": 2},
+	"rain": {"name": "Skull Rain", "how": "Can't be hurt for 1 minute, and everything you touch is beaten. Even bosses!",
+		"cooldown": 30.0, "time": 60.0},
+	"jumps": {"name": "Infinite Jumps", "how": "Jump again and again in the air, as high as you like!",
+		"key": false, "hint": "JUMP"},
+	"eat": {"name": "Goat Snack", "how": "Eat an enemy to get its power! Press it again to use the power.",
+		"cooldown": 1.0},
+	"bleat": {"name": "Goat Bleat", "how": "BAAA! Every enemy on the screen is stunned for 5 seconds.",
+		"cooldown": 15.0, "time": 5.0},
+	"scarecrow": {"name": "Scarecrow", "how": "Be Jett the Scarecrow for 15 seconds. Enemies don't notice you!",
+		"cooldown": 15.0, "time": 15.0},
+	"bread": {"name": "Bread Throw", "how": "Throw bread at enemies!", "cooldown": 1.0},
+	"build": {"name": "Master Builder", "how": "Stop the level and move, add or take away blocks and enemies!",
+		"cooldown": 1.0},
+}
+
+## The input action for each key slot, and what the HUD calls it.
+const ACTIONS := ["power", "power2", "power3"]
+const KEY_NAMES := ["C", "V", "B"]
+
+## Every enemy the abilities know about, by its script's file name: how close
+## (px, from its middle) counts as touching it, and what Risaan gets for eating
+## one (a STOLEN power). Bosses are never on this list.
+const MOBS := {
+	"skeleton": {"reach": 20.0, "steal": "bone"},
+	"skeleton_guard": {"reach": 24.0, "steal": "spear"},
+	"snake": {"reach": 22.0, "steal": "lunge"},
+	"olive": {"reach": 20.0, "steal": "lunge"},
+	"witch": {"reach": 26.0, "steal": "potion"},
+	"zombie": {"reach": 24.0, "steal": "head"},
+	"gremlin": {"reach": 18.0, "steal": "pop"},
+	"troll": {"reach": 36.0, "steal": "thump"},
+	"horse_rider": {"reach": 42.0, "steal": "sword"},
+	"ghost": {"reach": 20.0, "steal": "float"},
+	"wraith": {"reach": 24.0, "steal": "float"},
+	"spider": {"reach": 18.0, "steal": "web"},
+	"skull_spitter": {"reach": 22.0, "steal": "fireball"},
+}
+
+## Powers Risaan gets from eating an enemy: name and what it does ("shot" =
+## throws a `look` that beats the first enemy it hits, like dragon fire).
+const STOLEN := {
+	"bone": {"name": "Bone Toss", "do": "shot", "look": "bone"},
+	"fireball": {"name": "Fireball", "do": "shot", "look": "fire"},
+	"potion": {"name": "Potion Toss", "do": "shot", "look": "potion"},
+	"head": {"name": "Head Throw", "do": "shot", "look": "head"},
+	"spear": {"name": "Spear Jab", "do": "sword"},
+	"sword": {"name": "Flaming Sword", "do": "sword"},
+	"lunge": {"name": "Lunge", "do": "lunge"},
+	"pop": {"name": "Gremlin Pop", "do": "pop"},
+	"web": {"name": "Web Zip", "do": "zip"},
+	"thump": {"name": "Troll Thump", "do": "thump"},
+	"float": {"name": "Ghost Float", "do": "float"},
+}
+
+## How long Risaan can keep an eaten enemy in his mouth before spitting it out.
+const MOUTH_TIME := 1.0
+
+
+static func info(id: String) -> Dictionary:
+	return LIST.get(id, {})
+
+
+## The abilities a skin has, in order.
+static func of(skin: Dictionary) -> Array:
+	if skin.has("abilities"):
+		return (skin["abilities"] as Array).duplicate()
+	if skin.get("power", "") != "":
+		return [skin["power"]]
+	return []
+
+
+static func has_key(id: String) -> bool:
+	return info(id).get("key", true)
+
+
+## Which key (0 = C, 1 = V, 2 = B) each ability with a key sits on.
+static func slots(list: Array) -> Dictionary:
+	var out := {}
+	var used := {}
+	for id in list:
+		if has_key(id) and info(id).has("slot"):
+			out[id] = int(info(id)["slot"])
+			used[out[id]] = true
+	var next := 0
+	for id in list:
+		if not has_key(id) or out.has(id):
+			continue
+		while used.has(next):
+			next += 1
+		if next >= ACTIONS.size():
+			break
+		out[id] = next
+		used[next] = true
+	return out
+
+
+## The enemy kind of a node (its script's file name), or "" if it isn't one.
+static func mob_kind(node: Object) -> String:
+	if node == null or not is_instance_valid(node) or node.get_script() == null:
+		return ""
+	var kind: String = (node.get_script() as Script).resource_path.get_file().get_basename()
+	return kind if MOBS.has(kind) else ""
+
+
+## A little picture of an ability (HUD badges and touch buttons), centred on `c`.
+static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float) -> void:
+	match id:
+		"fire":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9) * s, c + Vector2(5, -1) * s,
+				c + Vector2(6, 4) * s, c + Vector2(0, 8) * s, c + Vector2(-6, 4) * s, c + Vector2(-5, -2) * s,
+				c + Vector2(-2, 1) * s]), Color(Color("ff8c2a"), a))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -1) * s, c + Vector2(3, 4) * s,
+				c + Vector2(0, 7) * s, c + Vector2(-3, 4) * s]), Color(Color("ffe14d"), a))
+		"roll":
+			ci.draw_arc(c, 6.5 * s, 0.0, TAU, 20, Color(Color("e88090"), a), 5.0 * s, true)
+			ci.draw_arc(c, 9.0 * s, 0.0, TAU, 20, Color(Color("e8dcc8"), a), 1.5 * s, true)
+		"morph":
+			# two arrows chasing each other round
+			ci.draw_arc(c, 6.5 * s, 0.3, PI - 0.3, 12, Color(Color("c77dff"), a), 2.5 * s, true)
+			ci.draw_arc(c, 6.5 * s, PI + 0.3, TAU - 0.3, 12, Color(Color("5ef2c2"), a), 2.5 * s, true)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-9, -1) * s, c + Vector2(-4, -1) * s,
+				c + Vector2(-6.5, 3) * s]), Color(Color("c77dff"), a))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(9, 1) * s, c + Vector2(4, 1) * s,
+				c + Vector2(6.5, -3) * s]), Color(Color("5ef2c2"), a))
+		"rain":
+			for p in [Vector2(-4, -4), Vector2(4, -1), Vector2(-2, 5)]:
+				ci.draw_circle(c + p * s, 3.2 * s, Color(Color("ece4d0"), a))
+				ci.draw_rect(Rect2(c + (p + Vector2(-1.6, -0.6)) * s, Vector2(1.2, 1.2) * s), Color(Color("e63946"), a))
+				ci.draw_rect(Rect2(c + (p + Vector2(0.4, -0.6)) * s, Vector2(1.2, 1.2) * s), Color(Color("e63946"), a))
+		"jumps":
+			for dy in [-5.0, 0.0, 5.0]:
+				ci.draw_polyline(PackedVector2Array([c + Vector2(-6, dy + 3) * s, c + Vector2(0, dy - 3) * s,
+					c + Vector2(6, dy + 3) * s]), Color(Color("7cff6b"), a), 2.0 * s, true)
+		"eat":
+			# an open mouth with teeth
+			ci.draw_circle(c, 8.0 * s, Color(Color("d8d0c0"), a))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, 0), c + Vector2(9, -6) * s,
+				c + Vector2(9, 6) * s]), Color(0.1, 0.05, 0.05, a))
+			ci.draw_circle(c + Vector2(-2, -4) * s, 1.5 * s, Color(0.1, 0.05, 0.05, a))
+		"bleat":
+			# sound rings
+			for i in 3:
+				ci.draw_arc(c + Vector2(-6, 0) * s, (4.0 + i * 3.5) * s, -0.8, 0.8, 10, Color(Color("ffe14d"), a), 1.8 * s, true)
+		"scarecrow":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-9, -2) * s, c + Vector2(0, -10) * s,
+				c + Vector2(9, -2) * s]), Color(Color("8a6a3a"), a))
+			ci.draw_circle(c + Vector2(0, 3) * s, 6.0 * s, Color(Color("f08a24"), a))
+			ci.draw_rect(Rect2(c + Vector2(-3, 1) * s, Vector2(2, 2) * s), Color(Color("ffd166"), a))
+			ci.draw_rect(Rect2(c + Vector2(1, 1) * s, Vector2(2, 2) * s), Color(Color("ffd166"), a))
+		"bread":
+			ci.draw_rect(Rect2(c + Vector2(-8, -4) * s, Vector2(16, 10) * s), Color(Color("c8843a"), a))
+			ci.draw_circle(c + Vector2(-4, -4) * s, 4.5 * s, Color(Color("c8843a"), a))
+			ci.draw_circle(c + Vector2(4, -4) * s, 4.5 * s, Color(Color("c8843a"), a))
+			ci.draw_rect(Rect2(c + Vector2(-6, -3) * s, Vector2(12, 7) * s), Color(Color("f4dca0"), a))
+		"build":
+			# a lego brick
+			ci.draw_rect(Rect2(c + Vector2(-9, -3) * s, Vector2(18, 10) * s), Color(Color("e8302a"), a))
+			for x in [-5.0, 5.0]:
+				ci.draw_rect(Rect2(c + Vector2(x - 2.5, -6.5) * s, Vector2(5, 3.5) * s), Color(Color("ff6a5a"), a))
+		_:
+			ci.draw_circle(c, 5.0 * s, Color(Config.COLOR_GOLD, a))

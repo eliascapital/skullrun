@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _sees_player() -> bool:
-	if player == null or player.dead:
+	if player == null or player.dead or player.get("unseen"):
 		return false
 	var d := player.global_position - global_position
 	return signf(d.x) == _dir and absf(d.x) < SEE and absf(d.y) < 40.0

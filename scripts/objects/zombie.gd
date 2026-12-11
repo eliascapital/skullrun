@@ -223,7 +223,7 @@ func _look_around(delta: float) -> void:
 
 
 func _sees_player() -> bool:
-	if player == null or player.dead:
+	if player == null or player.dead or player.get("unseen"):
 		return false
 	var d := player.global_position - global_position
 	return signf(d.x) == facing and absf(d.x) < SEE.x and absf(d.x) > CLOSE and absf(d.y) < SEE.y

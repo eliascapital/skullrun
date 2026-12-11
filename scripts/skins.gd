@@ -21,6 +21,7 @@ extends RefCounted
 
 const SkullArt = preload("res://scripts/skull_art.gd")
 const PixelSkins = preload("res://scripts/pixel_skins.gd")
+const LookArt = preload("res://scripts/look_art.gd")
 
 const CUSTOM_ID := "custom"
 const CUSTOM_PRICE := 500000
@@ -122,6 +123,19 @@ const SKINS := [
 		"bone": Color("3a1a5a"), "eye": Color("c890ff"), "hat": "hh_voidcrown", "fx": ""},
 	{"id": "hh_olive", "name": "Screaming Olive", "collab": "hallow",
 		"bone": Color("8aa83a"), "eye": Color("fffbe0"), "hat": "hh_olive", "fx": ""},
+	# The team's skins. Never for sale: each has its own code (Game.SKIN_CODES),
+	# and then it's on the BOUGHT tab. Their "abilities" are in
+	# scripts/abilities.gd; "morph" lists the skins Translutional Morph turns
+	# into; "look" is drawn by scripts/look_art.gd instead of a skull.
+	{"id": "team_skull", "name": "Skull", "team": true, "abilities": ["rain", "jumps", "morph"],
+		"morph": ["team_risaan", "team_jett", "team_aiden"],
+		"bone": Color("ece4d0"), "eye": Color("ffd166"), "hat": "", "fx": ""},
+	{"id": "team_risaan", "name": "Risaan the Goat", "team": true, "abilities": ["eat", "bleat"],
+		"look": "goat", "bone": Color("e6e0d2"), "eye": Color("ffc83a"), "hat": "", "fx": ""},
+	{"id": "team_jett", "name": "Jett the Bread", "team": true, "abilities": ["scarecrow", "bread"],
+		"look": "bread", "bone": Color("f6dfa6"), "eye": Color("ffffff"), "hat": "", "fx": ""},
+	{"id": "team_aiden", "name": "Aiden the Lego", "team": true, "abilities": ["build"],
+		"look": "lego", "bone": Color("ffcd1f"), "eye": Color("1a1408"), "hat": "", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
 ## When a season is over, set "on sale" to false (never delete its skins:
@@ -138,13 +152,8 @@ const PACKS := [
 	{"id": "medieval", "name": "Medieval Pack", "price": 500, "color": Color("d9a441")},
 	{"id": "skullsons", "name": "The Skullsons", "price": 500, "color": Color("f2e47e")},
 ]
-## Legendary skins have a power (the skin's "power"): power id -> [name, how
-## to use it]. After using one it needs POWER_COOLDOWN seconds to charge again.
-const POWER_COOLDOWN := 15.0
-const POWERS := {
-	"fire": ["Dragon fire", "Press C to breathe fire!"],
-	"roll": ["Wall roll", "Hold UP at a wall to roll up it!"],
-}
+## Legendary skins have a power (the skin's "power", an ability in
+## scripts/abilities.gd: "fire" or "roll").
 
 ## Rarity id -> [name, colour] (the colours from the owner's slides).
 const RARITIES := {
@@ -287,6 +296,9 @@ static func draw_skin(ci: CanvasItem, c: Vector2, r: float, skin: Dictionary, ti
 	var bone := bone_color(skin, time)
 	if eye.a == 0.0:
 		eye = eye_color(skin, time)
+	if skin.has("look"):
+		LookArt.draw(ci, c, r, skin["look"], bone, eye, time, look)
+		return
 	if skin.get("fx", "") == "ghost":
 		_draw_ghost_wisps(ci, c, r, bone, time, look)
 	draw_hat_back(ci, c, r, str(skin.get("hat", "")), time, look)

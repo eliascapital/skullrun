@@ -12,7 +12,7 @@ signal pause_pressed
 signal editing_finished
 
 const UI = preload("res://scripts/ui/ui.gd")
-const Skins = preload("res://scripts/skins.gd")
+const Abilities = preload("res://scripts/abilities.gd")
 
 const STICK_RADIUS := 64.0
 const STICK_DEADZONE := 0.3  # how far (0-1) to push sideways before you start running
@@ -21,19 +21,19 @@ const KNOB_RADIUS := 28.0
 const JUMP_RADIUS := 62.0
 const DASH_RADIUS := 46.0
 const PAUSE_RADIUS := 22.0
-const POWER_RADIUS := 38.0  # the Dragon skin's fire button
+const POWER_RADIUS := 36.0  # a skin's ability buttons (C, V and B on a keyboard)
 const STICK_UP := 0.55  # how far (0-1) to push up for the donut's wall roll
 
 ## Each control's place, measured from the screen corner it's anchored to
 ## (so the layout still fits when the screen turns or changes size).
 const CORNERS := {"stick": Vector2(0, 1), "jump": Vector2(1, 1), "dash": Vector2(1, 1), "pause": Vector2(1, 0),
-	"power": Vector2(1, 1)}
+	"power": Vector2(1, 1), "power2": Vector2(1, 1), "power3": Vector2(1, 1)}
 const DEFAULT_LAYOUT := {
 	"stick": Vector2(130, 120), "jump": Vector2(100, 100), "dash": Vector2(232, 78), "pause": Vector2(44, 80),
-	"power": Vector2(200, 196),
+	"power": Vector2(200, 196), "power2": Vector2(300, 160), "power3": Vector2(104, 214),
 }
 const RADII := {"stick": STICK_RADIUS + 8.0, "jump": JUMP_RADIUS, "dash": DASH_RADIUS, "pause": PAUSE_RADIUS,
-	"power": POWER_RADIUS}
+	"power": POWER_RADIUS, "power2": POWER_RADIUS, "power3": POWER_RADIUS}
 
 ## Set by the level. Used to hide the dash button until you have the power
 ## and to hide everything once the level is finished.
@@ -82,7 +82,7 @@ func _process(delta: float) -> void:
 	if not playing and not _held.is_empty():
 		_release_all()
 	_pad.visible = playing or _editing
-	if _editing or (_power_shown() and visible):
+	if _editing or (not player_slots().is_empty() and visible):
 		_pad.queue_redraw()
 
 
@@ -133,9 +133,10 @@ func _touch_down(index: int, pos: Vector2) -> void:
 	if _dash_shown() and pos.distance_to(_pos("dash")) < DASH_RADIUS * 1.5:
 		_press_button(index, "dash")
 		return
-	if _power_shown() and pos.distance_to(_pos("power")) < POWER_RADIUS * 1.4:
-		_press_button(index, "power")
-		return
+	for action in Abilities.ACTIONS:
+		if _shown(action) and pos.distance_to(_pos(action)) < POWER_RADIUS * 1.3:
+			_press_button(index, action)
+			return
 	# everywhere else belongs to the joystick or the jump button, whichever is
 	# nearer; the joystick appears under your thumb
 	if pos.distance_to(_pos("stick")) < pos.distance_to(_pos("jump")):
@@ -318,16 +319,25 @@ func _dash_shown() -> bool:
 	return player == null or player.can_dash
 
 
-## The fire button only shows up for the Dragon skin.
-func _power_shown() -> bool:
-	return player != null and player.power == "fire"
+## Ability id -> its key slot (0 = "power", 1 = "power2", 2 = "power3").
+func player_slots() -> Dictionary:
+	return player.slots if player != null else {}
+
+
+## The ability on an ability button, or "".
+func _ability_on(action: String) -> String:
+	var slots := player_slots()
+	for id in slots:
+		if Abilities.ACTIONS[slots[id]] == action:
+			return id
+	return ""
 
 
 func _shown(key: String) -> bool:
 	if key == "dash":
 		return _dash_shown()
-	if key == "power":
-		return _power_shown()
+	if key in Abilities.ACTIONS:
+		return _ability_on(key) != ""
 	return true
 
 
@@ -348,10 +358,14 @@ func _draw_pad() -> void:
 	_draw_button(_pos("jump"), JUMP_RADIUS, _held.has("jump"), "jump")
 	if _dash_shown():
 		_draw_button(_pos("dash"), DASH_RADIUS, _held.has("dash"), "dash")
-	if _power_shown():
-		var c := _pos("power")
-		_draw_button(c, POWER_RADIUS, _held.has("power"), "fire")
-		var wait: float = player.power_cooldown / Skins.POWER_COOLDOWN
+	for action in Abilities.ACTIONS:
+		var id := _ability_on(action)
+		if id == "":
+			continue
+		var c := _pos(action)
+		_draw_button(c, POWER_RADIUS, _held.has(action), "")
+		Abilities.draw_icon(_pad, c, 1.7, id, 0.9)
+		var wait: float = player.ability_wait(id)
 		if wait > 0.0:
 			# still charging: dark, with a ring filling up
 			_pad.draw_circle(c, POWER_RADIUS, Color(0, 0, 0, 0.5))

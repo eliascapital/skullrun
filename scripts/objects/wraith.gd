@@ -46,7 +46,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var to_player := player.global_position - global_position
 	var dist := to_player.length()
-	if player.dead:
+	if player.dead or player.get("unseen"):
 		_chasing = false
 	elif not _chasing and dist < WAKE_RANGE:
 		_chasing = true

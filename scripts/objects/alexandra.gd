@@ -441,6 +441,13 @@ func _check_player(p: Node2D) -> void:
 			p.hurt()
 
 
+## Skull Rain (a team skin's ability) beats a boss in one touch.
+func smite(p: Node2D) -> void:
+	if hp > 0:
+		hp = 1
+		_take_hit(p)
+
+
 func _take_hit(p: Node2D) -> void:
 	hp -= 1
 	p.bounce()

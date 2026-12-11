@@ -47,6 +47,20 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
+- **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego): never
+  for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
+  SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
+  Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
+  keys C / V / B = actions `power`, `power2`, `power3`, gamepad Y / B / LB, touch buttons), done in
+  `player.gd` under "Skin abilities" (`_use_ability`), and reach into the level through
+  `level.gd`'s ability section (`mobs()`, `smite`, `stun`, `open_builder`). Adding a skin = a line
+  in `SKINS` plus a hash; adding an ability = a `LIST` entry, a branch in `_use_ability`, an icon in
+  `Abilities.draw_icon`. A skin's `"look"` (goat, bread, lego) is drawn by `scripts/look_art.gd`.
+  Enemies abilities can touch are listed in `Abilities.MOBS` (by script file name; add new enemies
+  there, with what Risaan gets for eating one, `STOLEN`). Enemies check `player.unseen` (Jett's
+  scarecrow) in their "sees the skull" code; bosses have `smite(p)` (Skull Rain beats them).
+  Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,
+  and PLAY / BACK return in `"builder"` mode, which counts like the real level.
 - **New map character:** add it to the level editor's palette too (`TABS` in
   `scripts/ui/editor_icons.gd`, with a picture in `draw_object` or `draw_cell`, and its
   `offset`/`bounds` if it isn't one tile big). Story-only characters (`$`, `&`, `q`, `r`, `@`) stay out.

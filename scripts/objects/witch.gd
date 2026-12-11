@@ -63,7 +63,8 @@ func _physics_process(delta: float) -> void:
 		_pop_in -= delta
 		return
 	var d := player.global_position - global_position
-	var near: bool = absf(d.x) < RANGE.x and absf(d.y) < RANGE.y and not player.dead
+	var near: bool = absf(d.x) < RANGE.x and absf(d.y) < RANGE.y and not player.dead \
+		and not player.get("unseen")
 	if near and absf(d.x) > 4.0:
 		facing = signf(d.x)
 	# no throwing at a skull right next to her (the potion would pop out inside it,

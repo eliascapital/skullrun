@@ -857,7 +857,10 @@ func play() -> void:
 	if find_char("E").x < 0:
 		Game.editor_view["warn"] = true
 	Sfx.play("click")
-	Game.play_custom(path)
+	if Game.is_building():
+		Game.play_builder()
+	else:
+		Game.play_custom(path)
 
 
 func _back() -> void:
@@ -866,7 +869,10 @@ func _back() -> void:
 	save()
 	Game.editor_view = {"path": path, "pos": camera.position, "zoom": camera.zoom.x, "brush": brush,
 		"tab": _tab, "tool": tool}
-	Game.goto_my_levels()
+	if Game.is_building():
+		Game.play_builder()
+	else:
+		Game.goto_my_levels()
 
 
 func _set_tool(t: String) -> void:
