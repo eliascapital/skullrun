@@ -10,6 +10,7 @@ signal move_controls_requested
 const UI = preload("res://scripts/ui/ui.gd")
 const SkullArt = preload("res://scripts/skull_art.gd")
 const Skins = preload("res://scripts/skins.gd")
+const Abilities = preload("res://scripts/abilities.gd")
 
 var _level_label: Label
 var _gems_label: Label
@@ -31,10 +32,16 @@ var _boss_label: Label
 var _boss_bar: Control
 var _boss_hp := 0
 var _boss_max := 1
-## The skull, if it's wearing a legendary skin with a power (set by the level).
-var power_player: Node
-var _power_badge: Control
-var _power_label: Label
+## The skull (set by the level): a badge for each of its skin's abilities.
+var power_player: Node:
+	set(p):
+		power_player = p
+		if p != null and _ability_row != null:
+			p.abilities_changed.connect(_build_ability_badges)
+			_build_ability_badges()
+var _ability_row: HBoxContainer
+var _badges: Array = []  # [ability id, badge Control, Label]
+var _stolen_label: Label
 ## THE HORDE (set by the level before the HUD is added): the top bar shows the
 ## wave, gems earned, lives and kills instead of gems, deaths and time.
 var horde := false
@@ -81,16 +88,10 @@ func _ready() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(spacer)
-	# a legendary skin's power: charged, or the seconds until it is
-	_power_badge = Control.new()
-	_power_badge.custom_minimum_size = Vector2(28, 28)
-	_power_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_power_badge.draw.connect(_draw_power_badge)
-	_power_badge.visible = false
-	row.add_child(_power_badge)
-	_power_label = _stat_label(Config.COLOR_GOLD)
-	_power_label.visible = false
-	row.add_child(_power_label)
+	# the skin's abilities: charged (with their key), or the seconds until they are
+	_ability_row = HBoxContainer.new()
+	_ability_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_ability_row)
 	row.add_child(_icon("gem"))
 	_gems_label = _stat_label(Config.COLOR_GEM)
 	row.add_child(_gems_label)
@@ -119,43 +120,62 @@ func _ready() -> void:
 	_build_complete(root)
 
 
-func _process(_delta: float) -> void:
-	var on: bool = power_player != null and is_instance_valid(power_player) and power_player.power != ""
-	_power_badge.visible = on
-	_power_label.visible = on
-	if not on:
+func _build_ability_badges() -> void:
+	for c in _ability_row.get_children():
+		c.queue_free()
+	_badges.clear()
+	_stolen_label = null
+	if power_player == null:
 		return
-	var wait: float = power_player.power_cooldown
-	if wait > 0.0:
-		_power_label.text = "%d  " % ceili(wait)
-		_power_label.add_theme_color_override("font_color", Config.COLOR_MUTED)
-	else:
-		_power_label.text = ("C" if power_player.power == "fire" else "UP") + "  "
-		_power_label.add_theme_color_override("font_color", Config.COLOR_GOLD)
-	_power_badge.queue_redraw()
+	for id in power_player.abilities:
+		var badge := Control.new()
+		badge.custom_minimum_size = Vector2(28, 28)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.draw.connect(_draw_badge.bind(badge, id))
+		_ability_row.add_child(badge)
+		var label := _stat_label(Config.COLOR_GOLD)
+		_ability_row.add_child(label)
+		_badges.append([id, badge, label])
+	if "eat" in power_player.abilities and power_player.stolen != "":
+		_stolen_label = _stat_label(Color("ffc83a"))
+		_stolen_label.text = str(Abilities.STOLEN[power_player.stolen]["name"]).to_upper() + "  "
+		_ability_row.add_child(_stolen_label)
 
 
-func _draw_power_badge() -> void:
-	var c := _power_badge.size * 0.5
-	var wait: float = power_player.power_cooldown / Skins.POWER_COOLDOWN
+func _process(_delta: float) -> void:
+	if power_player == null or not is_instance_valid(power_player):
+		return
+	for b in _badges:
+		var id: String = b[0]
+		var label: Label = b[2]
+		var wait: float = power_player.ability_seconds(id)
+		if wait > 0.0:
+			label.text = "%d  " % ceili(wait)
+			label.add_theme_color_override("font_color",
+				Config.COLOR_GOLD if power_player.active.has(id) else Config.COLOR_MUTED)
+		else:
+			var slot: int = power_player.slots.get(id, -1)
+			label.text = (Abilities.KEY_NAMES[slot] if slot >= 0 else str(Abilities.info(id).get("hint", ""))) + "  "
+			label.add_theme_color_override("font_color", Config.COLOR_GOLD)
+		(b[1] as Control).queue_redraw()
+
+
+func _draw_badge(badge: Control, id: String) -> void:
+	if power_player == null or not is_instance_valid(power_player):
+		return
+	var c := badge.size * 0.5
+	var wait: float = power_player.ability_wait(id)
 	var ready := wait <= 0.0
-	_power_badge.draw_circle(c, 13.0, Color(0, 0, 0, 0.45))
+	badge.draw_circle(c, 13.0, Color(0, 0, 0, 0.45))
 	if ready:
-		_power_badge.draw_circle(c, 13.0, Color(Config.COLOR_GOLD, 0.18 + 0.1 * sin(Time.get_ticks_msec() * 0.006)))
-	var a := 1.0 if ready else 0.45
-	if power_player.power == "fire":
-		_power_badge.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(5, -1),
-			c + Vector2(6, 4), c + Vector2(0, 8), c + Vector2(-6, 4), c + Vector2(-5, -2),
-			c + Vector2(-2, 1)]), Color(Color("ff8c2a"), a))
-		_power_badge.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -1), c + Vector2(3, 4),
-			c + Vector2(0, 7), c + Vector2(-3, 4)]), Color(Color("ffe14d"), a))
+		badge.draw_circle(c, 13.0, Color(Config.COLOR_GOLD, 0.18 + 0.1 * sin(Time.get_ticks_msec() * 0.006)))
+	Abilities.draw_icon(badge, c, 1.0, id, 1.0 if ready else 0.45)
+	if power_player.active.has(id):
+		badge.draw_arc(c, 13.0, 0.0, TAU, 32, Color("ffffff"), 2.5, true)
+	elif not ready:
+		badge.draw_arc(c, 13.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - wait), 32, Config.COLOR_GOLD, 2.5, true)
 	else:
-		_power_badge.draw_arc(c, 6.5, 0.0, TAU, 20, Color(Color("e88090"), a), 5.0, true)
-		_power_badge.draw_arc(c, 9.0, 0.0, TAU, 20, Color(Color("e8dcc8"), a), 1.5, true)
-	if not ready:
-		_power_badge.draw_arc(c, 13.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - wait), 32, Config.COLOR_GOLD, 2.5, true)
-	else:
-		_power_badge.draw_arc(c, 13.0, 0.0, TAU, 32, Config.COLOR_GOLD, 2.0, true)
+		badge.draw_arc(c, 13.0, 0.0, TAU, 32, Config.COLOR_GOLD, 2.0, true)
 
 
 func set_level_name(text: String) -> void:
@@ -209,6 +229,11 @@ func set_boss_name(boss_name: String) -> void:
 func set_boss_hp(hp: int) -> void:
 	_boss_hp = hp
 	_boss_bar.queue_redraw()
+
+
+## True while a boss fight is on (its bar is showing).
+func boss_bar_shown() -> bool:
+	return _boss_box.visible
 
 
 func hide_boss_bar() -> void:

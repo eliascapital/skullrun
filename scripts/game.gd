@@ -25,11 +25,17 @@ const PHONE_ZOOM_MAX := 1.45
 ## THE HORDE (title screen → GAMEMODE): one arena, skeletons keep coming,
 ## clearing a wave puts horde_wave_gems(wave) gems in the gem bag (scripts/horde.gd).
 const HORDE_ARENA := "res://levels/horde.txt"
+## Master Builder (Aiden's ability): the level being changed is copied here and
+## opened in the level editor; its PLAY / BACK go back into it ("builder" mode,
+## which counts like the real level).
+const BUILDER_PATH := "user://builder_level.txt"
+var builder_time := 0.0  # the level's clock when building started
+var builder_form := ""  # the skin a morphed skull was wearing
 
 var level_paths: PackedStringArray = []
 var level_headers: Array = []
 var current_level := 0
-var mode := "classic"  # "classic" (the levels), "horde" or "custom" (a level you made)
+var mode := "classic"  # "classic" (the levels), "horde", "custom" (a level you made) or "builder"
 ## The level you made that's being played or edited (a file in MY_LEVELS_DIR).
 var custom_path := ""
 ## Where the editor's camera was for custom_path, so a test run comes back to the same spot.
@@ -108,6 +114,9 @@ func restart_level() -> void:
 		start_horde()
 	elif mode == "custom":
 		play_custom(custom_path)
+	elif mode == "builder":
+		builder_time = 0.0
+		play_builder()
 	else:
 		start_level(current_level)
 
@@ -149,6 +158,31 @@ func play_custom(path: String) -> void:
 	custom_path = path
 	get_tree().paused = false
 	get_tree().change_scene_to_file(LEVEL_SCENE)
+
+
+## Master Builder: opens a level (as text) in the editor. `time` keeps the clock going.
+func open_builder(text: String, time: float, form: String = "") -> void:
+	var f := FileAccess.open(BUILDER_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(text)
+	f.close()
+	builder_time = time
+	builder_form = form
+	editor_view.erase("path")
+	open_editor(BUILDER_PATH)
+
+
+## Back from the editor into the level Master Builder changed.
+func play_builder() -> void:
+	mode = "builder"
+	custom_path = BUILDER_PATH
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LEVEL_SCENE)
+
+
+func is_building() -> bool:
+	return custom_path == BUILDER_PATH
 
 
 func open_editor(path: String) -> void:
@@ -473,6 +507,17 @@ const COLLAB_CODES := {
 }
 
 
+## Skin codes: each gives one skin that's never for sale (a "team" skin in
+## Skins.SKINS). Salted SHA-256 hashes only: hash -> skin id.
+const SKIN_SALT := "e8c8b35c786b4e29"
+const SKIN_CODES := {
+	"d39d5eeaff0f2dc082088f5134d5db8d6e9d1332f71a5259348faa884b695d7e": "team_skull",
+	"afb4a8b02c6c56d922e3462a4ab4be884889441e038366256351ce9bfc32d816": "team_risaan",
+	"0a006e5c0d16094b202a366a7f3ca05db1a440ea58d7ff663e3cfd86c271e22d": "team_jett",
+	"28c3dd4bbcd8fe36059cc954c810e41c91e4fdc5ce2611d187d1a38d549fa2be": "team_aiden",
+}
+
+
 static func _code_hash(code: String) -> String:
 	return code.strip_edges().to_lower().replace(" ", "").sha256_text()
 
@@ -481,7 +526,8 @@ static func _code_hash(code: String) -> String:
 ## code or the infinite gems code).
 func is_code(code: String) -> bool:
 	var h := _code_hash(code)
-	return code_time(code) >= 0.0 or GEM_CODES.has(h) or COLLAB_CODES.has(h) or is_infinite_code(code)
+	return code_time(code) >= 0.0 or GEM_CODES.has(h) or COLLAB_CODES.has(h) or is_infinite_code(code) \
+		or skin_code(code) != ""
 
 
 func is_infinite_code(code: String) -> bool:
@@ -522,7 +568,7 @@ func try_collab_code(code: String) -> int:
 		return -1
 	var added := 0
 	for s in Skins.SKINS:
-		if s.get("collab", collab) != collab:
+		if s.get("collab", collab) != collab or s.has("team"):
 			continue
 		if not owns_skin(s["id"]):
 			owned_skins.append(s["id"])
@@ -533,6 +579,25 @@ func try_collab_code(code: String) -> int:
 		added += 1
 	save_progress()
 	return added
+
+
+## The skin a skin code gives, or "".
+func skin_code(code: String) -> String:
+	var h := (SKIN_SALT + code.strip_edges().to_lower().replace(" ", "")).sha256_text()
+	return SKIN_CODES.get(h, "")
+
+
+## Gives a skin code's skin and puts it on. Returns the skin's id ("" if `code`
+## isn't a skin code).
+func try_skin_code(code: String) -> String:
+	var id := skin_code(code)
+	if id == "":
+		return ""
+	if not owns_skin(id):
+		owned_skins.append(id)
+	skin_id = id
+	save_progress()
+	return id
 
 
 ## The best time a code gives (seconds), or -1 if `code` isn't a code.
@@ -652,7 +717,10 @@ func _setup_input() -> void:
 	_add_action("move_up", [KEY_W, KEY_UP], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
 	_add_action("jump", [KEY_SPACE, KEY_W, KEY_UP, KEY_Z], [JOY_BUTTON_A])
 	_add_action("dash", [KEY_SHIFT, KEY_X, KEY_K], [JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER])
-	_add_action("power", [KEY_C], [JOY_BUTTON_Y])  # a legendary skin's power
+	# a skin's abilities (scripts/abilities.gd): the first key is a legendary skin's power
+	_add_action("power", [KEY_C], [JOY_BUTTON_Y])
+	_add_action("power2", [KEY_V], [JOY_BUTTON_B])
+	_add_action("power3", [KEY_B], [JOY_BUTTON_LEFT_SHOULDER])
 	_add_action("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_add_action("restart", [KEY_R], [JOY_BUTTON_BACK])
 

@@ -40,7 +40,8 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	var d := player.global_position - global_position
-	var in_line: bool = absf(d.x) < RANGE and absf(d.y) < 2.5 * 32.0 and not player.dead
+	var in_line: bool = absf(d.x) < RANGE and absf(d.y) < 2.5 * 32.0 and not player.dead \
+		and not player.get("unseen")
 	if _windup > 0.0:
 		_windup -= delta
 		if _windup <= 0.0:

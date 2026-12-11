@@ -80,7 +80,8 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	var d := player.global_position - (global_position + Vector2(0, 16.0 - HALF_HEIGHT))
-	var near: bool = absf(d.x) < REACH + 16.0 and d.y > -40.0 and d.y < 40.0 and not player.dead
+	var near: bool = absf(d.x) < REACH + 16.0 and d.y > -40.0 and d.y < 40.0 and not player.dead \
+		and not player.get("unseen")
 
 	# turn to face you (a moment after you get behind him)
 	if state == State.READY and absf(d.x) < 8.0 * 32.0 and signf(d.x) != facing and absf(d.x) > 6.0:

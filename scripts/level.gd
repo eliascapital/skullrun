@@ -6,6 +6,7 @@ const CHUNK_COLUMNS := 16
 
 const LevelData = preload("res://scripts/level_data.gd")
 const Player = preload("res://scripts/player.gd")
+const Abilities = preload("res://scripts/abilities.gd")
 const TileChunk = preload("res://scripts/tile_chunk.gd")
 const SkyBg = preload("res://scripts/sky.gd")
 const Scenery = preload("res://scripts/scenery.gd")
@@ -101,6 +102,8 @@ var spiders: Array = []
 var objects: Node2D
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
+var _stunned := {}  # enemy -> [seconds left, its process mode before] (Goat Bleat, Troll Thump)
+var _stun_stars: Node2D
 
 var total_gems := 0
 var gems := 0
@@ -123,6 +126,9 @@ func _ready() -> void:
 		path = Game.HORDE_ARENA
 	elif is_custom:
 		path = Game.custom_path
+	elif Game.mode == "builder":
+		path = Game.BUILDER_PATH  # this level, changed with Master Builder
+		time = Game.builder_time
 	data = LevelData.load_level(path)
 	grid = data["grid"]
 	_map = grid.duplicate()
@@ -170,6 +176,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _stunned.is_empty():
+		_update_stuns(delta)
 	if horde:
 		return  # the horde keeps the HUD up to date itself
 	# the clock only starts once you first move
@@ -924,3 +932,178 @@ func _on_exit_reached() -> void:
 	hud.update_stats(gems, total_gems, time, deaths)
 	create_tween().tween_callback(hud.show_complete.bind(time, gems, total_gems, deaths, new_best,
 		Game.is_last_level(Game.current_level))).set_delay(0.6)
+
+
+# ---------------------------------------------------------------------
+#  Skin abilities (scripts/abilities.gd) reach into the level through these
+# ---------------------------------------------------------------------
+## Every enemy in the level that abilities can touch (bosses aren't).
+func mobs() -> Array:
+	var out: Array = []
+	if objects == null:
+		return out
+	for o in objects.get_children():
+		if Abilities.mob_kind(o) != "" and not o.is_queued_for_deletion() and o != boss:
+			out.append(o)
+	return out
+
+
+func _mob_close(o: Node2D, pos: Vector2, r: float) -> bool:
+	var reach: float = Abilities.MOBS[Abilities.mob_kind(o)]["reach"]
+	return o.global_position.distance_to(pos) < reach + r
+
+
+## The nearest enemy within `r` of `pos` (plus its own size), or null.
+func mob_in_reach(pos: Vector2, r: float) -> Node2D:
+	var best: Node2D = null
+	var best_d := INF
+	for o in mobs():
+		var d: float = o.global_position.distance_to(pos)
+		if _mob_close(o, pos, r) and d < best_d:
+			best = o
+			best_d = d
+	return best
+
+
+## True while a boss fight is on (bosses aren't fooled by the scarecrow).
+func boss_fight_on() -> bool:
+	return hud != null and hud.boss_bar_shown()
+
+
+## Beats an enemy for good (it doesn't come back), in a puff of bone dust.
+func smite(o: Node2D) -> void:
+	if not is_instance_valid(o) or o.is_queued_for_deletion():
+		return
+	_stunned.erase(o)
+	if o.has_signal("defeated"):
+		o.emit_signal("defeated")  # THE HORDE counts it
+	_puff(o.global_position, Color(Config.COLOR_BONE))
+	o.queue_free()
+
+
+## Risaan eats an enemy: gone, like smite, but into his mouth.
+func gobble(o: Node2D) -> void:
+	if not is_instance_valid(o):
+		return
+	_stunned.erase(o)
+	if o.has_signal("defeated"):
+		o.emit_signal("defeated")
+	o.queue_free()
+
+
+## Skull Rain: beats every enemy the skull touches, and any boss outright.
+func smite_near(pos: Vector2, r: float) -> void:
+	for o in mobs():
+		if _mob_close(o, pos, r):
+			smite(o)
+			Sfx.play("stomp", 1.2)
+	for b in [boss, reaper_boss]:
+		if b != null and is_instance_valid(b) and boss_fight_on() and b.has_method("smite") \
+				and (b as Node2D).global_position.distance_to(pos) < 56.0:
+			b.smite(player)
+
+
+## Hits enemies near `pos` like a ground slam would (stolen swords, lunges).
+func slam_near(pos: Vector2, r: float) -> void:
+	for o in mobs():
+		if o.has_method("slam_hit") and _mob_close(o, pos, r):
+			o.slam_hit()
+
+
+## Goat Bleat: stuns every enemy on the screen.
+func stun_on_screen(seconds: float) -> void:
+	var cam := player.camera
+	var size := get_viewport_rect().size / cam.zoom
+	var view := Rect2(cam.get_screen_center_position() - size * 0.5, size).grow(32.0)
+	for o in mobs():
+		if view.has_point(o.global_position):
+			stun(o, seconds)
+	shake(5.0, 0.3)
+
+
+func stun_near(pos: Vector2, r: float, seconds: float) -> void:
+	for o in mobs():
+		if _mob_close(o, pos, r):
+			stun(o, seconds)
+
+
+## A stunned enemy stops completely (and can't hurt you) until it wakes up.
+func stun(o: Node2D, seconds: float) -> void:
+	if _stunned.has(o):
+		_stunned[o][0] = maxf(_stunned[o][0], seconds)
+		return
+	_stunned[o] = [seconds, o.process_mode]
+	o.process_mode = Node.PROCESS_MODE_DISABLED
+	if _stun_stars == null:
+		_stun_stars = Node2D.new()
+		_stun_stars.z_index = 6
+		_stun_stars.draw.connect(_draw_stun_stars)
+		add_child(_stun_stars)
+
+
+func _update_stuns(delta: float) -> void:
+	for o in _stunned.keys():
+		if not is_instance_valid(o):
+			_stunned.erase(o)
+			continue
+		_stunned[o][0] -= delta
+		if _stunned[o][0] <= 0.0:
+			o.process_mode = _stunned[o][1]
+			_stunned.erase(o)
+	if _stun_stars:
+		_stun_stars.queue_redraw()
+
+
+## Little stars circling over every stunned enemy.
+func _draw_stun_stars() -> void:
+	var t := Time.get_ticks_msec() * 0.004
+	for o in _stunned:
+		if not is_instance_valid(o):
+			continue
+		var top: Vector2 = (o as Node2D).global_position + Vector2(0, -26)
+		for i in 3:
+			var a := t + i * TAU / 3.0
+			var p := top + Vector2(cos(a) * 12.0, sin(a) * 4.0)
+			_stun_stars.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -4), p + Vector2(1.2, -1.2),
+				p + Vector2(4, 0), p + Vector2(1.2, 1.2), p + Vector2(0, 4), p + Vector2(-1.2, 1.2),
+				p + Vector2(-4, 0), p + Vector2(-1.2, -1.2)]), Color("ffe14d"))
+
+
+func _puff(pos: Vector2, color: Color) -> void:
+	var fx := CPUParticles2D.new()
+	fx.one_shot = true
+	fx.amount = 14
+	fx.lifetime = 0.6
+	fx.explosiveness = 1.0
+	fx.spread = 180.0
+	fx.initial_velocity_min = 80.0
+	fx.initial_velocity_max = 220.0
+	fx.gravity = Vector2(0, 500)
+	fx.scale_amount_min = 2.0
+	fx.scale_amount_max = 4.0
+	fx.color = color
+	fx.z_index = 5
+	add_child(fx)
+	fx.global_position = pos
+	fx.emitting = true
+	get_tree().create_timer(1.0).timeout.connect(fx.queue_free)
+
+
+## Master Builder: stops the level and opens it in the level editor, starting
+## again where the skull is when you come back.
+func open_builder() -> void:
+	if horde:
+		hud.show_banner("No building in THE HORDE!", 1.4, 24)
+		return
+	if Game.mode == "custom":
+		Game.open_editor(Game.custom_path)
+		return
+	var map: Array = _map.duplicate()
+	var cell := Vector2i(floori(player.global_position.x / T), floori(player.global_position.y / T))
+	if cell.y >= 0 and cell.y < height and cell.x >= 0 and cell.x < width and (map[cell.y] as String)[cell.x] == ".":
+		for y in height:
+			map[y] = (map[y] as String).replace("P", ".")
+		var row: String = map[cell.y]
+		map[cell.y] = row.substr(0, cell.x) + "P" + row.substr(cell.x + 1)
+	player.frozen = true
+	Game.open_builder(LevelData.to_text(data, map), time, str(player._skin.get("id", "")))

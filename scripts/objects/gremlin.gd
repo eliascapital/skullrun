@@ -203,7 +203,7 @@ func _skull() -> Node2D:
 
 func _sees_player() -> bool:
 	var p := _skull()
-	if p == null or p.dead or p.frozen:
+	if p == null or p.dead or p.frozen or p.get("unseen"):
 		return false
 	var see := SEE_CHASE if chase else SEE
 	var d: Vector2 = p.global_position - global_position

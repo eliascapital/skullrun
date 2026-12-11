@@ -295,6 +295,13 @@ func _submit_code(code: String) -> void:
 		_code_message.add_theme_color_override("font_color", Config.COLOR_GEM)
 		Sfx.play("win" if infinite > 0 else "click")
 		return
+	var skin_id := Game.try_skin_code(code)
+	if skin_id != "":
+		_code_message.text = "%s!\nYou're wearing it now. Find it in the SHOP (BOUGHT tab)." \
+			% str(Skins.find(skin_id)["name"]).to_upper()
+		_code_message.add_theme_color_override("font_color", Config.COLOR_GOLD)
+		Sfx.play("win")
+		return
 	var skins := Game.try_collab_code(code)
 	if skins >= 0:
 		_code_message.text = "COLLAB CODE!\n+%d skins from SKULLRUN and HALLOW HEADS!\nWear them in the SHOP (BOUGHT tab)." % skins if skins > 0 \

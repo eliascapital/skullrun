@@ -7,6 +7,7 @@ extends Control
 ##   BOUGHT    every skin you own, so seasonal, pack and collab skins are never lost
 ## The skins, seasons and packs themselves are listed in scripts/skins.gd.
 
+const Abilities = preload("res://scripts/abilities.gd")
 const UI = preload("res://scripts/ui/ui.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 const Skins = preload("res://scripts/skins.gd")
@@ -112,7 +113,7 @@ func _ready() -> void:
 	pages.add_child(grid)
 	_pages.append(grid)
 	for s in Skins.SKINS:
-		if not s.has("season") and not s.has("pack") and not s.has("collab"):
+		if not s.has("season") and not s.has("pack") and not s.has("collab") and not s.has("team"):
 			grid.add_child(_card(s["id"]))
 	grid.add_child(_card(Skins.CUSTOM_ID))
 
@@ -163,7 +164,7 @@ func _ready() -> void:
 	_fill_bought()
 	var wearing := Skins.find(Game.skin_id)
 	var start := 0
-	if wearing.has("pack") or wearing.has("collab") or (wearing.has("season") and not Skins.season_on_sale(wearing["season"])):
+	if wearing.has("pack") or wearing.has("collab") or wearing.has("team") or (wearing.has("season") and not Skins.season_on_sale(wearing["season"])):
 		start = 3
 	elif wearing.has("season"):
 		start = 1
@@ -351,8 +352,23 @@ func _on_card(id: String) -> void:
 			_open_maker()
 		else:
 			Sfx.play("checkpoint")
+			_show_abilities(id)
 	elif Skins.price(id) >= 0:
 		_open_confirm(id)
+
+
+## Wearing a skin with abilities: the hint line says what they are.
+func _show_abilities(id: String) -> void:
+	var list: Array = Abilities.of(Skins.find(id))
+	if list.is_empty():
+		_hint.text = TAB_HINTS[_tab]
+		return
+	var slots: Dictionary = Abilities.slots(list)
+	var parts := PackedStringArray()
+	for a in list:
+		var key: String = Abilities.KEY_NAMES[slots[a]] if slots.has(a) else str(Abilities.info(a).get("hint", ""))
+		parts.append("%s (%s)" % [Abilities.info(a)["name"], key])
+	_hint.text = "Powers: " + ",  ".join(parts)
 
 
 # ---------------------------------------------------------------------
@@ -427,7 +443,7 @@ func _reveal() -> void:
 	_reveal_rarity.add_theme_color_override("font_color", rarity[1])
 	_reveal_name.text = s["name"]
 	if s.has("power"):
-		_reveal_note.text = ("NEW! " if _pull["new"] else "") + "Its power: " + Skins.POWERS[s["power"]][1]
+		_reveal_note.text = ("NEW! " if _pull["new"] else "") + "Its power: " + str(Abilities.info(s["power"])["how"])
 		if not _pull["new"]:
 			_reveal_note.text += "\nYou already have it, so you get %s gems back." % Skins.format_gems(_pull["refund"])
 		_reveal_note.add_theme_color_override("font_color", Config.COLOR_GOLD)

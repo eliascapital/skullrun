@@ -9,9 +9,14 @@ signal first_move  # the first time the player presses a movement key
 ## A double jump, a dash or the donut's roll: a key the skull is carrying
 ## falls off (see key.gd).
 signal fancy_move
+## The skull's abilities changed (it morphed, or Risaan ate something).
+signal abilities_changed
 
 const Skins = preload("res://scripts/skins.gd")
+const Abilities = preload("res://scripts/abilities.gd")
 const DragonFire = preload("res://scripts/objects/dragon_fire.gd")
+const Jett = preload("res://scripts/objects/jett.gd")
+const SkullArt = preload("res://scripts/skull_art.gd")
 
 # --- movement tuning (1 tile = 32 pixels) -----------------------------
 const RUN_SPEED := 250.0
@@ -45,6 +50,14 @@ const BLAST_TIME := 2.0
 const ROLL_SPEED := 430.0  # the donut's wall roll (hold UP at a wall)
 const ROLL_TIME := 1.6  # the longest a roll lasts (about 21 tiles)
 const ROLL_POP := -380.0  # the hop onto the top of the wall at the end of a roll
+const LUNGE_SPEED := 720.0  # Risaan's stolen snake lunge
+const LUNGE_TIME := 0.3
+const POP_VELOCITY := -980.0  # stolen gremlin pop (about 8 tiles)
+const ZIP_VELOCITY := -1250.0  # stolen web zip (about 13 tiles)
+const FLOAT_TIME := 3.0  # stolen ghost float
+const FLOAT_FALL := 110.0
+const THUMP_RADIUS := 5.0 * 32.0  # stolen troll thump: stuns enemies this close
+const THUMP_STUN := 3.0
 
 var can_double_jump := true
 var can_dash := true
@@ -104,10 +117,28 @@ var _warp_entry := Vector2.ZERO
 var _warp_exit := Vector2.ZERO
 var _warp_vel := Vector2.ZERO
 var _warp_scale := 1.0
-## A legendary skin's power ("" = none, "fire" or "roll", see Skins.POWERS)
-## and how many seconds until it can be used again.
-var power: String = _skin.get("power", "")
-var power_cooldown := 0.0
+## The skin the player picked (Translutional Morph can change what the skull
+## is wearing right now, `_skin`, and back).
+var _base_skin: Dictionary = _skin
+## Skin abilities (scripts/abilities.gd): the ones the skull has right now, the
+## key each one sits on (id -> 0, 1 or 2), seconds until each can be used
+## again, and seconds left for the ones that last a while (Skull Rain...).
+var abilities: Array = []
+var slots := {}
+var cooldowns := {}
+var active := {}
+## Jett's scarecrow form: enemies don't notice the skull (they check this).
+var unseen := false
+## Risaan: the power he got from the last enemy he ate ("" = none, see
+## Abilities.STOLEN), and seconds until he spits that enemy back out.
+var stolen := ""
+var _mouth := 0.0
+var _lunge_time := 0.0
+var _float_time := 0.0
+var _swing_time := 0.0
+var _thump_time := 0.0
+var _zip_from := Vector2.ZERO
+var _zip_time := 0.0
 var _rolling := false
 var _roll_time := 0.0
 var _roll_side := 0.0
@@ -166,6 +197,11 @@ func _ready() -> void:
 	add_child(_respawn_timer)
 
 	respawn_point = global_position
+	if Game.mode == "builder" and Game.builder_form != "" and _base_skin.has("morph"):
+		var form := Skins.find(Game.builder_form)  # back from Master Builder still as Aiden
+		if not form.is_empty():
+			_skin = form
+	_set_abilities()
 
 
 func _physics_process(delta: float) -> void:
@@ -233,7 +269,7 @@ func _physics_process(delta: float) -> void:
 		_buffer -= delta
 
 	_wall_sliding = false
-	_update_power(delta, dir, g)
+	_update_abilities(delta, dir, g)
 	# ground slam: press DOWN in mid-air
 	if can_slam and not on_floor and not _slamming and Input.is_action_just_pressed("move_down"):
 		_slamming = true
@@ -246,6 +282,13 @@ func _physics_process(delta: float) -> void:
 		# rolling up the wall, pressed against it
 		velocity = Vector2(_roll_side * 60.0, -ROLL_SPEED * g)
 		_buffer = 0.0
+	elif _lunge_time > 0.0:
+		# Risaan's stolen lunge: straight ahead, knocking enemies over
+		_lunge_time -= delta
+		velocity = Vector2(facing * LUNGE_SPEED, 0.0)
+		_level_call("slam_near", [global_position, 16.0])
+		if _lunge_time <= 0.0:
+			velocity.x = facing * RUN_SPEED
 	elif _slamming:
 		velocity = Vector2(0.0, SLAM_SPEED * g)
 	elif _dash_time > 0.0:
@@ -297,8 +340,9 @@ func _physics_process(delta: float) -> void:
 				Sfx.play("jump")
 			elif can_wall_jump and _wall_coyote > 0.0 and _wall_side != _last_wall_jump_side:
 				_wall_jump()
-			elif _air_jumps > 0:
-				_air_jumps -= 1
+			elif _air_jumps > 0 or "jumps" in abilities:
+				if not "jumps" in abilities:
+					_air_jumps -= 1
 				_jump(DOUBLE_JUMP_VELOCITY * g)
 				Sfx.play("double_jump")
 				fancy_move.emit()
@@ -327,6 +371,9 @@ func _physics_process(delta: float) -> void:
 
 	if _slamming and is_on_floor():
 		_land_slam(g)
+	if is_invincible():
+		# Skull Rain: everything the skull touches is beaten
+		_level_call("smite_near", [global_position, 14.0])
 
 	if is_on_floor() and not _was_on_floor:
 		_squash = Vector2(1.25, 0.78)
@@ -338,39 +385,218 @@ func _physics_process(delta: float) -> void:
 
 	# fell out of the bottom of the level (or out of the top while upside down)
 	if global_position.y > kill_y or (gravity_dir < 0.0 and global_position.y < -320.0):
-		die()
+		die(true)
 
 
 # ---------------------------------------------------------------------
-#  Legendary skin powers (Skins.POWERS)
+#  Skin abilities (scripts/abilities.gd): legendary powers and team skins
 # ---------------------------------------------------------------------
-func _update_power(delta: float, dir: float, g: float) -> void:
-	if power_cooldown > 0.0:
-		power_cooldown = maxf(0.0, power_cooldown - delta)
-	if power == "fire":
-		if power_cooldown <= 0.0 and Input.is_action_just_pressed("power"):
-			_breathe_fire()
-	elif power == "roll":
-		var wall := _roll_wall(dir)
-		if _rolling:
-			_roll_time -= delta
-			_roll_spin += delta * 16.0
-			if wall == 0.0:
-				# over the top: hop onto the ledge
-				velocity = Vector2(_roll_side * 170.0, ROLL_POP * g)
-				_launched = true
-				_end_roll()
-			elif not Input.is_action_pressed("move_up") or _roll_time <= 0.0 or _slamming:
-				_end_roll()
-		elif power_cooldown <= 0.0 and wall != 0.0 and Input.is_action_pressed("move_up") and not _slamming:
-			_rolling = true
-			_roll_side = wall
-			_roll_time = ROLL_TIME
+## Works out the abilities of what the skull is wearing right now.
+func _set_abilities() -> void:
+	abilities = Abilities.of(_skin)
+	if _base_skin.has("morph") and not "morph" in abilities:
+		abilities.append("morph")  # so a morphed skull can always change back
+	slots = Abilities.slots(abilities)
+	if not "scarecrow" in abilities and active.has("scarecrow"):
+		_end_ability("scarecrow")
+	if not "eat" in abilities:
+		stolen = ""
+		_mouth = 0.0
+	abilities_changed.emit()
+
+
+## 0 when an ability is ready, else how much of its wait is left (1 → 0).
+func ability_wait(id: String) -> float:
+	if active.has(id):
+		return 1.0
+	var cd: float = Abilities.info(id).get("cooldown", 0.0)
+	return clampf(cooldowns.get(id, 0.0) / cd, 0.0, 1.0) if cd > 0.0 else 0.0
+
+
+## Seconds until an ability is ready (while it's going: the seconds it has left).
+func ability_seconds(id: String) -> float:
+	if active.has(id):
+		return active[id]
+	return cooldowns.get(id, 0.0)
+
+
+func is_invincible() -> bool:
+	return active.has("rain")
+
+
+func _update_abilities(delta: float, dir: float, g: float) -> void:
+	for id in cooldowns.keys():
+		cooldowns[id] = maxf(0.0, cooldowns[id] - delta)
+	for id in active.keys():
+		active[id] -= delta
+		if active[id] <= 0.0:
+			_end_ability(id)
+	_float_time -= delta
+	_swing_time -= delta
+	_thump_time -= delta
+	_zip_time -= delta
+	if _mouth > 0.0:
+		_mouth -= delta
+		if _mouth <= 0.0:
+			_spit()
+	if "roll" in abilities:
+		_update_roll(delta, dir, g)
+	for id in slots:
+		if Input.is_action_just_pressed(Abilities.ACTIONS[slots[id]]) and ability_wait(id) <= 0.0:
+			_use_ability(id)
+			break  # (a morph changes `slots`)
+
+
+func _use_ability(id: String) -> void:
+	var info := Abilities.info(id)
+	cooldowns[id] = info.get("cooldown", 0.0)
+	if info.get("time", 0.0) > 0.0:
+		active[id] = info["time"]
+	match id:
+		"fire":
+			_throw("fire")
+			Sfx.play("flame", 1.2)
+		"bread":
+			_throw("bread")
+			Sfx.play("jump", 0.7)
+		"morph":
+			_morph_next()
+		"rain":
+			Sfx.play("win", 1.2)
+			_burst(Color("ffd166"), 22)
+			_banner("SKULL RAIN!")
+		"eat":
+			_eat()
+		"bleat":
+			active.erase("bleat")
+			Sfx.play("bleat")
+			_squash = Vector2(1.3, 0.8)
+			_level_call("stun_on_screen", [info["time"]])
+		"scarecrow":
+			unseen = true
+			Sfx.play("morph", 0.8)
+			_burst(Color("e0be62"), 16)
+		"build":
+			_level_call("open_builder", [])
+
+
+func _end_ability(id: String) -> void:
+	active.erase(id)
+	cooldowns[id] = Abilities.info(id).get("cooldown", 0.0)
+	if id == "scarecrow":
+		unseen = false
+		_burst(Color("e0be62"), 12)
+
+
+## Translutional Morph: the next skin in the base skin's "morph" list, then back.
+func _morph_next() -> void:
+	var forms: Array = [_base_skin["id"]] + (_base_skin.get("morph", []) as Array)
+	var i := forms.find(_skin.get("id", ""))
+	var next := Skins.find(forms[(i + 1) % forms.size()])
+	_skin = next if not next.is_empty() else _base_skin
+	_set_abilities()
+	Sfx.play("morph")
+	_squash = Vector2(0.6, 1.4)
+	_burst(Color("c77dff"), 18)
+	_banner(str(_skin.get("name", "")).to_upper())
+
+
+## Throws a dragon_fire.gd shot that looks like `look` the way the skull faces.
+func _throw(look: String) -> void:
+	var shot := DragonFire.new()
+	shot.direction = facing
+	shot.look = look
+	shot.level = get_parent()
+	get_parent().add_child(shot)
+	shot.global_position = global_position + Vector2(facing * 14.0, 2.0 * gravity_dir)
+	shot.reset_physics_interpolation()
+	_squash = Vector2(1.2, 0.85)
+
+
+## Risaan's snack: eat the enemy in front of him (he gets its power), or if
+## there's none, use the power he already has.
+func _eat() -> void:
+	var mob = _level_call("mob_in_reach", [global_position + Vector2(facing * 20.0, 0.0), 20.0])
+	if mob != null and _mouth <= 0.0:
+		var kind := Abilities.mob_kind(mob)
+		_level_call("gobble", [mob])
+		stolen = Abilities.MOBS[kind]["steal"]
+		_mouth = Abilities.MOUTH_TIME
+		_squash = Vector2(1.3, 0.8)
+		Sfx.play("nom")
+		_banner("YUM! " + str(Abilities.STOLEN[stolen]["name"]).to_upper())
+		abilities_changed.emit()
+	elif stolen != "":
+		_use_stolen()
+	else:
+		cooldowns["eat"] = 0.3
+		Sfx.play("nom", 1.4)
+
+
+## Risaan can't keep an enemy in his mouth: out it comes, flying ahead.
+func _spit() -> void:
+	_throw("spit")
+	Sfx.play("spit")
+
+
+func _use_stolen() -> void:
+	var s: Dictionary = Abilities.STOLEN.get(stolen, {})
+	match s.get("do", ""):
+		"shot":
+			_throw(s["look"])
+			Sfx.play("flame" if s["look"] == "fire" else "jump", 1.0)
+		"sword":
+			_swing_time = 0.22
+			_level_call("slam_near", [global_position + Vector2(facing * 34.0, 0.0), 34.0])
+			Sfx.play("dash", 1.6)
+		"lunge":
+			_lunge_time = LUNGE_TIME
 			_dash_time = 0.0
-			_blast_time = 0.0
-			_wall_lock = 0.0
-			Sfx.play("dash", 1.4)
-			fancy_move.emit()
+			_slamming = false
+			Sfx.play("dash", 0.9)
+		"pop":
+			velocity.y = POP_VELOCITY * gravity_dir
+			_launched = true
+			_slamming = false
+			Sfx.play("squeak")
+		"zip":
+			_zip_from = global_position
+			_zip_time = 0.4
+			velocity.y = ZIP_VELOCITY * gravity_dir
+			_launched = true
+			_slamming = false
+			Sfx.play("skitter")
+		"thump":
+			_thump_time = 0.4
+			_level_call("stun_near", [global_position, THUMP_RADIUS, THUMP_STUN])
+			_level_call("shake", [8.0, 0.3])
+			Sfx.play("slam")
+		"float":
+			_float_time = FLOAT_TIME
+			Sfx.play("vanish", 1.4)
+
+
+func _update_roll(delta: float, dir: float, g: float) -> void:
+	var wall := _roll_wall(dir)
+	if _rolling:
+		_roll_time -= delta
+		_roll_spin += delta * 16.0
+		if wall == 0.0:
+			# over the top: hop onto the ledge
+			velocity = Vector2(_roll_side * 170.0, ROLL_POP * g)
+			_launched = true
+			_end_roll()
+		elif not Input.is_action_pressed("move_up") or _roll_time <= 0.0 or _slamming:
+			_end_roll()
+	elif ability_wait("roll") <= 0.0 and wall != 0.0 and Input.is_action_pressed("move_up") and not _slamming:
+		_rolling = true
+		_roll_side = wall
+		_roll_time = ROLL_TIME
+		_dash_time = 0.0
+		_blast_time = 0.0
+		_wall_lock = 0.0
+		Sfx.play("dash", 1.4)
+		fancy_move.emit()
 
 
 ## The wall the donut can roll up: one it's pushing against (not icy), or 0.
@@ -386,27 +612,29 @@ func _roll_wall(dir: float) -> float:
 func _end_roll() -> void:
 	_rolling = false
 	_roll_spin = 0.0
-	power_cooldown = Skins.POWER_COOLDOWN
+	cooldowns["roll"] = Abilities.info("roll")["cooldown"]
 	_squash = Vector2(0.8, 1.2)
 
 
-## The dragon breathes a fireball the way it's facing.
-func _breathe_fire() -> void:
-	power_cooldown = Skins.POWER_COOLDOWN
-	var fire := DragonFire.new()
-	fire.direction = facing
-	fire.level = get_parent()
-	get_parent().add_child(fire)
-	fire.global_position = global_position + Vector2(facing * 14.0, 2.0 * gravity_dir)
-	fire.reset_physics_interpolation()
-	_squash = Vector2(1.2, 0.85)
-	Sfx.play("flame", 1.2)
+## Calls a level function if the skull is in a level that has it.
+func _level_call(method: String, args: Array):
+	var lv := get_parent()
+	if lv != null and lv.has_method(method):
+		return lv.callv(method, args)
+	return null
+
+
+func _banner(text: String) -> void:
+	var lv := get_parent()
+	if lv != null and lv.get("hud") != null:
+		lv.hud.show_banner(text, 1.4, 24)
 
 
 func _fall(delta: float, g: float) -> void:
 	velocity.y += GRAVITY * g * delta
-	if velocity.y * g > MAX_FALL_SPEED:
-		velocity.y = MAX_FALL_SPEED * g
+	var most := MAX_FALL_SPEED if _float_time <= 0.0 else FLOAT_FALL
+	if velocity.y * g > most:
+		velocity.y = most * g
 
 
 func _land_slam(g: float) -> void:
@@ -578,18 +806,27 @@ func is_safe() -> bool:
 	return _safe_time > 0.0
 
 
-## Called by enemies. Ignored right after a respawn.
+## Called by enemies. Ignored right after a respawn, during Skull Rain, and
+## while enemies don't notice the scarecrow (bosses aren't fooled).
 func hurt() -> void:
-	if is_safe() or is_warping():
+	if is_safe() or is_warping() or is_invincible():
 		return
-	die()
+	if unseen and _level_call("boss_fight_on", []):
+		die()
+	elif not unseen:
+		die()
 
 
-func die() -> void:
+## `fell` = fell out of the level (Skull Rain doesn't save you from that).
+func die(fell: bool = false) -> void:
 	if dead or frozen or is_warping():
+		return
+	if is_invincible() and not fell:
 		return
 	dead = true
 	_rolling = false
+	_lunge_time = 0.0
+	_float_time = 0.0
 	velocity = Vector2.ZERO
 	_dash_time = 0.0
 	_slamming = false
@@ -739,5 +976,42 @@ func _draw() -> void:
 			var y := fmod(_time * 90.0 + i * 9.0, 26.0) - 13.0
 			draw_circle(Vector2(_wall_side * 11.0, y), 1.5, Color(_bone(), 0.5))
 		draw_set_transform(body_offset, lean, body_scale)
-	Skins.draw_skin(self, Vector2(0, 0.5), 12.5, _skin, _time, facing, eye)
+	if active.has("scarecrow"):
+		# Jett the Scarecrow, small enough to fit the skull's body
+		draw_set_transform(body_offset + Vector2(0, -5.0 * g), lean, body_scale * 0.36)
+		Jett.draw_jett(self, facing, _time, 0.0, false, 0, true)
+	else:
+		Skins.draw_skin(self, Vector2(0, 0.5), 12.5, _skin, _time, facing, eye)
+		if _mouth > 0.0:
+			# Risaan's cheeks, stuffed with an enemy
+			for side in [-1.0, 1.0]:
+				draw_circle(Vector2(side * 10.0 + facing * 2.0, 6.0), 5.5, _bone().darkened(0.08))
 	draw_set_transform(Vector2.ZERO)
+	_draw_ability_fx()
+
+
+## Skull Rain, sword swings, thumps and web lines (drawn around the skull).
+func _draw_ability_fx() -> void:
+	if is_invincible():
+		var left: float = active["rain"]
+		var a := 1.0 if left > 3.0 else 0.5 + 0.5 * sin(_time * 20.0)  # blinks as it runs out
+		draw_circle(Vector2.ZERO, 20.0 + 2.0 * sin(_time * 8.0), Color(Color("ffd166"), 0.25 * a))
+		draw_arc(Vector2.ZERO, 21.0, 0.0, TAU, 24, Color(Color("ffd166"), 0.7 * a), 2.0, true)
+		# little skulls raining down all round
+		for i in 14:
+			var sx := fmod(i * 137.0, 900.0) - 450.0
+			var sy := fmod(_time * (180.0 + (i % 4) * 40.0) + i * 97.0, 640.0) - 340.0
+			SkullArt.draw_skull(self, Vector2(sx, sy), 5.0, Color(Config.COLOR_BONE, 0.75 * a),
+				Color(Color("ffd166"), a), 0.0)
+	if _swing_time > 0.0:
+		var k := 1.0 - _swing_time / 0.22
+		var from := -PI * 0.5 if facing > 0.0 else -PI * 0.5
+		draw_arc(Vector2.ZERO, 34.0, from - facing * 0.3, from + facing * (0.3 + k * 2.2), 16,
+			Color(Color("ff8c2a"), 1.0 - k * 0.5), 6.0, true)
+	if _thump_time > 0.0:
+		var k := 1.0 - _thump_time / 0.4
+		draw_arc(Vector2(0, 12), THUMP_RADIUS * k, PI, TAU, 32, Color(Config.COLOR_BONE, 1.0 - k), 4.0, true)
+	if _zip_time > 0.0:
+		draw_line(Vector2.ZERO, to_local(_zip_from), Color(1, 1, 1, _zip_time / 0.4 * 0.8), 2.0)
+	if _float_time > 0.0:
+		draw_circle(Vector2.ZERO, 18.0, Color(Color("dce9ff"), 0.18))

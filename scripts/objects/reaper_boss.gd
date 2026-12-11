@@ -93,6 +93,11 @@ func _set_state(s: State) -> void:
 	_cast = 0
 
 
+## Skull Rain (a team skin's ability): he can't be hurt, but the 30 seconds are up.
+func smite(_p: Node2D) -> void:
+	_survived = maxf(_survived, SURVIVE)
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_state_time += delta
