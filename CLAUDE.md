@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 65 levels, six bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 70 levels, seven bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u` and `n`).
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n` and `j`).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
   controls section and the in-game How to Play panel (`scripts/ui/title_screen.gd`) if it has a key.
@@ -27,7 +27,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, and Alexandra the Unicorn and Ben the Zombie as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, and Alexandra the Unicorn, Ben the Zombie and King Goliath as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -376,6 +376,34 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   hurts (`RADIUS` 13); no stomp, slam or dragon fire. Never resets. `level.spiders`. Keep spider
   columns off checkpoints and wait spots.
 
+### Levels 66–70 (still theme `nest`): webs, eggs, black widows and King Goliath
+- `x` sticky web (`web_patch.gd`, `draw_web`; an `Area2D` the size of `size`): while the skull overlaps it,
+  `player.web(STICK)` keeps `player.webbed` topped up (0.35 s). Webbed (`player.gd`, `WEB_SLOW`/`WEB_JUMP`):
+  run speed ×0.25, every jump ×0.7, no dash. `life` > 0 = it melts away (the boss's webs, 5 s).
+- `0` spider egg (`spider_egg.gd`, `draw_egg`): wobbles from `WAKE` (5 tiles), hatches a widow after `HATCH`
+  (2 s). Popped by a stomp (bounce) or a slam close by. Map eggs `reset()` on respawn; `laid` ones (the boss's)
+  start their timer at once, fall to the floor and are freed. Group `egg`.
+- `y` black widow (`black_widow.gd`, `draw_widow`): CharacterBody2D, sleeps until `WAKE` (8 tiles), then
+  CHASE at `SPEED` 190 (re-aims every 0.22 s, so it overshoots a skull that jumps over it), climbs walls
+  in its way (`CLIMB`, up to 2.5 s), gives up past `GIVE_UP` (16 tiles). Touch kills; a stomp just bounces;
+  `slam_hit()` → FLIPPED (1.6 s, harmless), second slam → `defeated`. A slamming skull is never hurt by it.
+  Map widows `reset()` home; `hatched` ones are freed on respawn. Group `widow`. In `Abilities.MOBS`.
+- `j` King Goliath of the Nest (`king_goliath.gd`, `draw_goliath`; `goliath_web.gd`, `poison_blob.gd`,
+  `silk_cage.gd`, `hyper_beam.gd`, orange `fireball.gd`s). **The name is a prototype**: it lives in `BOSS_NAME`
+  / `BOSS_TITLE` (and level 70's banner and README/website text). A Node2D with no physics: `position` is his
+  feet, on the floor or the ceiling (`_flip` 1 / -1 draws him upside down; `_gp()` maps body points).
+  WAIT on the ceiling → DROP_IN when the skull is in the arena → rounds of 3 attacks then REFILL
+  (`ROUNDS_NORMAL`, `ROUNDS_NEST`; a crawl before each attack except a spit straight after a web). REFILL
+  (3.5 s, 3.0 nest) is the only time landing on top hurts him (any other time it bounces you off; touching
+  him hurts, except during REFILL). At `NEST_AT` (3) → NEST (eyes green → red, corner webs). Attacks:
+  WEB (web patch where it hits, 5 s), SPIT (blob → 2 globules → 4 droplets on missing), PINCER (rear, lunge,
+  smash: 2 fireballs, fangs STUCK 2 s; the fang segment kills), EGGS (CLIMB to the ceiling, SCUTTLE 4 s
+  laying an egg every 0.75 s, `MAX_BROOD` 6), CAGE (`silk_cage.gd`: follows the skull 0.6 s, stops and
+  flashes 0.6 s, then 3.4 s of strings that kill: 8 wide, 6 tall, no floor string), BEAM (`hyper_beam.gd`:
+  AIM 1 s, LOCK 0.35 s, FIRE 0.45 s; confuses for 5 s (`player.confuse`, LEFT/RIGHT swapped) or kills a
+  webbed skull). Everything he makes is in group `boss_projectile` and is cleared on a hit or a reset.
+  Level 70's arena is 32 wide with the ceiling 12 tiles up.
+
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
   builds `levels/horde.txt` (`Game.HORDE_ARENA`, not a `level_XX` file, so it's on no level list)
@@ -412,7 +440,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BUILD paints the brush, a press on a placed object drags it (dropping it on the palette deletes it,
   a tap on a sign edits its words), ERASE, MOVE pans (right/middle drag, arrows/WASD, wheel zoom too).
   Every stroke is one undo step (a snapshot of the grid and settings) and saves the file. Rules kept by
-  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n`), one `Y`/`Z`, two
+  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j`), one `Y`/`Z`, two
   portals per letter, signs numbered 1-9. Building near the right end adds 20 columns; SETTINGS
   changes name, theme, abilities, height (20-40, rows added at the top) and the start banner.
 - PLAY saves, keeps the camera in `Game.editor_view`, and calls `Game.play_custom()`: `Game.mode` is
