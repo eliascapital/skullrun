@@ -47,7 +47,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
-- **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego): never
+- **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
+  William the DJ, Cole the Burger; heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
   SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
@@ -59,6 +60,14 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   Enemies abilities can touch are listed in `Abilities.MOBS` (by script file name; add new enemies
   there, with what Risaan gets for eating one, `STOLEN`). Enemies check `player.unseen` (Jett's
   scarecrow) in their "sees the skull" code; bosses have `smite(p)` (Skull Rain beats them).
+  Skull's perks (keys in its `SKINS` entry, read from the picked skin so they stay through a morph):
+  `"speed"` 2 (run, ice and dash), `"air_dash"` (dash on every level, again and again), `"no_slow"`
+  (`player.web()` does nothing). William: `wave` (`sound_wave.gd` bursts marching out along the ground,
+  `slam_hit`), `rush` (air only: hang 0.35 s, rush ~15 tiles, `slam_near` on the way, can't be hurt),
+  and `"slam_fx": "waves"` (harmless sound waves when he slams). Cole: `condiment` (`condiment.gd`,
+  an arcing bottle that splats with `slam_hit` within 52 px). Aiden is a gold brick with `"trail": "gold"`.
+  Jett's bread is a boomerang (`dragon_fire.gd` `boomerang`: out 0.5 s, back to him, through every
+  enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,
   and PLAY / BACK return in `"builder"` mode, which counts like the real level.
 - **New map character:** add it to the level editor's palette too (`TABS` in
@@ -83,7 +92,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 
 Everything is drawn in code with `_draw()` (no sprite art), and sounds are generated in
 code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Autoloads: `Config` (colours, themes,
-title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`.
+title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Net` (multiplayer).
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
   are placed left to right, bottom-aligned, min height 20), `tile_chunk.gd` draws tiles in
@@ -134,7 +143,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   turns. The pack slice is `open_pack(id, true)` (free; a skin you own gives half back). The owner said
   "don't make it too OP": it averages ~45 gems a day (less than one S rank), so keep prizes small.
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
-  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin). `Game.save_progress()` writes both.
+  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
 Jump ≈ 4 tiles (plan for 3), + double jump ≈ 7 (plan for 6), dash+double clears 9–10 tiles.
@@ -431,6 +440,26 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   A head that zombifies a horde skeleton: `level.zombify` calls `horde.adopt(zombie, skeleton)`,
   so the new zombie is part of the wave (the skeleton gives no gems).
 - The HUD (`hud.horde`) shows wave, gems earned, hearts (lives) and kills instead.
+
+### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER)
+- `scenes/multiplayer.tscn` (`multiplayer_menu.gd`): username (`Game.username`, saved in `[settings]`;
+  `Net.clean_name`, RANDOM NAME for phones), HOST A GAME / JOIN A GAME (6-digit PIN, a number pad for
+  phones), the lobby (players; the host taps levels in race order from their unlocked ones; START RACE).
+- `Net` autoload (`scripts/net.gd`): WebRTC star (`WebRTCMultiplayerPeer`, host = peer 1, Godot relays
+  RPCs). Signaling through the free PeerJS cloud server (`SIGNAL_URL`, no account): the host's id is
+  `ID_PREFIX + pin`; a client sends OFFER/CANDIDATE to it, the host answers (or answers `{"error"}` to
+  refuse: race started, full); EXPIRE back = no such PIN. ICE: Google STUN + PeerJS's free TURN. All RPCs
+  live on `Net` (same path everywhere). `players` (by peer id) is the host's truth, sent with `_lobby`.
+  Works in browsers; native builds need the webrtc-native GDExtension (`Net.available()`).
+- Race: `Game.mode == "race"`, `Net.levels`/`Net.stage`; `level.gd` adds `scripts/race.gd`: sends the
+  skull 20×/s (`_skull`, unreliable), draws other skulls in the same stage (`Skins.draw_skin` + name),
+  stomps (`is_falling_onto` over another skull → `bounce()`, `Net.stomp` → the victim `die()`s unless
+  safe/warping and reports the kill), scoreboard, kill feed, the winner panel (host: BACK TO LOBBY).
+  The exit portal calls `Net.stage_done()` (next level, or `_finished` → host → `_over`). No gems or
+  unlocks from races. Each player runs their own enemies.
+- Testing: `npx peer --port 9000 --host 127.0.0.1` locally, set `Net.signal_url` to
+  `ws://127.0.0.1:9000/peerjs?key=peerjs`, and run two Godot instances (headless works) with the
+  webrtc-native extension copied into the test copy (`webrtc/`), or a web export in two Playwright pages.
 
 ### The level editor (title screen → CREATE)
 - `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /

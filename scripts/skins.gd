@@ -127,15 +127,24 @@ const SKINS := [
 	# and then it's on the BOUGHT tab. Their "abilities" are in
 	# scripts/abilities.gd; "morph" lists the skins Translutional Morph turns
 	# into; "look" is drawn by scripts/look_art.gd instead of a skull.
+	# Skull's perks (player.gd): "speed" (×2), "air_dash" (dash on every level,
+	# again and again, even in the air), "no_slow" (webs don't stick).
+	# "slam_fx": "waves" = William's ground slam sends shockwaves out of the
+	# ground (just for show); "trail": "gold" = Aiden's golden trail.
 	{"id": "team_skull", "name": "Skull", "team": true, "abilities": ["rain", "jumps", "morph"],
-		"morph": ["team_risaan", "team_jett", "team_aiden"],
+		"morph": ["team_risaan", "team_jett", "team_aiden", "team_william", "team_cole"],
+		"speed": 2.0, "air_dash": true, "no_slow": true,
 		"bone": Color("ece4d0"), "eye": Color("ffd166"), "hat": "", "fx": ""},
 	{"id": "team_risaan", "name": "Risaan the Goat", "team": true, "abilities": ["eat", "bleat"],
 		"look": "goat", "bone": Color("e6e0d2"), "eye": Color("ffc83a"), "hat": "", "fx": ""},
 	{"id": "team_jett", "name": "Jett the Bread", "team": true, "abilities": ["scarecrow", "bread"],
 		"look": "bread", "bone": Color("f6dfa6"), "eye": Color("ffffff"), "hat": "", "fx": ""},
 	{"id": "team_aiden", "name": "Aiden the Lego", "team": true, "abilities": ["build"],
-		"look": "lego", "bone": Color("ffcd1f"), "eye": Color("1a1408"), "hat": "", "fx": ""},
+		"look": "gold_lego", "trail": "gold", "bone": Color("ffc928"), "eye": Color("3a2400"), "hat": "", "fx": ""},
+	{"id": "team_william", "name": "William the DJ", "team": true, "abilities": ["wave", "rush"],
+		"look": "dj", "slam_fx": "waves", "bone": Color("ece4d0"), "eye": Color("39e6ff"), "hat": "", "fx": ""},
+	{"id": "team_cole", "name": "Cole the Burger", "team": true, "abilities": ["condiment"],
+		"look": "burger", "bone": Color("e8a24a"), "eye": Color("ffffff"), "hat": "", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
 ## When a season is over, set "on sale" to false (never delete its skins:

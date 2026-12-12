@@ -6,6 +6,7 @@ collect soul gems, face seven bosses, fall upward through the Abyss, and find hi
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
 Or press **GAMEMODE** and try **THE HORDE**: skeletons and zombies keep coming, and every wave you clear wins gems.
+Or pick **MULTIPLAYER** and race your friends online: host a game with a PIN, pick the levels, and stomp each other on the way to the end.
 Or press **CREATE** and build your own levels in the level editor.
 
 ## Play it
@@ -234,7 +235,7 @@ three attacks he's out of silk and crouches down to refill: jump on him then. Fi
 
 ### THE HORDE (GAMEMODE on the title screen)
 
-**GAMEMODE** has two choices: **CLASSIC** (the levels, the same as PLAY) and **THE HORDE**.
+**GAMEMODE** has three choices: **CLASSIC** (the levels, the same as PLAY), **THE HORDE** and **MULTIPLAYER**.
 In THE HORDE you're in one graveyard arena ([`levels/horde.txt`](levels/horde.txt)) and skeletons
 climb out of the ground in waves, with zombies too from wave 2 (they throw their heads, and turn
 skeletons into zombies) and gremlins from wave 3 (they pop up under you: jump on them). They walk after you, drop off ledges and hop up after you. In THE HORDE a
@@ -243,6 +244,25 @@ puts gems in your gem bag, **15 for wave 1** and 10 more for each wave after tha
 You have 3 lives, and clearing a wave gives one back too. Each wave has more of them, and they get faster. Your best
 number of kills is saved and shown on the GAMEMODE screen. The waves are in
 [`scripts/horde.gd`](scripts/horde.gd) (`KINDS` lists what the horde is made of).
+
+### MULTIPLAYER (GAMEMODE on the title screen)
+
+Pick a username (saved; **CHANGE NAME** to change it), then **HOST A GAME** or **JOIN A GAME**.
+The host gets a 6-number **PIN** and taps the levels for the race (in order, from the levels they've
+unlocked). Friends type the PIN (there's a number pad for phones) and wait in the lobby (up to 8
+players). When the host presses **START RACE**, everyone plays the first level; the exit portal takes you
+straight to the next one. You see the other skulls in your level with their names and skins, and a
+scoreboard. Land on another skull to **stomp** it: it loses a life and goes back to its lantern
+(a skull that just came back blinks and can't be stomped). The first skull through the last exit wins.
+Races don't give gems or unlock levels. Enemies aren't shared: everyone has their own copy of each level.
+
+How it connects ([`scripts/net.gd`](scripts/net.gd)): the game is a static website, so players connect
+straight to the host's browser with **WebRTC**. To find each other they swap a few setup messages through
+the free public [PeerJS](https://peerjs.com/) server (no account needed); the host signs in there as
+`skullrun-race-<PIN>`. STUN (Google) and PeerJS's free TURN servers help players on different networks
+connect. If the PeerJS cloud server is ever down, nobody can start or join a game (games already going
+keep going); `Net.SIGNAL_URL` can point at your own server (`npx peer --port 9000`). Multiplayer works
+in web browsers; a desktop build would need the [WebRTC plugin](https://github.com/godotengine/webrtc-native).
 
 ### The level editor (CREATE on the title screen)
 
@@ -304,6 +324,8 @@ scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
 levels/                level_01.txt … level_70.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
+scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
+scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```
 

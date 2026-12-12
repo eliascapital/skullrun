@@ -47,6 +47,8 @@ var _stolen_label: Label
 var horde := false
 ## A level made in the level editor (set by the level): its buttons go back to the editor.
 var custom := false
+## A multiplayer race (scripts/race.gd): leaving goes back to the multiplayer menu.
+var race := false
 
 
 func _ready() -> void:
@@ -308,7 +310,7 @@ func _build_pause(root: Control) -> void:
 	var restart := UI.make_button("START AGAIN" if horde else "RESTART LEVEL")
 	restart.pressed.connect(func(): restart_requested.emit())
 	box.add_child(restart)
-	var menu := UI.make_button("BACK TO EDITOR" if custom else "MAIN MENU")
+	var menu := UI.make_button("BACK TO EDITOR" if custom else "LEAVE RACE" if race else "MAIN MENU")
 	menu.pressed.connect(func(): menu_requested.emit())
 	box.add_child(menu)
 	if DisplayServer.is_touchscreen_available():
@@ -355,17 +357,19 @@ func _build_exit_confirm(root: Control) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
-	box.add_child(UI.make_title("LEAVE?" if horde else "LEAVE LEVEL?", 46))
+	box.add_child(UI.make_title("LEAVE?" if horde else "LEAVE RACE?" if race else "LEAVE LEVEL?", 46))
 	var why := "You'll go back to the main menu\nand lose your progress in this level."
 	if horde:
 		why = "You'll go back to the main menu.\nYour gems are already in the bag!"
 	elif custom:
 		why = "You'll go back to the level editor."
+	elif race:
+		why = "You'll leave the game\nand the others will race on without you."
 	box.add_child(UI.make_label(why, 16, Config.COLOR_MUTED))
 	_exit_first = UI.make_button("KEEP PLAYING", true)
 	_exit_first.pressed.connect(show_exit_confirm.bind(false))
 	box.add_child(_exit_first)
-	var leave := UI.make_button("BACK TO EDITOR" if custom else "MAIN MENU")
+	var leave := UI.make_button("BACK TO EDITOR" if custom else "LEAVE RACE" if race else "MAIN MENU")
 	leave.pressed.connect(func(): menu_requested.emit())
 	box.add_child(leave)
 

@@ -12,6 +12,7 @@ const INTRO_SCENE := "res://scenes/intro.tscn"
 const SHOP_SCENE := "res://scenes/shop.tscn"
 const EDITOR_SCENE := "res://scenes/editor.tscn"
 const MY_LEVELS_SCENE := "res://scenes/my_levels.tscn"
+const MULTIPLAYER_SCENE := "res://scenes/multiplayer.tscn"
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
 ## text file each, in the same format as the game's own levels.
@@ -35,7 +36,8 @@ var builder_form := ""  # the skin a morphed skull was wearing
 var level_paths: PackedStringArray = []
 var level_headers: Array = []
 var current_level := 0
-var mode := "classic"  # "classic" (the levels), "horde", "custom" (a level you made) or "builder"
+var mode := "classic"  # "classic" (the levels), "horde", "custom" (a level you made), "builder" or "race" (multiplayer, scripts/net.gd)
+var username := ""  # your name in multiplayer (asked for the first time)
 ## The level you made that's being played or edited (a file in MY_LEVELS_DIR).
 var custom_path := ""
 ## Where the editor's camera was for custom_path, so a test run comes back to the same spot.
@@ -111,7 +113,10 @@ func start_level(index: int) -> void:
 
 
 func restart_level() -> void:
-	if mode == "horde":
+	if mode == "race":
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+	elif mode == "horde":
 		start_horde()
 	elif mode == "custom":
 		play_custom(custom_path)
@@ -203,6 +208,9 @@ func goto_my_levels() -> void:
 func leave_level() -> void:
 	if mode == "custom":
 		open_editor(custom_path)
+	elif mode == "race":
+		Net.leave()  # leaving a race leaves the game too
+		goto_multiplayer()
 	else:
 		goto_title()
 
@@ -278,6 +286,13 @@ func play() -> void:
 		play_story()
 	else:
 		start_level(continue_level())
+
+
+## MULTIPLAYER (scripts/ui/multiplayer_menu.gd): your name, hosting or joining, the lobby.
+func goto_multiplayer() -> void:
+	mode = "classic"
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MULTIPLAYER_SCENE)
 
 
 func goto_title() -> void:
@@ -584,6 +599,8 @@ const SKIN_CODES := {
 	"afb4a8b02c6c56d922e3462a4ab4be884889441e038366256351ce9bfc32d816": "team_risaan",
 	"0a006e5c0d16094b202a366a7f3ca05db1a440ea58d7ff663e3cfd86c271e22d": "team_jett",
 	"28c3dd4bbcd8fe36059cc954c810e41c91e4fdc5ce2611d187d1a38d549fa2be": "team_aiden",
+	"020b2982453ac42bd27cf7347175d5f9ec77901a9ecf0a49365c71dd13440e3e": "team_william",
+	"bd368d71f193136925e5b0c537c947660d04487277ac9c2837ff22b3cb04282e": "team_cole",
 }
 
 
@@ -707,6 +724,7 @@ func save_progress() -> void:
 	cfg.set_value("settings", "skin", skin_id)
 	cfg.set_value("settings", "custom_skin", custom_skin)
 	cfg.set_value("settings", "touch_layout", touch_layout)
+	cfg.set_value("settings", "username", username)
 	cfg.save(SAVE_PATH)
 
 
@@ -727,6 +745,7 @@ func load_progress() -> void:
 	best_gems = cfg.get_value("progress", "best_gems", {})
 	seen_intro = cfg.get_value("progress", "seen_intro", unlocked > 1)
 	touch_layout = cfg.get_value("settings", "touch_layout", {})
+	username = str(cfg.get_value("settings", "username", ""))
 	gem_bag = maxi(int(cfg.get_value("progress", "gem_bag", 0)), 0)
 	owned_skins = ["classic"]
 	var owned = cfg.get_value("progress", "owned_skins", [])

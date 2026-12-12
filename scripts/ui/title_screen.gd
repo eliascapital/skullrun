@@ -229,7 +229,8 @@ func _build_help() -> void:
 	box.add_child(_centered(back))
 
 
-## GAMEMODE: CLASSIC (the levels, what PLAY does) or THE HORDE (scripts/horde.gd).
+## GAMEMODE: CLASSIC (the levels, what PLAY does), THE HORDE (scripts/horde.gd)
+## or MULTIPLAYER (scripts/ui/multiplayer_menu.gd, scripts/net.gd).
 func _build_modes() -> void:
 	_mode_layer = ColorRect.new()
 	(_mode_layer as ColorRect).color = Color(0, 0, 0, 0.7)
@@ -238,7 +239,7 @@ func _build_modes() -> void:
 	add_child(_mode_layer)
 	var center := UI.make_center()
 	_mode_layer.add_child(center)
-	var panel := UI.make_panel(600)
+	var panel := UI.make_panel(880)
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -253,6 +254,8 @@ func _build_modes() -> void:
 		"Run through %d levels\nand escape the Reaper!" % Game.level_count(), "", Game.play)
 	_mode_card(row, "THE HORDE",
 		"Skeletons and zombies\nkeep coming! Clear a wave\nto win gems (more each wave)!", best, Game.start_horde)
+	_mode_card(row, "MULTIPLAYER",
+		"Race your friends online!\nHost a game with a PIN.\nStomp each other!", "First to the end wins", Game.goto_multiplayer)
 	var back := UI.make_button("BACK", false, 160)
 	back.pressed.connect(_show_modes.bind(false))
 	box.add_child(_centered(back))

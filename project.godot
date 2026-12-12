@@ -25,6 +25,7 @@ boot_splash/use_filter=true
 Config="*res://scripts/config.gd"
 Game="*res://scripts/game.gd"
 Sfx="*res://scripts/sfx.gd"
+Net="*res://scripts/net.gd"
 
 [display]
 
