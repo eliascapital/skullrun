@@ -16,6 +16,8 @@ const Skins = preload("res://scripts/skins.gd")
 const Abilities = preload("res://scripts/abilities.gd")
 const DragonFire = preload("res://scripts/objects/dragon_fire.gd")
 const Jett = preload("res://scripts/objects/jett.gd")
+const SoundWave = preload("res://scripts/objects/sound_wave.gd")
+const Condiment = preload("res://scripts/objects/condiment.gd")
 const SkullArt = preload("res://scripts/skull_art.gd")
 
 # --- movement tuning (1 tile = 32 pixels) -----------------------------
@@ -60,6 +62,12 @@ const THUMP_RADIUS := 5.0 * 32.0  # stolen troll thump: stuns enemies this close
 const THUMP_STUN := 3.0
 const WEB_SLOW := 0.25  # stuck in a web: you move at a quarter of your speed (75% slower)...
 const WEB_JUMP := 0.7  # ...jump a bit lower, and can't dash
+const CHARGE_TIME := 0.35  # William's Bass Rush: hangs in the air charging up...
+const RUSH_SPEED := 1150.0  # ...then rushes straight ahead (about 15 tiles)
+const RUSH_TIME := 0.42
+const WAVES := 8  # William's Sound Wave: how many bursts march out in front
+const CAW_RADIUS := 6.0 * 32.0  # Jett's crows stun enemies this close...
+const CAW_STUN := 3.0  # ...for this long
 
 var can_double_jump := true
 var can_dash := true
@@ -150,6 +158,16 @@ var _rolling := false
 var _roll_time := 0.0
 var _roll_side := 0.0
 var _roll_spin := 0.0
+var _charge_time := 0.0
+var _rush_time := 0.0
+var _rush_dir := 1.0
+var _caw_time := 0.0
+var _mustard := false
+## Perks of the skin the player picked (Skull's: "speed", "air_dash",
+## "no_slow"), kept through a morph.
+var _speed := 1.0
+var _air_dash := false
+var _no_slow := false
 
 var camera: Camera2D
 var _particles: CPUParticles2D
@@ -208,6 +226,9 @@ func _ready() -> void:
 		var form := Skins.find(Game.builder_form)  # back from Master Builder still as Aiden
 		if not form.is_empty():
 			_skin = form
+	_speed = float(_base_skin.get("speed", 1.0))
+	_air_dash = _base_skin.get("air_dash", false)
+	_no_slow = _base_skin.get("no_slow", false)
 	_set_abilities()
 
 
@@ -290,7 +311,25 @@ func _physics_process(delta: float) -> void:
 		_squash = Vector2(0.7, 1.35)
 		Sfx.play("dash", 0.55)
 
-	if _rolling:
+	if _charge_time > 0.0:
+		# William's Bass Rush: hanging in the air, charging up
+		_charge_time -= delta
+		velocity = Vector2.ZERO
+		if _charge_time <= 0.0:
+			_rush_time = RUSH_TIME
+			_squash = Vector2(1.5, 0.65)
+			Sfx.play("dash", 0.7)
+			Sfx.play("boom", 1.8)
+	elif _rush_time > 0.0:
+		# ...and rushing ahead, knocking out everything in the way
+		_rush_time -= delta
+		velocity = Vector2(_rush_dir * RUSH_SPEED, 0.0)
+		facing = _rush_dir
+		_level_call("slam_near", [global_position, 22.0])
+		if _rush_time <= 0.0 or is_on_wall():
+			_rush_time = 0.0
+			velocity.x = _rush_dir * RUN_SPEED * _speed
+	elif _rolling:
 		# rolling up the wall, pressed against it
 		velocity = Vector2(_roll_side * 60.0, -ROLL_SPEED * g)
 		_buffer = 0.0
@@ -305,9 +344,9 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2(0.0, SLAM_SPEED * g)
 	elif _dash_time > 0.0:
 		_dash_time -= delta
-		velocity = Vector2(_dash_dir * DASH_SPEED, 0.0)
+		velocity = Vector2(_dash_dir * DASH_SPEED * _speed, 0.0)
 		if _dash_time <= 0.0:
-			velocity.x = _dash_dir * RUN_SPEED
+			velocity.x = _dash_dir * RUN_SPEED * _speed
 	else:
 		# run
 		if _blast_time > 0.0:
@@ -327,15 +366,15 @@ func _physics_process(delta: float) -> void:
 			# Ice: no steering. Once you're sliding you keep going until you
 			# leave the ice or bump into something.
 			if absf(velocity.x) < 20.0:
-				velocity.x = dir * ICE_SPEED
+				velocity.x = dir * ICE_SPEED * _speed
 			else:
-				velocity.x = signf(velocity.x) * ICE_SPEED
+				velocity.x = signf(velocity.x) * ICE_SPEED * _speed
 		else:
 			var accel := GROUND_ACCEL if on_floor else AIR_ACCEL
 			if is_zero_approx(dir) and on_floor:
 				accel = GROUND_FRICTION
-			var top := RUN_SPEED * (WEB_SLOW if webbed > 0.0 else 1.0)
-			velocity.x = move_toward(velocity.x, dir * top, accel * delta)
+			var top := RUN_SPEED * _speed * (WEB_SLOW if webbed > 0.0 else 1.0)
+			velocity.x = move_toward(velocity.x, dir * top, accel * _speed * delta)
 			if webbed > 0.0:
 				velocity.x = clampf(velocity.x, -top, top)
 		# fall (slowly, if you're pressing into a wall) - or float up a soul vent
@@ -365,8 +404,10 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_released("jump") and velocity.y * g < 0.0 and not _launched:
 			velocity.y *= JUMP_CUT
 		# dash (never on ice)
-		if can_dash and _dash_ready and not _on_ice and webbed <= 0.0 and Input.is_action_just_pressed("dash"):
-			_dash_ready = false
+		# (Skull's "air_dash": every level, again and again, even in the air)
+		if (can_dash or _air_dash) and (_dash_ready or _air_dash) and not _on_ice and webbed <= 0.0 \
+				and Input.is_action_just_pressed("dash"):
+			_dash_ready = _air_dash
 			_dash_time = DASH_TIME
 			_blast_time = 0.0
 			_wall_lock = 0.0
@@ -447,6 +488,7 @@ func _update_abilities(delta: float, dir: float, g: float) -> void:
 		if active[id] <= 0.0:
 			_end_ability(id)
 	_float_time -= delta
+	_caw_time -= delta
 	_swing_time -= delta
 	_thump_time -= delta
 	_zip_time -= delta
@@ -491,8 +533,29 @@ func _use_ability(id: String) -> void:
 			unseen = true
 			Sfx.play("morph", 0.8)
 			_burst(Color("e0be62"), 16)
+			# a flock of crows bursts out and stuns everything close by
+			_caw_time = 0.8
+			_level_call("stun_near", [global_position, CAW_RADIUS, CAW_STUN])
+			Sfx.play("squeak", 0.6)
 		"build":
 			_level_call("open_builder", [])
+		"wave":
+			_sound_waves(true)
+			_squash = Vector2(1.3, 0.8)
+		"rush":
+			if is_on_floor():
+				cooldowns["rush"] = 0.0
+				_banner("Jump first!")
+				return
+			_charge_time = CHARGE_TIME
+			_rush_dir = facing
+			_slamming = false
+			_dash_time = 0.0
+			_blast_time = 0.0
+			_squash = Vector2(0.8, 1.25)
+			Sfx.play("cast", 0.8)
+		"condiment":
+			_toss_condiment()
 
 
 func _end_ability(id: String) -> void:
@@ -516,11 +579,74 @@ func _morph_next() -> void:
 	_banner(str(_skin.get("name", "")).to_upper())
 
 
+## William's sound waves: bursts out of the ground marching ahead of him
+## (`hurts`), or for show only, both ways from a ground slam.
+func _sound_waves(hurts: bool) -> void:
+	var lv := get_parent()
+	if lv == null or not lv.has_method("is_solid_at"):
+		return
+	var sides: Array = [facing] if hurts else [-1.0, 1.0]
+	if not hurts:
+		_spawn_wave(lv, global_position.x, false, 0.0)
+	for side: float in sides:
+		var steps := WAVES if hurts else 3
+		for i in steps:
+			var x := global_position.x + side * 34.0 * (i + 1)
+			if lv.is_solid_at(Vector2(x, global_position.y)):
+				break  # a wall stops them
+			_spawn_wave(lv, x, hurts, 0.07 * (i + 1))
+	if hurts:
+		Sfx.play("boom", 2.0)
+
+
+func _spawn_wave(lv: Node, x: float, hurts: bool, delay: float) -> void:
+	var feet := global_position.y + 13.0 * gravity_dir
+	var ground := NAN
+	if gravity_dir > 0.0:
+		var row := floori(feet / 32.0)
+		for k in range(-1, 4):
+			var top := float(row + k) * 32.0
+			if lv.is_solid_at(Vector2(x, top + 2.0)) and not lv.is_solid_at(Vector2(x, top - 2.0)):
+				ground = top
+				break
+	else:
+		ground = feet
+	if is_nan(ground):
+		return
+	var w := SoundWave.new()
+	w.hurts = hurts
+	w.level = lv
+	w.delay = delay
+	w.size = 1.25 if hurts else 0.8
+	if gravity_dir < 0.0:
+		w.scale.y = -1.0
+	lv.add_child(w)
+	w.global_position = Vector2(x, ground)
+	w.reset_physics_interpolation()
+
+
+## Cole the Burger's Condiment Toss: ketchup, then mustard, in an arc.
+func _toss_condiment() -> void:
+	var c := Condiment.new()
+	c.velocity = Vector2(facing * 380.0 + velocity.x * 0.3, -260.0 * gravity_dir)
+	c.mustard = _mustard
+	_mustard = not _mustard
+	c.level = get_parent()
+	get_parent().add_child(c)
+	c.global_position = global_position + Vector2(facing * 12.0, -6.0 * gravity_dir)
+	c.reset_physics_interpolation()
+	_squash = Vector2(1.2, 0.85)
+	Sfx.play("jump", 0.8)
+
+
 ## Throws a dragon_fire.gd shot that looks like `look` the way the skull faces.
 func _throw(look: String) -> void:
 	var shot := DragonFire.new()
 	shot.direction = facing
 	shot.look = look
+	if look == "bread":
+		shot.boomerang = true  # Jett's bread comes back, through everything
+		shot.thrower = self
 	shot.level = get_parent()
 	get_parent().add_child(shot)
 	shot.global_position = global_position + Vector2(facing * 14.0, 2.0 * gravity_dir)
@@ -664,6 +790,8 @@ func _land_slam(g: float) -> void:
 	_squash = Vector2(1.45, 0.6)
 	_burst(_bone(), 14)
 	Sfx.play("slam", 1.3)
+	if _skin.get("slam_fx", "") == "waves":
+		_sound_waves(false)  # William: shockwaves out of the ground, just for show
 
 
 ## Reverse-gravity zones call this every frame while the skull is inside.
@@ -763,6 +891,8 @@ func launch(v: float) -> void:
 ## Sticks the skull in a spider web for at least `seconds` (web_patch.gd
 ## calls this every frame the skull is in a web).
 func web(seconds: float) -> void:
+	if _no_slow:
+		return  # nothing slows Skull down
 	if webbed <= 0.0:
 		_dash_time = 0.0
 		_rolling = false
@@ -844,7 +974,7 @@ func is_safe() -> bool:
 ## Called by enemies. Ignored right after a respawn, during Skull Rain, and
 ## while enemies don't notice the scarecrow (bosses aren't fooled).
 func hurt() -> void:
-	if is_safe() or is_warping() or is_invincible():
+	if is_safe() or is_warping() or is_invincible() or _rush_time > 0.0:
 		return
 	if unseen and _level_call("boss_fight_on", []):
 		die()
@@ -860,6 +990,8 @@ func die(fell: bool = false) -> void:
 		return
 	dead = true
 	_rolling = false
+	_charge_time = 0.0
+	_rush_time = 0.0
 	_lunge_time = 0.0
 	_float_time = 0.0
 	webbed = 0.0
@@ -971,20 +1103,31 @@ func _burst(color: Color, amount: int) -> void:
 
 
 func _update_trail() -> void:
-	if _dash_time > 0.0 or (absf(velocity.x) > RUN_SPEED * 1.05 and not dead):
+	var gold: bool = _skin.get("trail", "") == "gold"
+	if _dash_time > 0.0 or _rush_time > 0.0 or (absf(velocity.x) > RUN_SPEED * _speed * 1.05 and not dead) \
+			or (gold and not dead and velocity.length() > 40.0):
 		_trail.push_front(global_position)
 	elif not _trail.is_empty():
 		_trail.pop_back()
-	while _trail.size() > 6:
+	while _trail.size() > (14 if gold else 6):
 		_trail.pop_back()
 
 
 func _draw() -> void:
 	# dash after-images
+	var gold: bool = _skin.get("trail", "") == "gold"
 	for i in _trail.size():
 		var a := 0.25 * (1.0 - float(i) / _trail.size())
 		var p: Vector2 = to_local(_trail[i])
-		draw_circle(p + Vector2(0, -2), 12.0, Color(Config.COLOR_PURPLE, a))
+		if gold:
+			# Aiden's golden trail: shrinking gold bricks with a twinkle
+			var s := 14.0 * (1.0 - float(i) / _trail.size()) + 3.0
+			draw_rect(Rect2(p - Vector2(s, s * 0.7) * 0.5, Vector2(s, s * 0.7)), Color(Color("ffc928"), a * 2.6))
+			if (i + int(_time * 10.0)) % 4 == 0:
+				draw_line(p + Vector2(-4, -8), p + Vector2(4, -8), Color(1, 1, 0.8, a * 3.0), 1.5)
+				draw_line(p + Vector2(0, -12), p + Vector2(0, -4), Color(1, 1, 0.8, a * 3.0), 1.5)
+		else:
+			draw_circle(p + Vector2(0, -2), 12.0, Color(Config.COLOR_PURPLE, a))
 	if dead:
 		return
 	# soft glow
@@ -995,7 +1138,7 @@ func _draw() -> void:
 		for i in 4:
 			var x := -9.0 + i * 6.0
 			draw_line(Vector2(x, -18.0 * g), Vector2(x, -40.0 * g), Color(_bone(), 0.35), 2.0)
-	var lean := clampf(velocity.x / RUN_SPEED, -1.0, 1.0) * 0.12 * g + (1.0 - _warp_scale) * TAU + tumble \
+	var lean := clampf(velocity.x / (RUN_SPEED * _speed), -1.0, 1.0) * 0.12 * g + (1.0 - _warp_scale) * TAU + tumble \
 		- _roll_side * _roll_spin
 	var bob := 0.0
 	if is_on_floor() and absf(velocity.x) > 20.0:
@@ -1004,7 +1147,7 @@ func _draw() -> void:
 	var body_scale := Vector2(_squash.x, _squash.y * g) * _warp_scale * draw_scale
 	draw_set_transform(body_offset, lean, body_scale)
 	var eye := Color(0, 0, 0, 0)  # the skin's own eyes
-	if not _dash_ready and can_dash:
+	if not _dash_ready and can_dash and not _air_dash:
 		# purple eyes = dash used up (grey if the skin's eyes are purple already)
 		var own: Color = _skin.get("eye", Config.COLOR_ACCENT)
 		var purple_eyes := absf(own.h - Config.COLOR_PURPLE.h) < 0.08 and own.s > 0.3
@@ -1076,3 +1219,24 @@ func _draw_ability_fx() -> void:
 		draw_line(Vector2.ZERO, to_local(_zip_from), Color(1, 1, 1, _zip_time / 0.4 * 0.8), 2.0)
 	if _float_time > 0.0:
 		draw_circle(Vector2.ZERO, 18.0, Color(Color("dce9ff"), 0.18))
+	if _charge_time > 0.0:
+		# William charging up: rings closing in
+		var k := 1.0 - _charge_time / CHARGE_TIME
+		for i in 2:
+			var rr := 30.0 * (1.0 - fmod(k * 2.0 + i * 0.5, 1.0)) + 8.0
+			draw_arc(Vector2.ZERO, rr, 0.0, TAU, 20, Color(Color("39e6ff") if i == 0 else Color("ff4fd8"), 0.8), 2.5, true)
+	if _rush_time > 0.0:
+		for i in 4:
+			var y := -10.0 + i * 7.0
+			draw_line(Vector2(-_rush_dir * 14.0, y), Vector2(-_rush_dir * (40.0 + i * 8.0), y),
+				Color(Color("39e6ff") if i % 2 == 0 else Color("ff4fd8"), 0.7), 2.5)
+	if _caw_time > 0.0:
+		# Jett's crows flapping off in every direction
+		var k := 1.0 - _caw_time / 0.8
+		for i in 7:
+			var a := TAU * i / 7.0 + 0.3
+			var p := Vector2(cos(a), sin(a) * 0.6 - 0.4) * (14.0 + k * CAW_RADIUS * 0.8)
+			var flap := sin(_time * 30.0 + i) * 4.0
+			var col := Color(0.08, 0.06, 0.1, 1.0 - k * 0.7)
+			draw_line(p, p + Vector2(-7, -3 + flap), col, 2.5)
+			draw_line(p, p + Vector2(7, -3 + flap), col, 2.5)

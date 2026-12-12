@@ -16,6 +16,12 @@ static func draw(ci: CanvasItem, c: Vector2, r: float, look_id: String, bone: Co
 			_draw_bread(ci, c, r, eye, time, look)
 		"lego":
 			_draw_lego(ci, c, r, look)
+		"gold_lego":
+			_draw_gold_lego(ci, c, r, time, look)
+		"dj":
+			_draw_dj(ci, c, r, bone, eye, time, look)
+		"burger":
+			_draw_burger(ci, c, r, eye, time, look)
 		_:
 			SkullArt.draw_skull(ci, c, r, bone, eye, look)
 
@@ -115,3 +121,127 @@ static func _draw_lego(ci: CanvasItem, c: Vector2, r: float, look: float) -> voi
 		ci.draw_circle(c + Vector2(side * r * 0.32 + ex, -r * 0.12), r * 0.12, dark)
 		ci.draw_circle(c + Vector2(side * r * 0.32 + ex - r * 0.04, -r * 0.16), r * 0.04, Color.WHITE)
 	ci.draw_arc(c + Vector2(ex, r * 0.1), r * 0.4, 0.35, PI - 0.35, 10, dark, maxf(1.2, r * 0.09))
+
+
+## Aiden the golden lego: a shiny 2x1 gold brick with two studs, a smile and
+## a glint that sweeps across it.
+static func _draw_gold_lego(ci: CanvasItem, c: Vector2, r: float, time: float, look: float) -> void:
+	var gold := Color("ffc928")
+	var light := Color("fff0a0")
+	var shade := Color("c98a00")
+	var deep := Color("8a5a00")
+	var dark := Color("3a2400")
+	# two studs on top
+	for side: float in [-1.0, 1.0]:
+		var sx := c.x + side * r * 0.5
+		ci.draw_rect(Rect2(sx - r * 0.34, c.y - r * 1.12, r * 0.68, r * 0.36), deep)
+		ci.draw_rect(Rect2(sx - r * 0.3, c.y - r * 1.12, r * 0.6, r * 0.3), shade)
+		ci.draw_rect(Rect2(sx - r * 0.26, c.y - r * 1.12, r * 0.4, r * 0.22), gold)
+		ci.draw_rect(Rect2(sx - r * 0.22, c.y - r * 1.1, r * 0.12, r * 0.12), light)
+	# the brick
+	ci.draw_rect(Rect2(c.x - r * 1.08, c.y - r * 0.8, r * 2.16, r * 1.7), deep)
+	ci.draw_rect(Rect2(c.x - r, c.y - r * 0.76, r * 2.0, r * 1.58), shade)
+	ci.draw_rect(Rect2(c.x - r, c.y - r * 0.76, r * 1.86, r * 1.42), gold)
+	ci.draw_rect(Rect2(c.x - r, c.y - r * 0.76, r * 1.86, r * 0.16), light)
+	ci.draw_rect(Rect2(c.x - r * 0.86, c.y - r * 0.6, r * 0.16, r * 1.1), Color(light, 0.7))
+	# a glint sweeping across every couple of seconds
+	var k := fmod(time * 0.6, 1.6)
+	if k < 1.0:
+		var gx := c.x - r + k * r * 2.0
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(gx - r * 0.1, c.y - r * 0.76),
+			Vector2(gx + r * 0.18, c.y - r * 0.76), Vector2(gx - r * 0.2, c.y + r * 0.66),
+			Vector2(gx - r * 0.48, c.y + r * 0.66)]), Color(1, 1, 1, 0.45))
+	# face
+	var ex := look * r * 0.18
+	for side: float in [-1.0, 1.0]:
+		ci.draw_circle(c + Vector2(side * r * 0.34 + ex, -r * 0.1), r * 0.13, dark)
+		ci.draw_circle(c + Vector2(side * r * 0.34 + ex - r * 0.04, -r * 0.14), r * 0.045, Color.WHITE)
+	ci.draw_arc(c + Vector2(ex, r * 0.1), r * 0.42, 0.35, PI - 0.35, 10, dark, maxf(1.2, r * 0.09))
+	# twinkles round it
+	for i in 2:
+		var t := fmod(time * 1.3 + i * 0.5, 1.0)
+		var sp := c + Vector2((i * 2 - 1) * r * 1.15, -r * 0.9 + i * r * 0.9)
+		var s := r * 0.28 * sin(t * PI)
+		ci.draw_line(sp - Vector2(s, 0), sp + Vector2(s, 0), Color(1, 1, 0.8, 0.9), maxf(1.0, r * 0.07))
+		ci.draw_line(sp - Vector2(0, s), sp + Vector2(0, s), Color(1, 1, 0.8, 0.9), maxf(1.0, r * 0.07))
+
+
+## William the DJ: a skull with big headphones, shades and music notes
+## bopping off it.
+static func _draw_dj(ci: CanvasItem, c: Vector2, r: float, bone: Color, eye: Color, time: float,
+		look: float) -> void:
+	var band := Color("26222e")
+	var cup := Color("3a3448")
+	var glow := Color("39e6ff")
+	var pink := Color("ff4fd8")
+	var beat := absf(sin(time * 6.0))
+	# music notes floating up behind the head
+	var back := -1.0 if look > 0.05 else 1.0
+	for i in 2:
+		var t := fmod(time * 0.8 + i * 0.5, 1.0)
+		var p := c + Vector2(back * r * (1.1 + t * 0.5), -r * (0.2 + t * 1.3))
+		var col := Color(pink if i == 0 else glow, 1.0 - t)
+		ci.draw_circle(p, r * 0.16, col)
+		ci.draw_line(p + Vector2(r * 0.14, 0), p + Vector2(r * 0.14, -r * 0.45), col, maxf(1.0, r * 0.07))
+		ci.draw_line(p + Vector2(r * 0.14, -r * 0.45), p + Vector2(r * 0.34, -r * 0.32), col, maxf(1.0, r * 0.07))
+	SkullArt.draw_skull(ci, c, r, bone, eye, look)
+	# shades over the eyes
+	var ex := look * r * 0.14
+	var shade_y := c.y - r * 0.08
+	ci.draw_rect(Rect2(c.x - r * 0.72 + ex, shade_y, r * 1.44, r * 0.1), band)
+	for side: float in [-1.0, 1.0]:
+		var p := Vector2(c.x + side * r * 0.4 + ex, shade_y + r * 0.14)
+		ci.draw_rect(Rect2(p.x - r * 0.28, p.y - r * 0.16, r * 0.56, r * 0.34), band)
+		ci.draw_rect(Rect2(p.x - r * 0.22, p.y - r * 0.12, r * 0.18, r * 0.08), Color(glow, 0.8))
+	# the headband over the top
+	ci.draw_arc(c + Vector2(0, -r * 0.1), r * 1.08, PI + 0.25, TAU - 0.25, 14, band, maxf(2.0, r * 0.22))
+	ci.draw_arc(c + Vector2(0, -r * 0.1), r * 1.08, PI + 0.5, TAU - 0.5, 10, Color(glow, 0.5), maxf(1.0, r * 0.06))
+	# ear cups that pulse to the beat
+	for side: float in [-1.0, 1.0]:
+		var e := c + Vector2(side * r * 1.0, r * 0.02)
+		ci.draw_rect(Rect2(e.x - r * 0.24, e.y - r * 0.42, r * 0.48, r * 0.84), band)
+		ci.draw_rect(Rect2(e.x - r * 0.18, e.y - r * 0.36, r * 0.36, r * 0.72), cup)
+		ci.draw_rect(Rect2(e.x - r * 0.1, e.y - r * 0.2, r * 0.2, r * 0.4), Color(pink, 0.6 + 0.4 * beat))
+
+
+## Cole the Burger: a bun with sesame seeds, cheese, lettuce, a patty and a
+## happy face on the top bun.
+static func _draw_burger(ci: CanvasItem, c: Vector2, r: float, eye: Color, time: float, look: float) -> void:
+	var bun := Color("e8a24a")
+	var bun_dark := Color("b8742e")
+	var bun_light := Color("f6c873")
+	var patty := Color("5a2e1a")
+	var cheese := Color("ffcf3a")
+	var lettuce := Color("6cc04a")
+	var tomato := Color("e0402a")
+	var dark := Color("2a1408")
+	var wob := sin(time * 5.0) * r * 0.03
+	# top bun: a dome (the fillings cover its bottom half)
+	ci.draw_circle(c + Vector2(0, -r * 0.1), r * 1.0, bun_dark)
+	ci.draw_circle(c + Vector2(0, -r * 0.12), r * 0.94, bun)
+	ci.draw_circle(c + Vector2(-r * 0.4 + look * r * 0.1, -r * 0.6), r * 0.22, bun_light)
+	# sesame seeds
+	for p in [Vector2(-0.5, -0.62), Vector2(0.05, -0.85), Vector2(0.55, -0.6), Vector2(-0.6, -0.25), Vector2(0.62, -0.22)]:
+		ci.draw_rect(Rect2(c + Vector2(p.x * r - r * 0.07, p.y * r - r * 0.035), Vector2(r * 0.14, r * 0.07)), Color("fff4d8"))
+	# lettuce, tomato, cheese drips and the patty
+	for i in 6:
+		var x := c.x - r * 1.05 + i * r * 0.35
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(x, c.y + r * 0.08), Vector2(x + r * 0.4, c.y + r * 0.08),
+			Vector2(x + r * 0.2, c.y + r * 0.3 + wob)]), lettuce)
+	ci.draw_rect(Rect2(c.x - r * 1.05, c.y + r * 0.04, r * 2.1, r * 0.12), lettuce)
+	ci.draw_rect(Rect2(c.x - r * 0.95, c.y + r * 0.16, r * 1.9, r * 0.12), tomato)
+	ci.draw_rect(Rect2(c.x - r * 1.0, c.y + r * 0.34, r * 2.0, r * 0.3), patty)
+	ci.draw_rect(Rect2(c.x - r * 1.02, c.y + r * 0.27, r * 2.04, r * 0.1), cheese)
+	for x in [-0.6, 0.1, 0.65]:
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(c.x + (x - 0.14) * r, c.y + r * 0.36),
+			Vector2(c.x + (x + 0.14) * r, c.y + r * 0.36), Vector2(c.x + x * r, c.y + r * 0.56 + wob)]), cheese)
+	# bottom bun
+	ci.draw_rect(Rect2(c.x - r * 0.95, c.y + r * 0.62, r * 1.9, r * 0.36), bun_dark)
+	ci.draw_rect(Rect2(c.x - r * 0.9, c.y + r * 0.62, r * 1.8, r * 0.28), bun)
+	# face
+	var ex := look * r * 0.16
+	for side: float in [-1.0, 1.0]:
+		var p := c + Vector2(side * r * 0.32 + ex, -r * 0.4)
+		ci.draw_circle(p, r * 0.14, dark)
+		ci.draw_circle(p + Vector2(look * r * 0.04 - r * 0.03, -r * 0.04), r * 0.05, eye)
+	ci.draw_arc(c + Vector2(ex, -r * 0.24), r * 0.2, 0.25, PI - 0.25, 8, dark, maxf(1.0, r * 0.08))

@@ -13,6 +13,13 @@ const REACH := Vector2(22.0, 26.0)  # how close an enemy must be to get hit
 var direction := 1.0
 var look := "fire"
 var level: Node  # set by the player
+## Jett's bread: flies out, then comes back to him (`thrower`), going through
+## every enemy and hitting each one once.
+var boomerang := false
+var thrower: Node2D
+const OUT_TIME := 0.5
+var _back := false
+var _hit: Array = []
 var _age := 0.0
 var _done := false
 
@@ -27,6 +34,9 @@ func _physics_process(delta: float) -> void:
 	if _done:
 		if _age > 0.25:
 			queue_free()
+		return
+	if boomerang:
+		_fly_boomerang(delta)
 		return
 	position.x += direction * SPEED * delta
 	if _age > LIFE or _hits_wall():
@@ -43,6 +53,33 @@ func _physics_process(delta: float) -> void:
 			o.slam_hit()
 			_poof()
 			return
+
+
+func _fly_boomerang(delta: float) -> void:
+	if not _back:
+		position.x += direction * SPEED * 1.1 * delta
+		if _age > OUT_TIME or _hits_wall():
+			_back = true
+	elif thrower == null or not is_instance_valid(thrower) or _age > 3.0:
+		_poof()
+		return
+	else:
+		var to := thrower.global_position - global_position
+		if to.length() < 18.0:
+			queue_free()
+			return
+		global_position += to.normalized() * SPEED * 1.2 * delta
+	var objects := level.get_node_or_null("Objects") if level != null else null
+	if objects == null:
+		return
+	for o in objects.get_children():
+		if o in _hit or not o.has_method("slam_hit") or not o is Node2D:
+			continue
+		var d: Vector2 = (o as Node2D).global_position - global_position
+		if absf(d.x) < REACH.x and absf(d.y) < REACH.y:
+			_hit.append(o)
+			o.slam_hit()
+			Sfx.play("stomp", 1.6)
 
 
 func _hits_wall() -> bool:

@@ -21,7 +21,7 @@ const LIST := {
 	"fire": {"name": "Dragon fire", "how": "Press C to breathe fire!", "cooldown": 15.0},
 	"roll": {"name": "Wall roll", "how": "Hold UP at a wall to roll up it!", "cooldown": 15.0,
 		"key": false, "hint": "UP"},
-	"morph": {"name": "Translutional Morph", "how": "Turn into Risaan, Jett or Aiden (and back)!",
+	"morph": {"name": "Translutional Morph", "how": "Turn into Risaan, Jett, Aiden, William or Cole (and back)!",
 		"cooldown": 1.0, "slot": 2},
 	"rain": {"name": "Skull Rain", "how": "Can't be hurt for 1 minute, and everything you touch is beaten. Even bosses!",
 		"cooldown": 30.0, "time": 60.0},
@@ -31,11 +31,18 @@ const LIST := {
 		"cooldown": 1.0},
 	"bleat": {"name": "Goat Bleat", "how": "BAAA! Every enemy on the screen is stunned for 5 seconds.",
 		"cooldown": 15.0, "time": 5.0},
-	"scarecrow": {"name": "Scarecrow", "how": "Be Jett the Scarecrow for 15 seconds. Enemies don't notice you!",
-		"cooldown": 15.0, "time": 15.0},
-	"bread": {"name": "Bread Throw", "how": "Throw bread at enemies!", "cooldown": 1.0},
+	"scarecrow": {"name": "Scarecrow", "how": "CAW! Crows stun enemies near you, then be Jett the Scarecrow for 15 seconds. Enemies don't notice you!",
+		"cooldown": 10.0, "time": 15.0},
+	"bread": {"name": "Bread Boomerang", "how": "Throw bread! It flies through enemies and comes back to you.",
+		"cooldown": 0.6},
 	"build": {"name": "Master Builder", "how": "Stop the level and move, add or take away blocks and enemies!",
 		"cooldown": 1.0},
+	"wave": {"name": "Sound Wave", "how": "Sound waves burst out of the ground in front of you and knock out enemies!",
+		"cooldown": 2.0},
+	"rush": {"name": "Bass Rush", "how": "In the air: charge up and rush really far! Anything you hit is knocked out.",
+		"cooldown": 4.0},
+	"condiment": {"name": "Condiment Toss", "how": "Throw ketchup and mustard that explode with a SPLAT!",
+		"cooldown": 0.7},
 }
 
 ## The input action for each key slot, and what the HUD calls it.
@@ -184,5 +191,24 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 			ci.draw_rect(Rect2(c + Vector2(-9, -3) * s, Vector2(18, 10) * s), Color(Color("e8302a"), a))
 			for x in [-5.0, 5.0]:
 				ci.draw_rect(Rect2(c + Vector2(x - 2.5, -6.5) * s, Vector2(5, 3.5) * s), Color(Color("ff6a5a"), a))
+		"wave":
+			# rings rising out of the ground
+			ci.draw_line(c + Vector2(-9, 7) * s, c + Vector2(9, 7) * s, Color(Color("8a7a9a"), a), 2.0 * s)
+			for i in 3:
+				ci.draw_arc(c + Vector2(0, 7 - i * 5) * s, (4.0 + i * 2.5) * s, PI + 0.3, TAU - 0.3, 10,
+					Color(Color("39e6ff") if i % 2 == 0 else Color("ff4fd8"), a), 2.0 * s, true)
+		"rush":
+			# a speeding note
+			for i in 3:
+				ci.draw_line(c + Vector2(-9, -3 + i * 3) * s, c + Vector2(-3, -3 + i * 3) * s,
+					Color(Color("39e6ff"), a), 1.5 * s)
+			ci.draw_circle(c + Vector2(2, 4) * s, 3.5 * s, Color(Color("ff4fd8"), a))
+			ci.draw_line(c + Vector2(5, 4) * s, c + Vector2(5, -7) * s, Color(Color("ff4fd8"), a), 2.0 * s)
+			ci.draw_line(c + Vector2(5, -7) * s, c + Vector2(9, -4) * s, Color(Color("ff4fd8"), a), 2.0 * s)
+		"condiment":
+			ci.draw_rect(Rect2(c + Vector2(-4, -3) * s, Vector2(8, 11) * s), Color(Color("e0241e"), a))
+			ci.draw_rect(Rect2(c + Vector2(-1.5, -8) * s, Vector2(3, 5) * s), Color(Color("f4f0e8"), a))
+			ci.draw_circle(c + Vector2(6, -6) * s, 2.0 * s, Color(Color("e0241e"), a))
+			ci.draw_circle(c + Vector2(8, -2) * s, 1.4 * s, Color(Color("ffcf1a"), a))
 		_:
 			ci.draw_circle(c, 5.0 * s, Color(Config.COLOR_GOLD, a))
