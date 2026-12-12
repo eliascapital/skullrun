@@ -62,6 +62,7 @@ const SpiderEgg = preload("res://scripts/objects/spider_egg.gd")
 const BlackWidow = preload("res://scripts/objects/black_widow.gd")
 const Spider = preload("res://scripts/objects/spider.gd")
 const Horde = preload("res://scripts/horde.gd")
+const Race = preload("res://scripts/race.gd")
 
 ## Warp portal pairs: map letter -> colour.
 const WARP_COLORS := {
@@ -108,6 +109,7 @@ var widows: Array = []  # black widows `y` from the map (they go home when the s
 var objects: Node2D
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
+var race: Race  # multiplayer (Game.mode == "race", scripts/net.gd): the other skulls
 var _stunned := {}  # enemy -> [seconds left, its process mode before] (Goat Bleat, Troll Thump)
 var _stun_stars: Node2D
 
@@ -151,9 +153,12 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.horde = is_horde
 	hud.custom = is_custom
+	hud.race = Game.mode == "race"
 	add_child(hud)
 	if is_custom:
 		hud.set_level_name("MY LEVEL  •  %s" % data["name"])
+	elif hud.race:
+		hud.set_level_name("RACE %d/%d  •  %s" % [Net.stage + 1, Net.levels.size(), data["name"]])
 	else:
 		hud.set_level_name("%d  •  %s" % [index + 1, data["name"]])
 	hud.restart_requested.connect(Game.restart_level)
@@ -173,7 +178,15 @@ func _ready() -> void:
 	if is_horde:
 		_start_horde()
 		return
-	if is_custom:
+	if hud.race:
+		race = Race.new()
+		race.level = self
+		race.player = player
+		race.hud = hud
+		add_child(race)
+		hud.show_banner("RACE  •  LEVEL %d OF %d\n%s" % [Net.stage + 1, Net.levels.size(),
+			(data["name"] as String).to_upper()], 2.0, 30)
+	elif is_custom:
 		hud.show_banner((data["name"] as String).to_upper(), 2.0, 30)
 	else:
 		hud.show_banner("LEVEL %d\n%s" % [index + 1, (data["name"] as String).to_upper()], 2.0, 30)
@@ -954,6 +967,13 @@ func _on_exit_reached() -> void:
 		return
 	running = false
 	player.frozen = true
+	if race:
+		# multiplayer: straight on to the race's next level (no gems, nothing unlocked)
+		var last := Net.stage + 1 >= Net.levels.size()
+		hud.show_banner("FINISHED!" if last else "NEXT LEVEL!", 1.0, 34)
+		Sfx.play("win")
+		create_tween().tween_callback(Net.stage_done).set_delay(0.0 if last else 0.8)
+		return
 	if Game.mode == "custom":
 		# your own level: no gems for the bag, nothing to unlock
 		hud.update_stats(gems, total_gems, time, deaths)
@@ -1126,6 +1146,9 @@ func _puff(pos: Vector2, color: Color) -> void:
 ## Master Builder: stops the level and opens it in the level editor, starting
 ## again where the skull is when you come back.
 func open_builder() -> void:
+	if race:
+		hud.show_banner("No building in a race!", 1.4, 24)
+		return
 	if horde:
 		hud.show_banner("No building in THE HORDE!", 1.4, 24)
 		return
