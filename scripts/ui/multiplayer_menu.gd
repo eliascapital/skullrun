@@ -101,6 +101,7 @@ func _build_name_page(center: CenterContainer) -> void:
 	box.add_child(UI.make_label("Pick a username!\nThe other players will see it.", 17, Config.COLOR_MUTED))
 	_name_edit = _line_edit("your name", Net.NAME_LENGTH)
 	_name_edit.text_submitted.connect(func(_t): _save_name())
+	UI.phone_typing(_name_edit, "Pick a username:")
 	box.add_child(_centered(_name_edit))
 	var row := _row(box)
 	var random := UI.make_button("RANDOM NAME", false, 200)
@@ -195,6 +196,7 @@ func _build_join_page(center: CenterContainer) -> void:
 			_pin_edit.text = digits
 			_pin_edit.caret_column = digits.length())
 	_pin_edit.text_submitted.connect(func(_t): _join())
+	UI.phone_typing(_pin_edit, "Type the game's PIN:")
 	box.add_child(_centered(_pin_edit))
 	var pad := GridContainer.new()
 	pad.columns = 6

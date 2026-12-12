@@ -1161,6 +1161,7 @@ func _build_settings() -> void:
 	_name_edit.text_changed.connect(func(t):
 		info["name"] = t if t.strip_edges() != "" else "My Level"
 		_name_label.text = info["name"])
+	UI.phone_typing(_name_edit, "The level's name:")
 	grid.add_child(_name_edit)
 
 	grid.add_child(_setting_label("World"))
@@ -1206,6 +1207,7 @@ func _build_settings() -> void:
 	grid.add_child(_setting_label("Message"))
 	_banner_edit = _line_edit("shown at the start (or leave it empty)", 40)
 	_banner_edit.text_changed.connect(func(t): info["banner"] = t)
+	UI.phone_typing(_banner_edit, "Words shown at the start (or leave it empty):")
 	grid.add_child(_banner_edit)
 
 	var done := UI.make_button("DONE", true, 180)
@@ -1338,6 +1340,7 @@ func _build_sign_dialog() -> void:
 	_sign_edit.add_theme_font_size_override("font_size", 18)
 	_sign_edit.add_theme_stylebox_override("normal", UI.style_box(Config.COLOR_BG_LIGHT, Config.COLOR_MUTED))
 	_sign_edit.add_theme_stylebox_override("focus", UI.style_box(Config.COLOR_BG_LIGHT, Config.COLOR_ACCENT))
+	UI.phone_typing(_sign_edit, "What does the sign say?")
 	box.add_child(_sign_edit)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

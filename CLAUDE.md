@@ -445,21 +445,26 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
 - `scenes/multiplayer.tscn` (`multiplayer_menu.gd`): username (`Game.username`, saved in `[settings]`;
   `Net.clean_name`, RANDOM NAME for phones), HOST A GAME / JOIN A GAME (6-digit PIN, a number pad for
   phones), the lobby (players; the host taps levels in race order from their unlocked ones; START RACE).
-- `Net` autoload (`scripts/net.gd`): WebRTC star (`WebRTCMultiplayerPeer`, host = peer 1, Godot relays
-  RPCs). Signaling through the free PeerJS cloud server (`SIGNAL_URL`, no account): the host's id is
-  `ID_PREFIX + pin`; a client sends OFFER/CANDIDATE to it, the host answers (or answers `{"error"}` to
-  refuse: race started, full); EXPIRE back = no such PIN. ICE: Google STUN + PeerJS's free TURN. All RPCs
-  live on `Net` (same path everywhere). `players` (by peer id) is the host's truth, sent with `_lobby`.
-  Works in browsers; native builds need the webrtc-native GDExtension (`Net.available()`).
+- `Net` autoload (`scripts/net.gd`) + `scripts/mqtt_peer.gd` (a GDScript `MultiplayerPeerExtension`):
+  everything goes through a free public MQTT server over WSS (`MqttPeer.BROKERS`: EMQX, then HiveMQ; a
+  joiner tries each until the host answers), so it works on any network with no NAT trouble and no
+  account. (The first version used WebRTC + PeerJS and failed to connect for real players.) Topics
+  `TOPIC_ROOT/<pin>/h` (to the host), `c/<id>` (to one player), `all`; messages carry kind/from/except.
+  HELLO → WELCOME or REFUSE (`accept_check`: race started, full), PINGs every 2 s, 12 s silent = gone,
+  BYE on leave. Host = peer 1 with server relay. All RPCs live on `Net`. `players` (by peer id) is the
+  host's truth, sent with `_lobby`. A tiny MQTT 3.1.1 client (QoS 0) is at the bottom of `mqtt_peer.gd`.
 - Race: `Game.mode == "race"`, `Net.levels`/`Net.stage`; `level.gd` adds `scripts/race.gd`: sends the
-  skull 20×/s (`_skull`, unreliable), draws other skulls in the same stage (`Skins.draw_skin` + name),
+  skull 10×/s (`_skull`), draws other skulls in the same stage (`Skins.draw_skin` + name),
   stomps (`is_falling_onto` over another skull → `bounce()`, `Net.stomp` → the victim `die()`s unless
   safe/warping and reports the kill), scoreboard, kill feed, the winner panel (host: BACK TO LOBBY).
   The exit portal calls `Net.stage_done()` (next level, or `_finished` → host → `_over`). No gems or
   unlocks from races. Each player runs their own enemies.
-- Testing: `npx peer --port 9000 --host 127.0.0.1` locally, set `Net.signal_url` to
-  `ws://127.0.0.1:9000/peerjs?key=peerjs`, and run two Godot instances (headless works) with the
-  webrtc-native extension copied into the test copy (`webrtc/`), or a web export in two Playwright pages.
+- Testing: run a local MQTT broker over WebSocket (`npm i aedes ws`; aedes + `ws`'s
+  `createWebSocketStream` on `/mqtt`), set `Net.brokers = ["ws://127.0.0.1:8083/mqtt"]`, and run two
+  Godot instances (headless works), or a web export in two Playwright pages.
+- Text boxes on phones/iPads: the web export shows no keyboard, so `UI.phone_typing(edit, question)`
+  makes a tap open the browser's `window.prompt` (LineEdit gets text_changed + text_submitted). Use it
+  on every new LineEdit/TextEdit.
 
 ### The level editor (title screen → CREATE)
 - `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /
