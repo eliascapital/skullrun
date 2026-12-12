@@ -273,6 +273,9 @@ The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pi
   best times are kept too: the **SCORES: REAL / CODE** button on the level menu switches
   between them. The codes are kept secret: `scripts/game.gd` only stores their SHA-256
   hashes (`CODES`).
+* **Daily spin**: the **DAILY SPIN** button (top right of the title screen) turns a prize wheel
+  once a day (by the player's own clock): 10 to 100 gems, or (3% of spins) a free pack.
+  The slices and chances are `Game.WHEEL`; on average it's about 45 gems a day.
 * **Skins**: every gem you carry into an exit portal goes in your gem bag, and the **SHOP**
   on the title screen spends them on skull skins. **Make your own** (500,000 gems) opens the
   skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Thanksgiving

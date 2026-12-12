@@ -65,6 +65,7 @@ const GEM_RESET := 1
 var gems_added := 0  # gems the last finished level put in the bag (for the HUD)
 var rank_gems_added := 0  # how many of those came from its rank
 var horde_best := 0  # most skeletons stomped in one game of THE HORDE
+var last_spin := ""  # the day (YYYY-MM-DD, the player's own clock) of the last DAILY SPIN
 
 
 func _ready() -> void:
@@ -437,11 +438,11 @@ func buy_skin(id: String) -> bool:
 ## Opens a pack: spends its price and gives a random skin from it. A skin
 ## you already own gives back half the price instead. Returns {"id", "new",
 ## "refund"}, or an empty Dictionary if there aren't enough gems.
-func open_pack(pack_id: String) -> Dictionary:
+func open_pack(pack_id: String, free: bool = false) -> Dictionary:
 	var pack := Skins.find_pack(pack_id)
-	if pack.is_empty() or not can_afford(pack["price"]):
+	if pack.is_empty() or (not free and not can_afford(pack["price"])):
 		return {}
-	if not infinite_gems:
+	if not infinite_gems and not free:
 		gem_bag -= int(pack["price"])
 	var id := Skins.roll(pack_id)
 	var out := {"id": id, "new": not owns_skin(id), "refund": 0}
@@ -463,6 +464,74 @@ func owned_skin_ids() -> Array:
 			out.append(s["id"])
 	if owns_skin(Skins.CUSTOM_ID):
 		out.append(Skins.CUSTOM_ID)
+	return out
+
+
+# ---------------------------------------------------------------------
+#  DAILY SPIN (title screen → the wheel in the top-right corner)
+# ---------------------------------------------------------------------
+## The wheel's slices, clockwise from the top. "gems" go in the gem bag; a
+## "pack" slice opens a random pack for free (a skin you already own gives
+## half the pack's price back, like in the shop). "weight" is the chance out
+## of 100. Kept small on purpose (the owner: "don't make it too OP"): about
+## 45 gems a day on average, less than one S rank (75).
+const WHEEL := [
+	{"gems": 10, "weight": 24, "color": Color("5a4a7a")},
+	{"gems": 50, "weight": 10, "color": Color("2f8f83")},
+	{"gems": 20, "weight": 22, "color": Color("8d1b26")},
+	{"gems": 75, "weight": 7, "color": Color("3a6fb0")},
+	{"gems": 30, "weight": 18, "color": Color("5a4a7a")},
+	{"pack": true, "weight": 3, "color": Color("d9a441")},
+	{"gems": 40, "weight": 12, "color": Color("8d1b26")},
+	{"gems": 100, "weight": 4, "color": Color("9d4edd")},
+]
+
+
+## Today's date on the player's clock, "YYYY-MM-DD".
+static func today() -> String:
+	return Time.get_date_string_from_system()
+
+
+func can_spin() -> bool:
+	return last_spin != today()
+
+
+## Seconds until midnight, when the next spin is ready.
+static func seconds_to_next_spin() -> int:
+	var t := Time.get_time_dict_from_system()
+	return 86400 - (int(t["hour"]) * 3600 + int(t["minute"]) * 60 + int(t["second"]))
+
+
+## Picks a slice by its weight (the wheel then turns to it).
+static func roll_wheel() -> int:
+	var total := 0
+	for w in WHEEL:
+		total += int(w["weight"])
+	var pick := randi() % total
+	for i in WHEEL.size():
+		pick -= int(WHEEL[i]["weight"])
+		if pick < 0:
+			return i
+	return 0
+
+
+## Gives slice `index`'s prize and uses up today's spin. Returns {"gems"} or,
+## for the pack slice, open_pack()'s {"id", "new", "refund", "pack"}.
+## Empty if today's spin was already used.
+func claim_spin(index: int) -> Dictionary:
+	if not can_spin():
+		return {}
+	last_spin = today()
+	var slice: Dictionary = WHEEL[index]
+	var out := {}
+	if slice.get("pack", false):
+		var pack: Dictionary = Skins.PACKS[randi() % Skins.PACKS.size()]
+		out = open_pack(pack["id"], true)
+		out["pack"] = pack["id"]
+	else:
+		out = {"gems": int(slice["gems"])}
+		gem_bag += out["gems"]
+	save_progress()
 	return out
 
 
@@ -632,6 +701,7 @@ func save_progress() -> void:
 	cfg.set_value("progress", "owned_skins", owned_skins)
 	cfg.set_value("progress", "used_gem_codes", used_gem_codes)
 	cfg.set_value("progress", "horde_best", horde_best)
+	cfg.set_value("progress", "last_spin", last_spin)
 	cfg.set_value("progress", "infinite_gems", infinite_gems)
 	cfg.set_value("progress", "gem_reset", GEM_RESET)
 	cfg.set_value("settings", "skin", skin_id)
@@ -667,6 +737,7 @@ func load_progress() -> void:
 	var used = cfg.get_value("progress", "used_gem_codes", [])
 	used_gem_codes = used if typeof(used) == TYPE_ARRAY else []
 	horde_best = maxi(int(cfg.get_value("progress", "horde_best", 0)), 0)
+	last_spin = str(cfg.get_value("progress", "last_spin", ""))
 	infinite_gems = bool(cfg.get_value("progress", "infinite_gems", false))
 	# gems were reset: older saves start again with an empty gem bag
 	# (skins already bought are kept)

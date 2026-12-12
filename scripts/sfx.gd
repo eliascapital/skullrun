@@ -50,6 +50,7 @@ func _ready() -> void:
 	_streams["groan"] = _make([[150, 120, 0.25, "saw", 0.25], [120, 95, 0.35, "saw", 0.25]])
 	_streams["splat"] = _make([[260, 60, 0.18, "noise", 0.35], [140, 70, 0.1, "square", 0.2]])
 	_streams["dig"] = _make([[90, 60, 0.15, "noise", 0.3], [110, 70, 0.15, "noise", 0.3], [140, 60, 0.2, "noise", 0.3]])
+	_streams["tick"] = _make([[1500, 1100, 0.025, "triangle", 0.14]])
 	_streams["click"] = _make([[660, 660, 0.04, "square", 0.15]])
 	_streams["hover"] = _make([[440, 440, 0.025, "triangle", 0.12]])
 	_streams["giggle"] = _make([[900, 1200, 0.06, "square", 0.16], [1000, 1300, 0.06, "square", 0.16], [1100, 1450, 0.06, "square", 0.16], [1200, 900, 0.1, "square", 0.14]])
