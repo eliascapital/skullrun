@@ -256,13 +256,11 @@ scoreboard. Land on another skull to **stomp** it: it loses a life and goes back
 (a skull that just came back blinks and can't be stomped). The first skull through the last exit wins.
 Races don't give gems or unlock levels. Enemies aren't shared: everyone has their own copy of each level.
 
-How it connects ([`scripts/net.gd`](scripts/net.gd)): the game is a static website, so players connect
-straight to the host's browser with **WebRTC**. To find each other they swap a few setup messages through
-the free public [PeerJS](https://peerjs.com/) server (no account needed); the host signs in there as
-`skullrun-race-<PIN>`. STUN (Google) and PeerJS's free TURN servers help players on different networks
-connect. If the PeerJS cloud server is ever down, nobody can start or join a game (games already going
-keep going); `Net.SIGNAL_URL` can point at your own server (`npx peer --port 9000`). Multiplayer works
-in web browsers; a desktop build would need the [WebRTC plugin](https://github.com/godotengine/webrtc-native).
+How it connects ([`scripts/net.gd`](scripts/net.gd), [`scripts/mqtt_peer.gd`](scripts/mqtt_peer.gd)):
+the game is a static website, so the players' games talk through a free public **MQTT** server
+(broker.emqx.io, or broker.hivemq.com if that one can't be reached) over a secure WebSocket. No account
+or server is needed, and it works on any network. The PIN names the game's topics on that server. If
+both servers are down, nobody can start or join a game. `MqttPeer.BROKERS` can point at your own broker.
 
 ### The level editor (CREATE on the title screen)
 

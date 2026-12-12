@@ -9,9 +9,9 @@ const Skins = preload("res://scripts/skins.gd")
 const UI = preload("res://scripts/ui/ui.gd")
 const FONT = preload("res://assets/fonts/rubik_medium.tres")
 
-const SEND_EVERY := 3  # physics frames (20 times a second)
+const SEND_EVERY := 6  # physics frames (10 times a second; the others smooth it out)
 const LOST_AFTER := 2000  # ms without news: stop drawing that skull
-const SMOOTH := 18.0
+const SMOOTH := 14.0
 const STOMP_REACH := 22.0  # how far apart sideways skulls can be for a stomp
 const STOMP_COOLDOWN := 0.6
 
@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	for id in _others():
 		var p: Dictionary = Net.players[id]
-		var age := clampf((now - int(p["seen"])) / 1000.0, 0.0, 0.15)
+		var age := clampf((now - int(p["seen"])) / 1000.0, 0.0, 0.25)
 		var target: Vector2 = p["pos"] + (p["vel"] as Vector2) * age
 		if not _shown.has(id) or _shown[id].distance_to(target) > 400.0:
 			_shown[id] = target  # first sight, a respawn or a warp: jump there

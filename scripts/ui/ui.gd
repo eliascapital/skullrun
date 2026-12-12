@@ -84,3 +84,40 @@ static func make_center() -> CenterContainer:
 	var c := CenterContainer.new()
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return c
+
+
+## Phones and iPads get no on-screen keyboard for Godot's text boxes in a web
+## browser, so there a tap on one asks with the browser's own text box
+## (window.prompt) and puts the answer in. LineEdits then get text_changed and
+## text_submitted, as if it was typed and ENTER pressed; TextEdits get text_changed.
+static func phone_typing(edit: Control, question: String) -> void:
+	if OS.get_name() != "Web":
+		return
+	edit.gui_input.connect(func(ev: InputEvent):
+		# a tap arrives as a touch and again as a mouse click: answer the click only, once
+		var tap: bool = ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT
+		if ev is InputEventScreenTouch:
+			edit.accept_event()
+		if not tap or not DisplayServer.is_touchscreen_available():
+			return
+		edit.accept_event()
+		if Time.get_ticks_msec() - int(edit.get_meta("asked_at", -10000)) < 800:
+			return
+		var js := "(function(){var a = window.prompt(%s, %s); return a === null ? '' : '#' + a;})()" \
+			% [JSON.stringify(question), JSON.stringify(str(edit.get("text")))]
+		var answer = JavaScriptBridge.eval(js, true)
+		edit.set_meta("asked_at", Time.get_ticks_msec())
+		edit.release_focus()
+		if typeof(answer) != TYPE_STRING or not str(answer).begins_with("#"):
+			return  # CANCEL
+		var text := str(answer).substr(1)
+		if edit is LineEdit:
+			var le := edit as LineEdit
+			if le.max_length > 0:
+				text = text.left(le.max_length)
+			le.text = text
+			le.text_changed.emit(le.text)
+			le.text_submitted.emit(le.text)
+		elif edit is TextEdit:
+			(edit as TextEdit).text = text
+	)

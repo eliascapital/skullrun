@@ -311,6 +311,7 @@ func _build_code() -> void:
 	_code_edit.add_theme_stylebox_override("normal", UI.style_box(Config.COLOR_BG_LIGHT, Config.COLOR_MUTED))
 	_code_edit.add_theme_stylebox_override("focus", UI.style_box(Config.COLOR_BG_LIGHT, Config.COLOR_ACCENT))
 	_code_edit.text_submitted.connect(_submit_code)
+	UI.phone_typing(_code_edit, "Type the secret code:")
 	box.add_child(_centered(_code_edit))
 	_code_message = UI.make_label(" ", 18, Config.COLOR_BONE)
 	box.add_child(_code_message)
