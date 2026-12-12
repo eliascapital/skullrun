@@ -132,7 +132,8 @@ const SKINS := [
 	# "slam_fx": "waves" = William's ground slam sends shockwaves out of the
 	# ground (just for show); "trail": "gold" = Aiden's golden trail.
 	{"id": "team_skull", "name": "Skull", "team": true, "abilities": ["rain", "jumps", "morph"],
-		"morph": ["team_risaan", "team_jett", "team_aiden", "team_william", "team_cole"],
+		"morph": ["team_risaan", "team_jett", "team_aiden", "team_william", "team_cole",
+			"team_joey", "team_calvin", "team_sam"],
 		"speed": 2.0, "air_dash": true, "no_slow": true,
 		"bone": Color("ece4d0"), "eye": Color("ffd166"), "hat": "", "fx": ""},
 	{"id": "team_risaan", "name": "Risaan the Goat", "team": true, "abilities": ["eat", "bleat"],
@@ -145,6 +146,12 @@ const SKINS := [
 		"look": "dj", "slam_fx": "waves", "bone": Color("ece4d0"), "eye": Color("39e6ff"), "hat": "", "fx": ""},
 	{"id": "team_cole", "name": "Cole the Burger", "team": true, "abilities": ["condiment"],
 		"look": "burger", "bone": Color("e8a24a"), "eye": Color("ffffff"), "hat": "", "fx": ""},
+	{"id": "team_joey", "name": "Joey the 67", "team": true, "abilities": ["sixseven", "unhurt"],
+		"look": "sixseven", "bone": Color("ffd166"), "eye": Color("2a1a40"), "hat": "", "fx": ""},
+	{"id": "team_calvin", "name": "Calvin the Comic", "team": true, "abilities": ["comic"],
+		"look": "comic", "bone": Color("f4f0e6"), "eye": Color("e63946"), "hat": "", "fx": ""},
+	{"id": "team_sam", "name": "Sam the Ham", "team": true, "abilities": ["hearts", "bad_ham"],
+		"look": "ham", "bone": Color("f29a9a"), "eye": Color("ffffff"), "hat": "", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
 ## When a season is over, set "on sale" to false (never delete its skins:

@@ -5,6 +5,7 @@ extends RefCounted
 ## Only rects, small polygons and a few circles, so they're cheap every frame.
 
 const SkullArt = preload("res://scripts/skull_art.gd")
+const Abilities = preload("res://scripts/abilities.gd")
 
 
 static func draw(ci: CanvasItem, c: Vector2, r: float, look_id: String, bone: Color, eye: Color,
@@ -22,6 +23,12 @@ static func draw(ci: CanvasItem, c: Vector2, r: float, look_id: String, bone: Co
 			_draw_dj(ci, c, r, bone, eye, time, look)
 		"burger":
 			_draw_burger(ci, c, r, eye, time, look)
+		"sixseven":
+			_draw_sixseven(ci, c, r, bone, eye, time, look)
+		"comic":
+			_draw_comic(ci, c, r, bone, eye, time, look)
+		"ham":
+			_draw_ham(ci, c, r, eye, time, look)
 		_:
 			SkullArt.draw_skull(ci, c, r, bone, eye, look)
 
@@ -245,3 +252,94 @@ static func _draw_burger(ci: CanvasItem, c: Vector2, r: float, eye: Color, time:
 		ci.draw_circle(p, r * 0.14, dark)
 		ci.draw_circle(p + Vector2(look * r * 0.04 - r * 0.03, -r * 0.04), r * 0.05, eye)
 	ci.draw_arc(c + Vector2(ex, -r * 0.24), r * 0.2, 0.25, PI - 0.25, 8, dark, maxf(1.0, r * 0.08))
+
+
+## Joey the 67: a round gold head with a big "67" for a face, hands doing
+## the six-seven wave beside it.
+static func _draw_sixseven(ci: CanvasItem, c: Vector2, r: float, bone: Color, eye: Color, time: float,
+		look: float) -> void:
+	var dark := Color("2a1a40")
+	var purple := Color("9d4edd")
+	ci.draw_circle(c, r * 1.04, dark)
+	ci.draw_circle(c, r * 0.94, bone)
+	ci.draw_circle(c + Vector2(-r * 0.35, -r * 0.45), r * 0.22, bone.lightened(0.4))
+	var ex := look * r * 0.14
+	Abilities.draw_67(ci, c + Vector2(ex, -r * 0.08), r * 0.95, purple, Color.WHITE)
+	# little eyes on the numbers
+	for side: float in [-1.0, 1.0]:
+		var p := c + Vector2(side * r * 0.3 + ex, -r * 0.22)
+		ci.draw_rect(Rect2(p - Vector2(r * 0.07, r * 0.07), Vector2(r * 0.14, r * 0.14)), eye)
+	ci.draw_arc(c + Vector2(ex, r * 0.42), r * 0.22, 0.3, PI - 0.3, 8, dark, maxf(1.0, r * 0.09))
+	# the hands going up and down (six... seven...)
+	for side: float in [-1.0, 1.0]:
+		var bob := sin(time * 7.0 + (0.0 if side < 0.0 else PI)) * r * 0.25
+		var h := c + Vector2(side * r * 1.25, r * 0.15 + bob)
+		ci.draw_rect(Rect2(h - Vector2(r * 0.18, r * 0.12), Vector2(r * 0.36, r * 0.3)), bone.darkened(0.1))
+		ci.draw_rect(Rect2(h - Vector2(r * 0.18, r * 0.12), Vector2(r * 0.36, r * 0.08)), dark)
+
+
+## Calvin the Comic: a skull in thick comic ink on a POW burst, with halftone
+## dots and a speech bubble.
+static func _draw_comic(ci: CanvasItem, c: Vector2, r: float, bone: Color, eye: Color, time: float,
+		look: float) -> void:
+	var ink := Color("111018")
+	var burst := Color("ffe14d")
+	var spin := time * 0.6
+	var pts := PackedVector2Array()
+	for i in 14:
+		var a := TAU * i / 14.0 + spin
+		pts.append(c + Vector2(cos(a), sin(a)) * r * (1.55 if i % 2 == 0 else 1.15))
+	ci.draw_colored_polygon(pts, burst)
+	ci.draw_polyline(pts + PackedVector2Array([pts[0]]), Color(Color("e63946"), 0.9), maxf(1.0, r * 0.08))
+	ci.draw_circle(c, r * 1.1, ink)  # the ink outline
+	SkullArt.draw_skull(ci, c, r, bone, eye, look)
+	# halftone dots on the cheek
+	var back := -1.0 if look > 0.05 else 1.0
+	for i in 4:
+		var p := c + Vector2(back * r * (0.45 + (i % 2) * 0.2), r * (0.15 + (i / 2) * 0.2))
+		ci.draw_rect(Rect2(p, Vector2(r * 0.09, r * 0.09)), Color(Color("5470ff"), 0.6))
+	# a little speech bubble with "!"
+	var b := c + Vector2(-back * r * 1.25, -r * 1.2 + sin(time * 3.0) * r * 0.06)
+	ci.draw_rect(Rect2(b - Vector2(r * 0.32, r * 0.3), Vector2(r * 0.64, r * 0.56)), ink)
+	ci.draw_rect(Rect2(b - Vector2(r * 0.26, r * 0.24), Vector2(r * 0.52, r * 0.44)), Color.WHITE)
+	ci.draw_colored_polygon(PackedVector2Array([b + Vector2(back * r * 0.05, r * 0.2),
+		b + Vector2(back * r * 0.3, r * 0.2), b + Vector2(back * r * 0.45, r * 0.5)]), ink)
+	ci.draw_rect(Rect2(b + Vector2(-r * 0.05, -r * 0.17), Vector2(r * 0.1, r * 0.2)), ink)
+	ci.draw_rect(Rect2(b + Vector2(-r * 0.05, r * 0.07), Vector2(r * 0.1, r * 0.08)), ink)
+
+
+## Sam the Ham: a pink ham with a dark rind, a bone sticking out the top and a
+## happy face.
+static func _draw_ham(ci: CanvasItem, c: Vector2, r: float, eye: Color, time: float, look: float) -> void:
+	var rind := Color("a8423a")
+	var meat := Color("f29a9a")
+	var fat := Color("fff0e6")
+	var bone := Color("f4ecd8")
+	var dark := Color("3a1410")
+	var back := -1.0 if look > 0.05 else 1.0
+	var wob := sin(time * 4.0) * r * 0.04
+	# the bone (behind the ham)
+	var tip := c + Vector2(back * r * 0.75, -r * 1.25 + wob)
+	ci.draw_line(c + Vector2(back * r * 0.3, -r * 0.5), tip, bone, maxf(2.0, r * 0.32))
+	ci.draw_circle(tip + Vector2(-r * 0.14, -r * 0.04), r * 0.2, bone)
+	ci.draw_circle(tip + Vector2(r * 0.14, r * 0.04), r * 0.2, bone)
+	# the ham: rind, fat, meat
+	ci.draw_circle(c + Vector2(0, r * 0.08), r * 1.05, rind)
+	ci.draw_circle(c + Vector2(-back * r * 0.05, r * 0.06), r * 0.9, fat)
+	ci.draw_circle(c + Vector2(-back * r * 0.08, r * 0.08), r * 0.78, meat)
+	ci.draw_circle(c + Vector2(-r * 0.3, -r * 0.3), r * 0.18, meat.lightened(0.3))
+	# criss-cross glaze marks
+	for i in 3:
+		var x := c.x + (i - 1) * r * 0.42
+		ci.draw_line(Vector2(x - r * 0.15, c.y + r * 0.45), Vector2(x + r * 0.15, c.y + r * 0.75), Color(rind, 0.5),
+			maxf(1.0, r * 0.06))
+	# face
+	var ex := look * r * 0.16
+	for side: float in [-1.0, 1.0]:
+		var p := c + Vector2(side * r * 0.3 + ex, -r * 0.12)
+		ci.draw_circle(p, r * 0.14, dark)
+		ci.draw_circle(p + Vector2(look * r * 0.04 - r * 0.03, -r * 0.04), r * 0.05, eye)
+	ci.draw_arc(c + Vector2(ex, r * 0.12), r * 0.22, 0.25, PI - 0.25, 8, dark, maxf(1.0, r * 0.08))
+	for side: float in [-1.0, 1.0]:
+		ci.draw_rect(Rect2(c + Vector2(side * r * 0.55 + ex - r * 0.09, r * 0.08), Vector2(r * 0.18, r * 0.08)),
+			Color(Color("ff5a7a"), 0.6))
