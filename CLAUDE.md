@@ -47,7 +47,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
-- **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego): never
+- **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
+  William the DJ, Cole the Burger; heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
   SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
@@ -59,6 +60,14 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   Enemies abilities can touch are listed in `Abilities.MOBS` (by script file name; add new enemies
   there, with what Risaan gets for eating one, `STOLEN`). Enemies check `player.unseen` (Jett's
   scarecrow) in their "sees the skull" code; bosses have `smite(p)` (Skull Rain beats them).
+  Skull's perks (keys in its `SKINS` entry, read from the picked skin so they stay through a morph):
+  `"speed"` 2 (run, ice and dash), `"air_dash"` (dash on every level, again and again), `"no_slow"`
+  (`player.web()` does nothing). William: `wave` (`sound_wave.gd` bursts marching out along the ground,
+  `slam_hit`), `rush` (air only: hang 0.35 s, rush ~15 tiles, `slam_near` on the way, can't be hurt),
+  and `"slam_fx": "waves"` (harmless sound waves when he slams). Cole: `condiment` (`condiment.gd`,
+  an arcing bottle that splats with `slam_hit` within 52 px). Aiden is a gold brick with `"trail": "gold"`.
+  Jett's bread is a boomerang (`dragon_fire.gd` `boomerang`: out 0.5 s, back to him, through every
+  enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,
   and PLAY / BACK return in `"builder"` mode, which counts like the real level.
 - **New map character:** add it to the level editor's palette too (`TABS` in
