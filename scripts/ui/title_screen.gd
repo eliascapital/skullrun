@@ -5,6 +5,7 @@ extends Control
 const UI = preload("res://scripts/ui/ui.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 const Skins = preload("res://scripts/skins.gd")
+const DailyWheel = preload("res://scripts/ui/daily_wheel.gd")
 
 var _title: Label
 var _help_layer: Control
@@ -14,6 +15,9 @@ var _code_layer: Control
 var _code_edit: LineEdit
 var _code_message: Label
 var _play_button: Button
+var _wheel_layer: DailyWheel
+var _spin_button: Button
+var _spin_icon: DailyWheel.Icon
 var _typed := ""  # letters typed on the title screen, to catch the secret code
 var _time := 0.0
 
@@ -102,9 +106,13 @@ func _ready() -> void:
 	footer.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	add_child(footer)
 
+	_build_spin_button()
 	_build_help()
 	_build_code()
 	_build_modes()
+	_wheel_layer = DailyWheel.new()
+	_wheel_layer.closed.connect(_wheel_closed)
+	add_child(_wheel_layer)
 	_play_button.grab_focus()
 
 
@@ -114,9 +122,17 @@ func _process(delta: float) -> void:
 	var pulse := 0.5 + 0.5 * sin(_time * 2.0)
 	_title.add_theme_color_override("font_shadow_color", Config.COLOR_ACCENT_DARK.lerp(Config.COLOR_ACCENT, pulse * 0.6))
 	_title.add_theme_constant_override("shadow_offset_y", int(5 + pulse * 3))
+	# the DAILY SPIN button glows while today's spin is waiting
+	var can := Game.can_spin()
+	_spin_icon.lit = can
+	var glow := 0.5 + 0.5 * sin(_time * 4.0)
+	_spin_button.add_theme_color_override("font_color",
+		Config.COLOR_GOLD.lerp(Color.WHITE, glow * 0.5) if can else Config.COLOR_MUTED)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _wheel_layer.visible:
+		return
 	if _mode_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
 		_show_modes(false)
 		get_viewport().set_input_as_handled()
@@ -137,6 +153,36 @@ func _unhandled_input(event: InputEvent) -> void:
 				_show_code(true)
 				_submit_code(code)
 				break
+
+
+## DAILY SPIN, top right: opens the wheel (scripts/ui/daily_wheel.gd).
+func _build_spin_button() -> void:
+	_spin_button = UI.make_button("DAILY SPIN", false, 200)
+	_spin_button.add_theme_stylebox_override("normal",
+		UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_GOLD, 0.6)))
+	for state in ["normal", "hover", "pressed", "focus"]:
+		_spin_button.get_theme_stylebox(state).content_margin_left = 52  # room for the wheel icon
+	_spin_button.add_theme_font_size_override("font_size", 18)
+	_spin_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_spin_button.offset_left = -216
+	_spin_button.offset_right = -16
+	_spin_button.offset_top = 16
+	_spin_button.offset_bottom = 64
+	_spin_button.pressed.connect(_open_wheel)
+	add_child(_spin_button)
+	_spin_icon = DailyWheel.Icon.new()
+	_spin_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spin_icon.position = Vector2(12, 8)
+	_spin_icon.size = Vector2(32, 32)
+	_spin_button.add_child(_spin_icon)
+
+
+func _open_wheel() -> void:
+	_wheel_layer.open()
+
+
+func _wheel_closed() -> void:
+	_spin_button.grab_focus()
 
 
 func _build_help() -> void:

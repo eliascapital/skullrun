@@ -137,8 +137,13 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   `BOSS_TIME` per boss, and gives back a little for people (`HUMAN_SLACK`: ×1.1 + 1 s). Parts the
   search can't get through (vents in pits, gravity zones, witch/troll bounces) are guessed at
   `FALLBACK_SPEED`. The owner can change any level's `s_time:` by hand.
+- DAILY SPIN (title screen, top right; `scripts/ui/daily_wheel.gd`, wheel drawn in code): once a day by
+  the player's clock (`Game.last_spin` = `Game.today()`). Slices are `Game.WHEEL` (gems or `"pack"`, a
+  `"weight"` out of 100); `roll_wheel()` picks, `claim_spin()` gives the prize and saves *before* the wheel
+  turns. The pack slice is `open_pack(id, true)` (free; a skin you own gives half back). The owner said
+  "don't make it too OP": it averages ~45 gems a day (less than one S rank), so keep prizes small.
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
-  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username). `Game.save_progress()` writes both.
+  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
 Jump ≈ 4 tiles (plan for 3), + double jump ≈ 7 (plan for 6), dash+double clears 9–10 tiles.
