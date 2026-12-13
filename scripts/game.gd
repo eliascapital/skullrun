@@ -13,6 +13,7 @@ const SHOP_SCENE := "res://scenes/shop.tscn"
 const EDITOR_SCENE := "res://scenes/editor.tscn"
 const MY_LEVELS_SCENE := "res://scenes/my_levels.tscn"
 const MULTIPLAYER_SCENE := "res://scenes/multiplayer.tscn"
+const PIXEL_STUDIO_SCENE := "res://scenes/pixel_studio.tscn"
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
 ## text file each, in the same format as the game's own levels.
@@ -298,6 +299,12 @@ func goto_multiplayer() -> void:
 func goto_title() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(TITLE_SCENE)
+
+
+## Calvin the Comic's PIXEL STUDIO (scripts/ui/pixel_studio.gd).
+func goto_pixel_studio() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(PIXEL_STUDIO_SCENE)
 
 
 func goto_shop() -> void:

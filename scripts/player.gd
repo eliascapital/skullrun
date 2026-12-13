@@ -174,7 +174,7 @@ const HEARTS := 3
 const HEART_GRACE := 1.3
 var hearts := HEARTS
 var _heart_grace := 0.0
-## Where the skull last stood (Joey and Sam pop back here after a fall), and
+## Where the skull last stood (Sam pops back here after a fall), and
 ## how long ago it last popped back (falling again straight away = the checkpoint).
 var _last_ground := Vector2.ZERO
 var _since_pop := 99.0
@@ -496,11 +496,6 @@ func is_invincible() -> bool:
 	return active.has("rain")
 
 
-## Joey the 67: nothing can hurt him (his skin's "no_hurt").
-func cant_be_hurt() -> bool:
-	return _skin.get("no_hurt", false)
-
-
 ## What the HUD shows next to a badge with no key (Sam's lives left).
 func ability_hint(id: String) -> String:
 	if id == "hearts":
@@ -585,12 +580,12 @@ func _use_ability(id: String) -> void:
 		"condiment":
 			_toss_condiment()
 		"sixseven":
-			six_seven = not six_seven
-			_level_call("set_six_seven", [six_seven])
-			Sfx.play("win" if six_seven else "morph", 1.4)
+			six_seven = true
+			_level_call("set_six_seven", [true])
+			Sfx.play("win", 1.4)
 			_squash = Vector2(1.3, 0.8)
 			_burst(Color("ffd166"), 16)
-			_banner("SIX SEVEN!" if six_seven else "BACK TO NORMAL")
+			_banner("SIX SEVEN!")
 		"comic":
 			var look = _level_call("comic_swap", [])
 			Sfx.play("boom", 1.6)
@@ -602,6 +597,10 @@ func _use_ability(id: String) -> void:
 func _end_ability(id: String) -> void:
 	active.erase(id)
 	cooldowns[id] = Abilities.info(id).get("cooldown", 0.0)
+	if id == "sixseven":
+		six_seven = false
+		_level_call("set_six_seven", [false])
+		Sfx.play("morph", 1.4)
 	if id == "scarecrow":
 		unseen = false
 		_burst(Color("e0be62"), 12)
@@ -1015,7 +1014,7 @@ func is_safe() -> bool:
 ## Called by enemies. Ignored right after a respawn, during Skull Rain, and
 ## while enemies don't notice the scarecrow (bosses aren't fooled).
 func hurt() -> void:
-	if is_safe() or is_warping() or is_invincible() or _rush_time > 0.0 or cant_be_hurt():
+	if is_safe() or is_warping() or is_invincible() or _rush_time > 0.0:
 		return
 	if unseen and _level_call("boss_fight_on", []):
 		die()
@@ -1028,10 +1027,6 @@ func die(fell: bool = false) -> void:
 	if dead or frozen or is_warping():
 		return
 	if is_invincible() and not fell:
-		return
-	if cant_be_hurt():
-		if fell:
-			_pop_back()
 		return
 	if "hearts" in abilities and not fell:
 		# Sam the Ham: whatever got him is beaten (bad ham!)

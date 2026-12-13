@@ -7,6 +7,9 @@ const Abilities = preload("res://scripts/abilities.gd")
 
 ## Joey's 67 Mode (level.set_six_seven): every block is drawn as a "67".
 static var six_seven := false
+## Calvin's paintings (calvin_art.gd, set by the level): map character -> texture,
+## drawn instead of ground "#" (and hidden magma), ledges, ice, clouds and fake walls.
+static var paint := {}
 
 var grid: Array = []  # rows of characters
 var x_from := 0
@@ -48,6 +51,8 @@ func _draw() -> void:
 			var p := Vector2(x * T, y * T)
 			if c == "#" or c == "m":  # hidden magma looks just like ground (see magma_block.gd)
 				draw_block(self, grid, x, y, colors)
+			elif paint.has(c) and (c == "I" or c == "=" or c == "-"):
+				draw_texture_rect(paint[c], Rect2(p, Vector2(T, T)), false)
 			elif c == "I":
 				_draw_ice(x, y, p)
 			elif c == "=":
@@ -74,6 +79,11 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 	if six_seven:
 		_draw_67_block(ci, g, x, y, p, colors, alpha)
 		return
+	if not paint.is_empty():
+		var key := "%" if (g[y] as String)[x] == "%" and paint.has("%") else "#"
+		if paint.has(key):
+			ci.draw_texture_rect(paint[key], Rect2(p, Vector2(T, T)), false, Color(1, 1, 1, alpha))
+			return
 	if colors.get("style", "") == "olive":
 		_draw_olive_block(ci, x, y, p, colors, exposed_top, alpha)
 		return

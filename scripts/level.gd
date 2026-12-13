@@ -8,6 +8,7 @@ const LevelData = preload("res://scripts/level_data.gd")
 const Player = preload("res://scripts/player.gd")
 const Abilities = preload("res://scripts/abilities.gd")
 const TileChunk = preload("res://scripts/tile_chunk.gd")
+const CalvinArt = preload("res://scripts/calvin_art.gd")
 const SkyBg = preload("res://scripts/sky.gd")
 const Scenery = preload("res://scripts/scenery.gd")
 const Hud = preload("res://scripts/ui/hud.gd")
@@ -116,6 +117,7 @@ var _backdrop: Array = []  # the sky and the scenery layers (Calvin's Comic Swap
 var six_seven := false  # Joey's 67 Mode is on
 var comic_style := 0  # Calvin's Comic Swap: how many times the look has changed
 var _restyle_wait := 0.0
+var _painting := false  # Calvin's paintings are on (calvin_art.gd)
 
 var total_gems := 0
 var gems := 0
@@ -127,6 +129,7 @@ var cutscene := false  # the clock stops while someone's talking
 
 func _ready() -> void:
 	TileChunk.six_seven = false  # Joey's 67 Mode never carries over to the next level
+	TileChunk.paint = {}
 	var index := Game.current_level
 	if Game.level_count() == 0:
 		push_error("No levels found in " + Config.LEVELS_DIR)
@@ -154,6 +157,7 @@ func _ready() -> void:
 	_build_tiles()
 	var start := _build_objects()
 	_build_player(start)
+	_apply_paintings()
 
 	hud = Hud.new()
 	hud.horde = is_horde
@@ -202,7 +206,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _stunned.is_empty():
 		_update_stuns(delta)
-	if six_seven or comic_style > 0:
+	if six_seven or comic_style > 0 or _painting:
 		_restyle_wait -= delta
 		if _restyle_wait <= 0.0:
 			_restyle_wait = 0.3
@@ -407,6 +411,7 @@ func _build_objects() -> Vector2:
 			if c in ["^", "v", "~", "M", "V", "F", "m"]:
 				while x + run < width and row[x + run] == c:
 					run += 1
+			var made := objects.get_child_count()
 			match c:
 				"P":
 					start = center
@@ -685,6 +690,9 @@ func _build_objects() -> Vector2:
 						s.min_x = 8.0
 						s.max_x = width * T - 8.0
 						objects.add_child(s)
+			for i in range(made, objects.get_child_count()):
+				objects.get_child(i).set_meta("map_char", c)  # Calvin's paintings find things by this
+				objects.get_child(i).set_meta("map_run", run)
 			x += run
 	_build_gravity_zones(objects)
 	var has_fake := false
@@ -1229,6 +1237,8 @@ func _restyle_targets() -> Array:
 
 func _restyle_new_things() -> void:
 	for o in _restyle_targets():
+		if _painting and not o.has_meta("painted"):
+			_paint(o)
 		if six_seven and not o.has_meta("sixseven"):
 			_put_67_on(o)
 		if comic_style > 0 and (Abilities.mob_kind(o) != "" or o == boss) and o.material != _comic_material:
@@ -1271,6 +1281,52 @@ func _redraw_tiles() -> void:
 		fake_walls.queue_redraw()
 	if vanish_blocks:
 		vanish_blocks.queue_redraw()
+
+
+## Calvin the Comic's paintings from the PIXEL STUDIO (calvin_art.gd): while
+## the skull wears Calvin, blocks and things are drawn as his pixel art.
+func _exit_tree() -> void:
+	TileChunk.paint = {}  # the level editor and the next level start plain
+	TileChunk.six_seven = false
+
+
+func _apply_paintings() -> void:
+	if not CalvinArt.active():
+		return
+	var tiles := {}
+	for ch in ["#", "-", "I", "=", "%"]:
+		var tex := CalvinArt.texture(ch)
+		if tex:
+			tiles[ch] = tex
+	TileChunk.paint = tiles
+	_painting = not CalvinArt.painted().is_empty()
+	if not _painting:
+		return
+	for c in get_children():
+		if c is TileChunk or c == fake_walls:
+			(c as CanvasItem).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_redraw_tiles()
+	for o in _restyle_targets():
+		_paint(o)
+
+
+func _paint(o: Node2D) -> void:
+	o.set_meta("painted", true)
+	var ch := str(o.get_meta("map_char", ""))
+	if ch == "" and o.get_script():
+		ch = CalvinArt.KIND_CHAR.get((o.get_script() as Script).resource_path.get_file().get_basename(), "")
+	if ch == "" or (ch == "m" or CalvinArt.Icons.is_tile(ch)):
+		return  # ground-like things are drawn by the tile slices
+	var tex := CalvinArt.texture(ch)
+	if tex == null:
+		return
+	var st := CalvinArt.Sticker.new()
+	st.tex = tex
+	var b := CalvinArt.Icons.bounds(ch)
+	st.rect = Rect2(b.position - CalvinArt.Icons.offset(ch), b.size)
+	st.run = int(o.get_meta("map_run", 1)) if CalvinArt.Icons.is_cell(ch) else 1
+	o.add_child(st)
+	o.self_modulate = Color(o.self_modulate, 0.0)  # hides its own drawing, not the painting
 
 
 ## Calvin's Comic Swap: the blocks and the sky take the look of the next world,
