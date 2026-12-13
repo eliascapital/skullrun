@@ -23,6 +23,8 @@ const LIST := {
 	"fire": {"name": "Dragon fire", "how": "Press C to breathe fire!", "cooldown": 15.0},
 	"roll": {"name": "Wall roll", "how": "Hold UP at a wall to roll up it!", "cooldown": 15.0,
 		"key": false, "hint": "UP"},
+	"triple": {"name": "Triple Jump", "how": "Jump three times before you land!",
+		"key": false, "hint": "JUMP"},
 	"morph": {"name": "Translutional Morph", "how": "Turn into any of the team (and back)!",
 		"cooldown": 1.0, "slot": 2},
 	"rain": {"name": "Skull Rain", "how": "Can't be hurt for 1 minute, and everything you touch is beaten. Even bosses!",
@@ -171,7 +173,7 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 				ci.draw_circle(c + p * s, 3.2 * s, Color(Color("ece4d0"), a))
 				ci.draw_rect(Rect2(c + (p + Vector2(-1.6, -0.6)) * s, Vector2(1.2, 1.2) * s), Color(Color("e63946"), a))
 				ci.draw_rect(Rect2(c + (p + Vector2(0.4, -0.6)) * s, Vector2(1.2, 1.2) * s), Color(Color("e63946"), a))
-		"jumps":
+		"jumps", "triple":
 			for dy in [-5.0, 0.0, 5.0]:
 				ci.draw_polyline(PackedVector2Array([c + Vector2(-6, dy + 3) * s, c + Vector2(0, dy - 3) * s,
 					c + Vector2(6, dy + 3) * s]), Color(Color("7cff6b"), a), 2.0 * s, true)

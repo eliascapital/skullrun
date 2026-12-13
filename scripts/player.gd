@@ -294,7 +294,7 @@ func _physics_process(delta: float) -> void:
 
 	if on_floor:
 		_coyote = 0.0 if _on_ice else COYOTE_TIME
-		_air_jumps = 1 if can_double_jump else 0
+		_air_jumps = _max_air_jumps()
 		_dash_ready = true
 		_launched = false
 		_last_wall_jump_side = 0.0
@@ -476,6 +476,14 @@ func _set_abilities() -> void:
 		stolen = ""
 		_mouth = 0.0
 	abilities_changed.emit()
+
+
+## Jumps the skull gets in the air before landing again: 1 (the double jump)
+## on levels that have it, 2 for Pepe's "triple" (a triple jump), 0 without.
+func _max_air_jumps() -> int:
+	if not can_double_jump:
+		return 0
+	return 2 if "triple" in abilities else 1
 
 
 ## 0 when an ability is ready, else how much of its wait is left (1 → 0).
@@ -917,7 +925,7 @@ func _wall_jump() -> void:
 	_buffer = 0.0
 	_launched = false
 	if in_shaft:
-		_air_jumps = 1 if can_double_jump else 0
+		_air_jumps = _max_air_jumps()
 		_dash_ready = true
 	facing = -_wall_side
 	_squash = Vector2(0.75, 1.3)
@@ -938,7 +946,7 @@ func launch(v: float) -> void:
 	velocity.y = v
 	_launched = true
 	_slamming = false
-	_air_jumps = 1 if can_double_jump else 0
+	_air_jumps = _max_air_jumps()
 	_dash_ready = true
 	_dash_time = 0.0
 	_squash = Vector2(0.7, 1.35)
@@ -971,7 +979,7 @@ func bounce() -> void:
 	velocity.y = STOMP_BOUNCE * gravity_dir * (1.3 if Input.is_action_pressed("jump") else 1.0)
 	_launched = true
 	_slamming = false
-	_air_jumps = 1 if can_double_jump else 0
+	_air_jumps = _max_air_jumps()
 	_dash_ready = true
 	_dash_time = 0.0
 	_squash = Vector2(0.8, 1.25)
@@ -983,7 +991,7 @@ func ride_wind() -> void:
 		return
 	_wind_time = 0.05
 	_slamming = false
-	_air_jumps = 1 if can_double_jump else 0
+	_air_jumps = _max_air_jumps()
 	_dash_ready = true
 	_launched = true
 
@@ -997,7 +1005,7 @@ func blast(from: Vector2, v: float, angle: float) -> void:
 	_blast_time = BLAST_TIME
 	_launched = true
 	_slamming = false
-	_air_jumps = 1 if can_double_jump else 0
+	_air_jumps = _max_air_jumps()
 	_dash_ready = true
 	_dash_time = 0.0
 	_wall_lock = 0.0

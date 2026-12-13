@@ -96,6 +96,23 @@ const SKINS := [
 		"art": "dad", "bone": Color("f2e47e"), "eye": Color("e8202a"), "hat": "", "fx": ""},
 	{"id": "sprinkles", "name": "Sprinkles", "pack": "skullsons", "rarity": "legendary", "chance": 0.3,
 		"art": "donut", "power": "roll", "bone": Color("e88090"), "eye": Color("f2a0b0"), "hat": "", "fx": ""},
+	# The Meme Pack (rarities and chances like The Skullsons; 8 skins)
+	{"id": "troll_face", "name": "Troll Face", "pack": "meme", "rarity": "common", "chance": 20.0,
+		"art": "troll", "bone": Color("f2efe6"), "eye": Color("2a2a30"), "hat": "", "fx": ""},
+	{"id": "doge", "name": "Doge", "pack": "meme", "rarity": "common", "chance": 20.0,
+		"art": "doge", "bone": Color("e0a050"), "eye": Color("3a2414"), "hat": "", "fx": ""},
+	{"id": "mocking_sponge", "name": "Mocking SpongeBob", "pack": "meme", "rarity": "common", "chance": 20.0,
+		"art": "sponge", "bone": Color("f5e04a"), "eye": Color("3aa0e8"), "hat": "", "fx": ""},
+	{"id": "chill_guy", "name": "Chill Guy", "pack": "meme", "rarity": "uncommon", "chance": 12.5,
+		"art": "chill", "bone": Color("c09068"), "eye": Color("2a1a10"), "hat": "", "fx": ""},
+	{"id": "rick_roll", "name": "Rick Roll", "pack": "meme", "rarity": "uncommon", "chance": 12.5,
+		"art": "rick", "bone": Color("ece4d0"), "eye": Color("1e9bff"), "hat": "", "fx": ""},
+	{"id": "handsome_squid", "name": "Handsome Squidward", "pack": "meme", "rarity": "rare", "chance": 12.0,
+		"art": "squid", "bone": Color("8cc8b8"), "eye": Color("3a2a20"), "hat": "", "fx": ""},
+	{"id": "surprised_pika", "name": "Surprised Pikachu", "pack": "meme", "rarity": "epic", "chance": 2.7,
+		"art": "pika", "bone": Color("f8d838"), "eye": Color("1a1410"), "hat": "", "fx": ""},
+	{"id": "pepe", "name": "Pepe the Frog", "pack": "meme", "rarity": "legendary", "chance": 0.3,
+		"art": "pepe", "power": "triple", "bone": Color("5aa83a"), "eye": Color("2a1a10"), "hat": "", "fx": ""},
 	# Hallow Heads collab: heads from a friend's game, redrawn as skulls. Not in
 	# the shop: only the collab code gives them (Game.COLLAB_CODES), and then
 	# they're on the BOUGHT tab.
@@ -170,9 +187,10 @@ const SEASONS := [
 const PACKS := [
 	{"id": "medieval", "name": "Medieval Pack", "price": 500, "color": Color("d9a441")},
 	{"id": "skullsons", "name": "The Skullsons", "price": 500, "color": Color("f2e47e")},
+	{"id": "meme", "name": "Meme Pack", "price": 500, "color": Color("5ad8a0")},
 ]
 ## Legendary skins have a power (the skin's "power", an ability in
-## scripts/abilities.gd: "fire" or "roll").
+## scripts/abilities.gd: "fire", "roll" or "triple").
 
 ## Rarity id -> [name, colour] (the colours from the owner's slides).
 const RARITIES := {
