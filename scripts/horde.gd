@@ -3,7 +3,8 @@ extends Node2D
 ## arena (levels/horde.txt) and adds this node, which sends out waves of
 ## enemies (skeletons, then zombies and gremlins too) from the `@` spots. Clearing a wave
 ## puts Game.horde_wave_gems(wave) gems in the gem bag (15 for wave 1, 305 for
-## wave 30). You have LIVES lives; clearing a wave gives one back too.
+## wave 30). You have LIVES lives (+5 with the Angel Soldier pet); clearing a wave
+## gives one back too (up to LIVES).
 
 const T := 32
 const Skeleton = preload("res://scripts/objects/skeleton.gd")
@@ -51,6 +52,8 @@ var _pops: Array = []  # gem pops over the skull when a wave is cleared: [positi
 
 
 func _ready() -> void:
+	# the Angel Soldier pet gives extra lives (scripts/pets.gd)
+	lives = LIVES + int(Game.pet_for_level().get("lives", 0))
 	player.died.connect(_on_player_died)
 	player.respawned.connect(_on_player_respawned)
 	tree_exiting.connect(Game.save_progress)

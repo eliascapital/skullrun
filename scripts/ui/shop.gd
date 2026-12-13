@@ -5,6 +5,7 @@ extends Control
 ##   SEASONAL  each season's skins, while that season is on sale
 ##   PACKS     packs that give a random skin (rarer skins are harder to get)
 ##   BOUGHT    every skin you own, so seasonal, pack and collab skins are never lost
+##   PETS      the Pet Pack, and every pet: activate, bring, revive (scripts/pets.gd)
 ## The skins, seasons and packs themselves are listed in scripts/skins.gd.
 
 const Abilities = preload("res://scripts/abilities.gd")
@@ -12,13 +13,17 @@ const UI = preload("res://scripts/ui/ui.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 const Skins = preload("res://scripts/skins.gd")
 const SkullArt = preload("res://scripts/skull_art.gd")
+const Pets = preload("res://scripts/pets.gd")
+const PetArt = preload("res://scripts/pet_art.gd")
 
-const TABS := ["SKINS", "SEASONAL", "PACKS", "BOUGHT"]
+const TABS := ["SKINS", "SEASONAL", "PACKS", "BOUGHT", "PETS"]
+const PETS_TAB := 4
 const TAB_HINTS := [
 	"Every gem you carry into an exit portal goes in your gem bag.",
 	"Seasonal skins are only here for their season. Once you buy one, it's yours for good!",
 	"Open a pack to get a random skin! Already have it? You get half your gems back.",
 	"All your skins, even when their season is over. Pick one to wear it!",
+	"Open the Pet Pack, then pay to activate your pet. Some pets are scared of bosses!",
 ]
 const COLUMNS := 6
 const CARD := Vector2(136, 132)
@@ -36,6 +41,8 @@ var _pack_buttons := {}  # pack id -> its OPEN button
 var _back: Button
 var _time := 0.0
 var _pics: Array = []  # skull pictures, redrawn every frame
+var _pet_cards: Array = []  # pet card Buttons (meta "pet" = id, "" = no pet)
+var _pet_id := ""  # the pet the pet window is showing
 
 var _confirm_layer: ColorRect
 var _confirm_box: VBoxContainer
@@ -157,6 +164,9 @@ func _ready() -> void:
 	pages.add_child(_bought_grid)
 	_pages.append(_bought_grid)
 
+	# PETS: the pet pack, then a card for every pet
+	pages.add_child(_pets_page())
+
 	var bottom := HBoxContainer.new()
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(bottom)
@@ -220,6 +230,8 @@ func _set_tab(tab: int, focus: bool) -> void:
 	for t in _pages.size():
 		(_pages[t] as Control).visible = t == tab
 	_hint.text = TAB_HINTS[tab]
+	if tab == PETS_TAB:
+		_update_pets()
 	for t in _tab_buttons.size():
 		var on := t == tab
 		var b: Button = _tab_buttons[t]
@@ -322,8 +334,9 @@ func _update_cards() -> void:
 		b.add_theme_stylebox_override("normal", _card_style(UI.style_box(bg, border)))
 		b.add_theme_color_override("font_color", Config.COLOR_BONE if owned or wearing
 			else (Config.COLOR_GEM if Game.can_afford(Skins.price(id)) else Config.COLOR_MUTED))
+	_update_pets()
 	for pack_id in _pack_buttons:
-		var ok := Game.can_afford(Skins.find_pack(pack_id)["price"])
+		var ok := Game.can_afford(_pack_price(pack_id))
 		(_pack_buttons[pack_id] as Button).add_theme_color_override("font_color", Color.WHITE if ok else Color(Config.COLOR_BONE, 0.6))
 
 
@@ -419,14 +432,20 @@ func _pack_panel(pack: Dictionary) -> PanelContainer:
 	return panel
 
 
+func _pack_price(pack_id: String) -> int:
+	return int(Pets.PACK["price"]) if pack_id == Pets.PACK["id"] else int(Skins.find_pack(pack_id)["price"])
+
+
 func _open_pack(pack_id: String) -> void:
-	var pack := Skins.find_pack(pack_id)
+	var is_pet: bool = pack_id == Pets.PACK["id"]
+	var pack: Dictionary = Pets.PACK if is_pet else Skins.find_pack(pack_id)
 	if not Game.can_afford(pack["price"]):
 		_return_focus = _pack_buttons[pack_id]
 		_show_need(pack["name"], pack["price"])
 		return
-	_pull = Game.open_pack(pack_id)
+	_pull = Game.open_pet_pack() if is_pet else Game.open_pack(pack_id)
 	_pull["pack"] = pack_id
+	_pull["pet"] = is_pet
 	_pull_t = 0.0
 	_revealed = false
 	_reveal_title.text = pack["name"]
@@ -443,6 +462,10 @@ func _open_pack(pack_id: String) -> void:
 
 func _reveal() -> void:
 	_revealed = true
+	if _pull.get("pet", false):
+		_reveal_pet()
+		return
+	_wear.text = "WEAR IT"
 	var s := Skins.find(_pull["id"])
 	var rarity: Array = Skins.RARITIES[s["rarity"]]
 	_reveal_rarity.text = rarity[0].to_upper() + "!"
@@ -479,6 +502,33 @@ func _reveal() -> void:
 		_again.grab_focus()
 	else:
 		(_reveal_buttons.get_child(2) as Button).grab_focus()
+
+
+## The pet pack opened: what came out.
+func _reveal_pet() -> void:
+	var id: String = _pull["id"]
+	var pet := Pets.find(id)
+	_reveal_rarity.text = Pets.rarity_name(id).to_upper() + "!"
+	_reveal_rarity.add_theme_color_override("font_color", Pets.rarity_color(id))
+	_reveal_name.text = pet["name"]
+	if _pull["new"]:
+		_reveal_note.text = "NEW PET! Activate it for %s gems." % Skins.format_gems(pet["cost"])
+		_reveal_note.add_theme_color_override("font_color", Config.COLOR_GEM)
+	else:
+		_reveal_note.text = "You already got it, so you get %s gems back." % Skins.format_gems(_pull["refund"])
+		_reveal_note.add_theme_color_override("font_color", Config.COLOR_MUTED)
+	for l in [_reveal_rarity, _reveal_name, _reveal_note]:
+		(l as Label).modulate.a = 1.0
+	_reveal_spacer.visible = false
+	_reveal_buttons.visible = true
+	var price: int = Pets.PACK["price"]
+	_again.text = "OPEN ANOTHER" if Game.can_afford(price) else "NEED %s" % Skins.format_gems(price)
+	_again.disabled = not Game.can_afford(price)
+	_wear.disabled = false
+	_wear.text = "SEE IT"
+	_update_cards()
+	Sfx.play("win" if pet["rarity"] in ["rare", "epic", "legendary"] else "checkpoint")
+	_wear.grab_focus()
 
 
 func _close_pack() -> void:
@@ -518,6 +568,10 @@ func _build_pack_layer() -> void:
 	box.add_child(_reveal_buttons)
 	_wear = UI.make_button("WEAR IT", true, 130)
 	_wear.pressed.connect(func():
+		if _pull.get("pet", false):
+			_pack_layer.visible = false
+			_open_pet(_pull["id"])
+			return
 		Game.wear_skin(_pull["id"])
 		_update_cards()
 		_close_pack()
@@ -540,7 +594,8 @@ func _draw_pull(pic: Control) -> void:
 	if _pull.is_empty():
 		return
 	var c := pic.size * 0.5 + Vector2(0, 6)
-	var pack := Skins.find_pack(_pull["pack"])
+	var is_pet: bool = _pull.get("pet", false)
+	var pack: Dictionary = Pets.PACK if is_pet else Skins.find_pack(_pull["pack"])
 	if not _revealed:
 		var t := _pull_t / SHAKE_TIME
 		var off := Vector2(sin(_pull_t * 53.0), cos(_pull_t * 41.0)) * t * t * 7.0
@@ -549,8 +604,8 @@ func _draw_pull(pic: Control) -> void:
 		pic.draw_set_transform(Vector2.ZERO)
 		return
 	var dt := _pull_t - SHAKE_TIME
-	var s := Skins.find(_pull["id"])
-	var col: Color = Skins.RARITIES[s["rarity"]][1]
+	var s: Dictionary = Pets.find(_pull["id"]) if is_pet else Skins.find(_pull["id"])
+	var col: Color = Pets.rarity_color(_pull["id"]) if is_pet else Skins.RARITIES[s["rarity"]][1]
 	var big: bool = s["rarity"] in ["epic", "legendary"]
 	# spinning rays and a glow in the rarity's colour
 	var rays := 16 if big else 10
@@ -562,9 +617,13 @@ func _draw_pull(pic: Control) -> void:
 	pic.draw_circle(c, 70.0, Color(col, 0.18))
 	pic.draw_circle(c, 48.0, Color(col, 0.22))
 	var pop := minf(1.0, dt * 5.0) * (1.0 + 0.18 * sin(minf(dt, 1.0) * 14.0) * exp(-dt * 4.0))
-	var r := Skins.preview_radius(s, 38.0, 1.9) * pop
-	if r > 0.5:
-		Skins.draw_skin(pic, c + Vector2(0, 10), r, s, _time, sin(_time * 1.3) * 0.7)
+	if is_pet:
+		if pop > 0.05:
+			PetArt.draw_fit(pic, _pull["id"], c + Vector2(0, 52), 100.0 * pop, 150.0 * pop, _time)
+	else:
+		var r := Skins.preview_radius(s, 38.0, 1.9) * pop
+		if r > 0.5:
+			Skins.draw_skin(pic, c + Vector2(0, 10), r, s, _time, sin(_time * 1.3) * 0.7)
 	if dt < 0.3:
 		pic.draw_rect(Rect2(Vector2.ZERO, pic.size), Color(1, 1, 1, (0.3 - dt) * 2.5))
 
@@ -674,6 +733,7 @@ func _show_need(what: String, cost: int) -> void:
 
 func _close_confirm() -> void:
 	_confirm_layer.visible = false
+	_update_pets()
 	if is_instance_valid(_return_focus):
 		_return_focus.grab_focus()
 	else:
@@ -810,6 +870,211 @@ func _swatch_style(bg: Color, border: Color, width: int) -> StyleBoxFlat:
 	sb.content_margin_top = 0
 	sb.content_margin_bottom = 0
 	return sb
+
+
+# ---------------------------------------------------------------------
+#  Pets (scripts/pets.gd): open the pack, activate, bring one along, revive
+# ---------------------------------------------------------------------
+func _pets_page() -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 10)
+	_pages.append(page)
+	var head := HBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", 14)
+	page.add_child(head)
+	head.add_child(UI.make_label(Pets.PACK["name"].to_upper(), 24, Pets.PACK["color"]))
+	var open := UI.make_button("OPEN • %s gems" % Skins.format_gems(Pets.PACK["price"]), true, 170)
+	open.custom_minimum_size.y = 40
+	open.add_theme_font_size_override("font_size", 16)
+	open.pressed.connect(_open_pack.bind(Pets.PACK["id"]))
+	head.add_child(open)
+	_pack_buttons[Pets.PACK["id"]] = open
+	var grid := _grid()
+	page.add_child(grid)
+	grid.add_child(_pet_card(Pets.NONE))
+	for pet in Pets.PETS:
+		grid.add_child(_pet_card(pet["id"]))
+	return page
+
+
+func _pet_card(id: String) -> Button:
+	var b := UI.make_button("", false, CARD.x)
+	b.custom_minimum_size = CARD
+	b.add_theme_font_size_override("font_size", 14)
+	b.set_meta("pet", id)
+	for state in ["hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, _card_style(b.get_theme_stylebox(state)))
+	b.pressed.connect(_on_pet_card.bind(id))
+	var pic := Control.new()
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.position = Vector2(0, 4)
+	pic.size = Vector2(CARD.x, 72)
+	pic.draw.connect(_draw_pet_card.bind(pic, b))
+	_pics.append(pic)
+	b.add_child(pic)
+	_pet_cards.append(b)
+	return b
+
+
+func _draw_pet_card(pic: Control, b: Button) -> void:
+	var id: String = b.get_meta("pet")
+	if id == Pets.NONE:
+		pic.draw_arc(Vector2(pic.size.x * 0.5, 40), 22.0, 0.0, TAU, 28, Color(Config.COLOR_BONE, 0.4), 3.0)
+		pic.draw_line(Vector2(pic.size.x * 0.5 - 15, 55), Vector2(pic.size.x * 0.5 + 15, 25), Color(Config.COLOR_BONE, 0.4), 3.0)
+		return
+	var known: bool = Game.got_pet(id) or Pets.find(id).get("admin", false)
+	var tint := Color.WHITE if known else Color(0.1, 0.08, 0.15, 0.9)  # not got yet: a mystery shadow
+	PetArt.draw_fit(pic, id, Vector2(pic.size.x * 0.5, 68), 58.0, 110.0, _time, tint)
+	if not known:
+		pic.draw_string(ThemeDB.fallback_font, Vector2(pic.size.x * 0.5 - 20, 50), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 26,
+			Color(Config.COLOR_BONE, 0.7))
+
+
+func _pet_status(id: String) -> String:
+	if id == Pets.NONE:
+		return "BRINGING" if Game.pet_id == "" else "BRING NONE"
+	var pet := Pets.find(id)
+	if Game.owns_pet(id):
+		if Game.pet_is_dead(id):
+			return "REVIVE %s" % Skins.format_gems(pet["revive"])
+		return "WITH YOU" if Game.pet_id == id else "BRING IT"
+	if pet.get("admin", false):
+		return "ADMINS ONLY" if not Game.is_admin() else "%s gems" % Skins.format_gems(pet["cost"])
+	if Game.got_pet(id):
+		return "ACTIVATE %s" % Skins.format_gems(pet["cost"])
+	return "%s %s%%" % [Pets.rarity_name(id), str(pet["chance"])]
+
+
+func _update_pets() -> void:
+	for b in _pet_cards:
+		var id: String = b.get_meta("pet")
+		var on: bool = Game.pet_id == id and (id == Pets.NONE or Game.owns_pet(id))
+		var title := "No pet" if id == Pets.NONE else str(Pets.find(id)["name"])
+		b.text = "%s\n%s" % [title, _pet_status(id)]
+		var border := Config.COLOR_ACCENT if on else Color(Config.COLOR_BONE, 0.35)
+		if id != Pets.NONE and not on:
+			border = Color(Pets.rarity_color(id), 0.85 if Game.owns_pet(id) else 0.45)
+		b.add_theme_stylebox_override("normal", _card_style(UI.style_box(
+			Color(Config.COLOR_ACCENT, 0.9) if on else Color(0, 0, 0, 0.25), border)))
+		var ready_to_buy := id != Pets.NONE and not Game.owns_pet(id) and Game.pet_blocker(id) == "" \
+			and Game.can_afford(Pets.find(id)["cost"])
+		b.add_theme_color_override("font_color", Config.COLOR_GEM if ready_to_buy
+			else (Config.COLOR_BONE if id == Pets.NONE or Game.owns_pet(id) or Game.got_pet(id) else Config.COLOR_MUTED))
+
+
+func _on_pet_card(id: String) -> void:
+	if id == Pets.NONE:
+		Game.bring_pet("")
+		Sfx.play("click")
+		_update_pets()
+		return
+	_open_pet(id)
+
+
+## The pet window: what it does, and the button to activate / bring / revive it.
+func _open_pet(id: String) -> void:
+	_pet_id = id
+	_confirm_id = ""
+	_return_focus = null
+	for b in _pet_cards:
+		if b.get_meta("pet") == id:
+			_return_focus = b
+	for c in _confirm_box.get_children():
+		c.queue_free()
+	var pet := Pets.find(id)
+	_confirm_box.add_child(UI.make_title(pet["name"], 44))
+	var rarity := Pets.rarity_name(id).to_upper()
+	if pet.has("chance"):
+		rarity += "  •  %s%% in the Pet Pack" % str(pet["chance"])
+	else:
+		rarity += "  •  ADMINS ONLY"
+	_confirm_box.add_child(UI.make_label(rarity, 16, Pets.rarity_color(id)))
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(240, 96)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.draw.connect(func():
+		var known: bool = Game.got_pet(id) or pet.get("admin", false)
+		PetArt.draw_fit(pic, id, Vector2(pic.size.x * 0.5, pic.size.y - 4), 86.0, 200.0, _time,
+			Color.WHITE if known else Color(0.1, 0.08, 0.15, 0.9))
+	)
+	_pics.append(pic)
+	_confirm_box.add_child(_centered(pic))
+	var how := UI.make_label(pet["how"], 15, Config.COLOR_BONE)
+	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	how.custom_minimum_size.x = 380
+	_confirm_box.add_child(how)
+	if pet.get("scared", false):
+		_confirm_box.add_child(UI.make_label("Scared of bosses: it runs off when a boss fight starts.", 14, Config.COLOR_MUTED))
+	if id == "shifter" and not Game.pet_army.is_empty():
+		_confirm_box.add_child(UI.make_label("Your army: %d of %d" % [Game.pet_army.size(), Pets.ARMY_MAX], 15, Color("c890ff")))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	var first: Button
+	var blocker := Game.pet_blocker(id)
+	if Game.owns_pet(id) and Game.pet_is_dead(id):
+		var cost: int = pet["revive"]
+		_confirm_box.add_child(UI.make_label("Your %s was beaten. Revive it?" % pet["name"], 16, Config.COLOR_ACCENT))
+		first = _pet_action_button("REVIVE • %s" % Skins.format_gems(cost), cost, func():
+			if Game.revive_pet(id):
+				Sfx.play("win")
+				Game.bring_pet(id)
+				_open_pet(id)
+		)
+		row.add_child(first)
+	elif Game.owns_pet(id):
+		if Game.pet_id == id:
+			first = UI.make_button("LEAVE AT HOME", false, 200)
+			first.pressed.connect(func():
+				Game.bring_pet("")
+				_close_confirm()
+			)
+		else:
+			first = UI.make_button("BRING IT!", true, 180)
+			first.pressed.connect(func():
+				Game.bring_pet(id)
+				Sfx.play("checkpoint")
+				_close_confirm()
+			)
+		row.add_child(first)
+		if id == "shifter" and not Game.pet_army.is_empty():
+			var free := UI.make_button("SEND ARMY HOME", false, 200)
+			free.pressed.connect(func():
+				Game.pet_army.clear()
+				Game.save_progress()
+				_open_pet(id)
+			)
+			row.add_child(free)
+	elif blocker == "":
+		var cost: int = pet["cost"]
+		first = _pet_action_button("ACTIVATE • %s" % Skins.format_gems(cost), cost, func():
+			if Game.activate_pet(id):
+				Sfx.play("win")
+				_open_pet(id)
+		)
+		row.add_child(first)
+	else:
+		var why := "Only admins can have this pet." if blocker == "ADMINS ONLY" else blocker
+		_confirm_box.add_child(UI.make_label(why, 16, Config.COLOR_ACCENT))
+	var close := UI.make_button("OK" if first == null else "BACK", false, 120)
+	close.pressed.connect(_close_confirm)
+	row.add_child(close)
+	_confirm_box.add_child(row)
+	_confirm_layer.visible = true
+	_update_cards()
+	(first if first != null and not first.disabled else close).grab_focus()
+
+
+## A button that spends gems, or says how many more you need.
+func _pet_action_button(text: String, cost: int, action: Callable) -> Button:
+	if Game.can_afford(cost):
+		var b := UI.make_button(text, true, 240)
+		b.pressed.connect(action)
+		return b
+	var need := UI.make_button("NEED %s MORE" % Skins.format_gems(cost - Game.gem_bag), false, 240)
+	need.disabled = true
+	return need
 
 
 # ---------------------------------------------------------------------

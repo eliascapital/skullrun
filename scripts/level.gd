@@ -63,6 +63,7 @@ const SpiderEgg = preload("res://scripts/objects/spider_egg.gd")
 const BlackWidow = preload("res://scripts/objects/black_widow.gd")
 const Spider = preload("res://scripts/objects/spider.gd")
 const Horde = preload("res://scripts/horde.gd")
+const Pet = preload("res://scripts/objects/pet.gd")
 const Race = preload("res://scripts/race.gd")
 
 ## Warp portal pairs: map letter -> colour.
@@ -108,6 +109,8 @@ var spiders: Array = []
 var eggs: Array = []  # spider eggs `0` (they come back when the skull respawns)
 var widows: Array = []  # black widows `y` from the map (they go home when the skull respawns)
 var objects: Node2D
+var pet: Pet  # the pet that came with you (scripts/objects/pet.gd), or null
+var _pet_chip := 0  # pet hits on the boss since its last lost heart
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
 var race: Race  # multiplayer (Game.mode == "race", scripts/net.gd): the other skulls
@@ -184,6 +187,7 @@ func _ready() -> void:
 	hud.move_controls_requested.connect(touch.start_editing)
 	touch.editing_finished.connect(hud.controls_moved)
 	add_child(touch)
+	_add_pet()
 	if is_horde:
 		_start_horde()
 		return
@@ -217,6 +221,18 @@ func _process(delta: float) -> void:
 	if running and player.has_moved and not cutscene:
 		time += delta
 	hud.update_stats(gems, total_gems, time, deaths)
+
+
+## Brings the pet you picked in the shop (Game.pet_for_level()).
+func _add_pet() -> void:
+	var pet_data := Game.pet_for_level()
+	if pet_data.is_empty():
+		return
+	pet = Pet.new()
+	pet.id = pet_data["id"]
+	pet.level = self
+	pet.player = player
+	objects.add_child(pet)
 
 
 func _start_horde() -> void:
@@ -1075,6 +1091,40 @@ func smite_near(pos: Vector2, r: float) -> void:
 		if b != null and is_instance_valid(b) and boss_fight_on() and b.has_method("smite") \
 				and (b as Node2D).global_position.distance_to(pos) < 56.0:
 			b.smite(player)
+
+
+## The dinosaur's babies, the shapeshifter's swirls and its army chip at the
+## boss: every PET_CHIP pet hits take one heart. They never take the last one
+## (that's yours), and never while someone's talking.
+const PET_CHIP := 10
+
+
+func pet_hit_boss(n: int = 1) -> void:
+	if boss == null or not is_instance_valid(boss) or not boss_fight_on() or cutscene:
+		return
+	if not boss.has_method("_take_hit") or int(boss.get("hp")) <= 1:
+		return
+	_pet_chip += n
+	if _pet_chip < PET_CHIP:
+		return
+	_pet_chip = 0
+	var stand_in := PetStandIn.new()  # the boss pushes this away, not the skull
+	add_child(stand_in)
+	stand_in.global_position = player.global_position
+	boss._take_hit(stand_in)
+	stand_in.queue_free()
+
+
+## What a boss gets instead of the skull when a pet hits it.
+class PetStandIn extends Node2D:
+	var webbed := 0.0
+	var confused := 0.0
+
+	func bounce() -> void:
+		pass
+
+	func knockback(_vx: float) -> void:
+		pass
 
 
 ## Hits enemies near `pos` like a ground slam would (stolen swords, lunges).

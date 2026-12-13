@@ -306,6 +306,14 @@ The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pi
   stay yours after their season ends. The skins, their prices, seasons and the maker's choices are in
   [`scripts/skins.gd`](scripts/skins.gd). Some secret codes fill the gem bag instead
   (once per save; `GEM_CODES` in `scripts/game.gd`, also kept only as hashes).
+* **Pets**: the shop's **PETS** tab. Open the Pet Pack (300 gems) to get a random pet, then pay its
+  price to activate it; one pet comes with you (not in races). Common to Rare pets give a tiny boost;
+  the Legendary Sheep (toxic wool, eats enemies, 50 health) and Robot (eye lasers, 35% overheat
+  lightning, 25 health) can be beaten (revive them in the shop) and run off from bosses; the Epic
+  Angel Soldier gives 5 extra lives in THE HORDE. The Mythic Giant Dinosaur and Shapeshifter are for
+  admins only (players with a team skin) and help with bosses. Pets are in
+  [`scripts/pets.gd`](scripts/pets.gd), their art in `scripts/pet_art.gd`, what they do in
+  `scripts/objects/pet.gd`.
 * **How the skull moves** (speed, jump height, dash): the constants at the top of `scripts/player.gd`.
 
 ## Project layout

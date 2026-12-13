@@ -3,6 +3,7 @@ extends Node
 
 const LevelData = preload("res://scripts/level_data.gd")
 const Skins = preload("res://scripts/skins.gd")
+const Pets = preload("res://scripts/pets.gd")
 const SAVE_PATH := "user://skullrun_save.cfg"
 
 const TITLE_SCENE := "res://scenes/title.tscn"
@@ -68,6 +69,11 @@ const GEM_RESET := 1
 var gems_added := 0  # gems the last finished level put in the bag (for the HUD)
 var rank_gems_added := 0  # how many of those came from its rank
 var horde_best := 0  # most skeletons stomped in one game of THE HORDE
+var got_pets: Array = []  # pets from the pet pack that aren't activated yet
+var active_pets: Array = []  # pets you paid to activate (scripts/pets.gd)
+var pet_id := ""  # the pet that comes with you ("" = none)
+var dead_pets: Array = []  # pets that were beaten (they need reviving)
+var pet_army: Array = []  # the Shapeshifter's hypnotized enemies (their kinds)
 var last_spin := ""  # the day (YYYY-MM-DD, the player's own clock) of the last DAILY SPIN
 
 
@@ -365,7 +371,7 @@ func complete_level(index: int, time: float, gems: int) -> void:
 	unlocked = maxi(unlocked, mini(index + 2, level_count()))
 	# your rank gives gems too (S 75, A 55, B 45...), every time you finish
 	rank_gems_added = rank_gems(rank_for(index, time))
-	gems_added = gems + rank_gems_added
+	gems_added = gems + rank_gems_added + int(pet_buff("gems"))
 	gem_bag += gems_added
 	save_progress()
 
@@ -487,6 +493,139 @@ func owned_skin_ids() -> Array:
 	if owns_skin(Skins.CUSTOM_ID):
 		out.append(Skins.CUSTOM_ID)
 	return out
+
+
+# ---------------------------------------------------------------------
+#  Pets (scripts/pets.gd; the shop's PETS tab)
+# ---------------------------------------------------------------------
+static func _pet_list(v) -> Array:
+	var out := []
+	if typeof(v) == TYPE_ARRAY:
+		for id in v:
+			if Pets.exists(str(id)) and not str(id) in out:
+				out.append(str(id))
+	return out
+
+
+## Admins are the team: anyone who has a team skin (from its own code). Only
+## they can activate the Mythic pets.
+func is_admin() -> bool:
+	for id in owned_skins:
+		if Skins.find(id).has("team"):
+			return true
+	return false
+
+
+## True once you've paid to activate this pet.
+func owns_pet(id: String) -> bool:
+	return id in active_pets
+
+
+## True if the pet came out of the pack (activated or not).
+func got_pet(id: String) -> bool:
+	return id in got_pets or id in active_pets
+
+
+func pet_is_dead(id: String) -> bool:
+	return id in dead_pets
+
+
+## Opens the pet pack. A pet you already got gives back half the price.
+## Returns {"id", "new", "refund"}, or {} if there aren't enough gems.
+func open_pet_pack(free: bool = false) -> Dictionary:
+	var price: int = Pets.PACK["price"]
+	if not free and not can_afford(price):
+		return {}
+	if not infinite_gems and not free:
+		gem_bag -= price
+	var id := Pets.roll()
+	var out := {"id": id, "new": not got_pet(id), "refund": 0}
+	if out["new"]:
+		got_pets.append(id)
+	else:
+		out["refund"] = price / 2
+		if not infinite_gems:
+			gem_bag += out["refund"]
+	save_progress()
+	return out
+
+
+## Can this pet be activated now? ("" = yes, otherwise why not)
+func pet_blocker(id: String) -> String:
+	var pet := Pets.find(id)
+	if pet.is_empty() or owns_pet(id):
+		return "?"
+	if pet.get("admin", false):
+		return "" if is_admin() else "ADMINS ONLY"
+	if not got_pet(id):
+		return "Get it from the Pet Pack first!"
+	return ""
+
+
+## Pays a pet's cost to activate it (and brings it along).
+func activate_pet(id: String) -> bool:
+	var cost: int = Pets.find(id).get("cost", 0)
+	if pet_blocker(id) != "" or not can_afford(cost):
+		return false
+	if not infinite_gems:
+		gem_bag -= cost
+	got_pets.erase(id)
+	active_pets.append(id)
+	pet_id = id
+	save_progress()
+	return true
+
+
+## Brings a beaten pet back, for its "revive" gems.
+func revive_pet(id: String) -> bool:
+	var cost: int = Pets.find(id).get("revive", 0)
+	if not pet_is_dead(id) or not can_afford(cost):
+		return false
+	if not infinite_gems:
+		gem_bag -= cost
+	dead_pets.erase(id)
+	save_progress()
+	return true
+
+
+## The pet that comes with you ("" for none).
+func bring_pet(id: String) -> void:
+	if id == "" or owns_pet(id):
+		pet_id = id
+		save_progress()
+
+
+## A pet was beaten in a level: it stays beaten until it's revived.
+func pet_beaten(id: String) -> void:
+	if Pets.find(id).has("revive") and not id in dead_pets:
+		dead_pets.append(id)
+		save_progress()
+
+
+## The pet coming with you into a level right now, or {} (none, beaten, or
+## an Angel Soldier outside THE HORDE). No pets in races.
+func pet_for_level() -> Dictionary:
+	if pet_id == "" or mode == "race" or not owns_pet(pet_id) or pet_is_dead(pet_id):
+		return {}
+	var pet := Pets.find(pet_id)
+	if pet.get("horde_only", false) and mode != "horde":
+		return {}
+	return pet
+
+
+## The little pets' buff: "gems", "speed" or "jump" (0 when it isn't yours).
+func pet_buff(kind: String) -> float:
+	var pet := pet_for_level()
+	if pet.get("buff", "") != kind:
+		return 0.0
+	return float(pet["amount"])
+
+
+func add_to_army(kind: String) -> bool:
+	if pet_army.size() >= Pets.ARMY_MAX:
+		return false
+	pet_army.append(kind)
+	return true
 
 
 # ---------------------------------------------------------------------
@@ -730,6 +869,11 @@ func save_progress() -> void:
 	cfg.set_value("progress", "used_gem_codes", used_gem_codes)
 	cfg.set_value("progress", "horde_best", horde_best)
 	cfg.set_value("progress", "last_spin", last_spin)
+	cfg.set_value("progress", "got_pets", got_pets)
+	cfg.set_value("progress", "active_pets", active_pets)
+	cfg.set_value("progress", "dead_pets", dead_pets)
+	cfg.set_value("progress", "pet_army", pet_army)
+	cfg.set_value("settings", "pet", pet_id)
 	cfg.set_value("progress", "infinite_gems", infinite_gems)
 	cfg.set_value("progress", "gem_reset", GEM_RESET)
 	cfg.set_value("settings", "skin", skin_id)
@@ -768,6 +912,18 @@ func load_progress() -> void:
 	used_gem_codes = used if typeof(used) == TYPE_ARRAY else []
 	horde_best = maxi(int(cfg.get_value("progress", "horde_best", 0)), 0)
 	last_spin = str(cfg.get_value("progress", "last_spin", ""))
+	got_pets = _pet_list(cfg.get_value("progress", "got_pets", []))
+	active_pets = _pet_list(cfg.get_value("progress", "active_pets", []))
+	dead_pets = _pet_list(cfg.get_value("progress", "dead_pets", []))
+	var army = cfg.get_value("progress", "pet_army", [])
+	pet_army = []
+	if typeof(army) == TYPE_ARRAY:
+		for k in army:
+			if pet_army.size() < Pets.ARMY_MAX:
+				pet_army.append(str(k))
+	pet_id = str(cfg.get_value("settings", "pet", ""))
+	if not owns_pet(pet_id):
+		pet_id = ""
 	infinite_gems = bool(cfg.get_value("progress", "infinite_gems", false))
 	# gems were reset: older saves start again with an empty gem bag
 	# (skins already bought are kept)

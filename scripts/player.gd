@@ -167,6 +167,7 @@ var _mustard := false
 ## Perks of the skin the player picked (Skull's: "speed", "air_dash",
 ## "no_slow"), kept through a morph.
 var _speed := 1.0
+var _jump_mul := 1.0
 var _air_dash := false
 var _no_slow := false
 ## Sam the Ham's lives (Three Lives): a hit takes one, and he only really
@@ -239,7 +240,8 @@ func _ready() -> void:
 		var form := Skins.find(Game.builder_form)  # back from Master Builder still as Aiden
 		if not form.is_empty():
 			_skin = form
-	_speed = float(_base_skin.get("speed", 1.0))
+	_speed = float(_base_skin.get("speed", 1.0)) * (1.0 + Game.pet_buff("speed"))  # a pet's tiny buff
+	_jump_mul = sqrt(1.0 + Game.pet_buff("jump"))  # jump this much higher (a frog pet)
 	_air_dash = _base_skin.get("air_dash", false)
 	_no_slow = _base_skin.get("no_slow", false)
 	_set_abilities()
@@ -934,7 +936,7 @@ func _wall_jump() -> void:
 
 
 func _jump(v: float) -> void:
-	velocity.y = v * (WEB_JUMP if webbed > 0.0 else 1.0)
+	velocity.y = v * (WEB_JUMP if webbed > 0.0 else 1.0) * _jump_mul
 	_coyote = 0.0
 	_buffer = 0.0
 	_launched = false
