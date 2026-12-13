@@ -107,6 +107,8 @@ func _ready() -> void:
 	add_child(footer)
 
 	_build_spin_button()
+	if str(Game.current_skin().get("id", "")) == "team_calvin":
+		_build_studio_button()
 	_build_help()
 	_build_code()
 	_build_modes()
@@ -175,6 +177,21 @@ func _build_spin_button() -> void:
 	_spin_icon.position = Vector2(12, 8)
 	_spin_icon.size = Vector2(32, 32)
 	_spin_button.add_child(_spin_icon)
+
+
+## PIXEL STUDIO, top left, only while wearing Calvin the Comic.
+func _build_studio_button() -> void:
+	var b := UI.make_button("PIXEL STUDIO", false, 200)
+	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color("ffe14d", 0.7)))
+	b.add_theme_color_override("font_color", Color("ffe14d"))
+	b.add_theme_font_size_override("font_size", 18)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.offset_left = 16
+	b.offset_right = 216
+	b.offset_top = 16
+	b.offset_bottom = 64
+	b.pressed.connect(Game.goto_pixel_studio)
+	add_child(b)
 
 
 func _open_wheel() -> void:
