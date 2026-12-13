@@ -18,6 +18,7 @@ const DragonFire = preload("res://scripts/objects/dragon_fire.gd")
 const Jett = preload("res://scripts/objects/jett.gd")
 const SoundWave = preload("res://scripts/objects/sound_wave.gd")
 const Condiment = preload("res://scripts/objects/condiment.gd")
+const PoopBomb = preload("res://scripts/objects/poop_bomb.gd")
 const SkullArt = preload("res://scripts/skull_art.gd")
 
 # --- movement tuning (1 tile = 32 pixels) -----------------------------
@@ -584,6 +585,8 @@ func _use_ability(id: String) -> void:
 			Sfx.play("cast", 0.8)
 		"condiment":
 			_toss_condiment()
+		"poop":
+			_throw_poop()
 		"sixseven":
 			six_seven = not six_seven
 			_level_call("set_six_seven", [six_seven])
@@ -678,6 +681,19 @@ func _toss_condiment() -> void:
 	c.reset_physics_interpolation()
 	_squash = Vector2(1.2, 0.85)
 	Sfx.play("jump", 0.8)
+
+
+## Rosie the Golden Retriever's Exploding Poop, thrown in an arc the way Rosie faces.
+func _throw_poop() -> void:
+	var p := PoopBomb.new()
+	p.velocity = Vector2(facing * 320.0 + velocity.x * 0.3, -230.0 * gravity_dir)
+	p.g = gravity_dir
+	p.level = get_parent()
+	get_parent().add_child(p)
+	p.global_position = global_position + Vector2(facing * 12.0, -4.0 * gravity_dir)
+	p.reset_physics_interpolation()
+	_squash = Vector2(1.2, 0.85)
+	Sfx.play("bark", 1.0)
 
 
 ## Throws a dragon_fire.gd shot that looks like `look` the way the skull faces.

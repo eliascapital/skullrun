@@ -604,6 +604,7 @@ const SKIN_CODES := {
 	"760ed789e4857486290c5ec54ae723ced7990c41e027e76440869b021e3853c8": "team_joey",
 	"bf3390228677bc66f03cc39232aa02a871ac5c1e58267b5f8d92c2d8bcf87036": "team_calvin",
 	"c3ea9b5a1bba943c35f5cbc17f5533cbc13a1d89dcf65f996f95b965e8008c5b": "team_sam",
+	"1bbd1a81e114e82dcad81ca2e518d363ec5c924f6f818b7efb8fb7a325fd65db": "team_rosie",
 }
 
 
