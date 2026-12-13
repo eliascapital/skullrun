@@ -274,6 +274,14 @@ static func paint(skin: Dictionary, step: int, face: int, eye_in: Color) -> Canv
 		"mom": _mom(cv, bone, eye, step)
 		"dad": _dad(cv, bone, eye, step)
 		"donut": _donut(cv, eye, step)
+		"troll": _troll(cv, bone, eye, step)
+		"doge": _doge(cv, bone, eye, step)
+		"sponge": _sponge(cv, bone, eye, step)
+		"chill": _chill(cv, bone, eye, step)
+		"rick": _rick(cv, bone, eye, step, face)
+		"squid": _squid(cv, bone, eye, step)
+		"pika": _pika(cv, bone, eye, step)
+		"pepe": _pepe(cv, bone, eye, step)
 		_:
 			_skull(cv, bone)
 			_face(cv, eye, step)
@@ -675,3 +683,217 @@ static func _donut(cv: Canvas, eye: Color, step: int) -> void:
 	for x in [-2, 0, 2]:
 		cv.put(x, 6, DARK)
 		cv.put(x, 7, DARK)
+
+
+# --- The Meme Pack ---------------------------------------------------
+static func _troll(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.15)
+	var line := bone.darkened(0.45)
+	# raised brows and sly squinting eyes
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		cv.line([Vector2(sx - 2, -5), Vector2(sx - 1, -6), Vector2(sx + 1, -6), Vector2(sx + 2, -5)], line)
+		cv.line([Vector2(sx - 2, -2), Vector2(sx - 1, -3), Vector2(sx + 1, -3), Vector2(sx + 2, -2)], DARK)
+		cv.box(sx - 1, -2, sx + 1, -2, Color("fbfaf4"), false)
+		cv.put(sx + 1, -2, eye)
+		cv.put(sx, -2, eye)
+		cv.line([Vector2(sx - 1, -1), Vector2(sx + 1, -1)], line)
+	cv.put(step, 0, line)
+	# the huge grin, right across the face, corners curling up
+	cv.poly([Vector2(-8.5, -0.5), Vector2(-5, 1.5), Vector2(5, 1.5), Vector2(8.5, -0.5), Vector2(7, 4.5),
+		Vector2(3, 7.5), Vector2(-3, 7.5), Vector2(-7, 4.5)], DARK, false)
+	for x in range(-6, 7):
+		if posmod(x, 2) == 0:
+			cv.box(x, 2, x, 3, Color("fbfaf4"), false)
+	for x in range(-4, 5):
+		if posmod(x, 2) == 0:
+			cv.box(x, 5, x, 6, Color("e8e4d8"), false)
+	for side in [-1, 1]:
+		cv.line([Vector2(side * 9, -1), Vector2(side * 9, 1)], line)
+
+
+static func _doge(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	var cream := Color("f8ead0")
+	# pointy ears
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-8.5, -3), Vector2(-7.5, -13), Vector2(-1.5, -7)], side), bone.darkened(0.08), true)
+		cv.poly(_flip([Vector2(-7, -5), Vector2(-6.8, -10.5), Vector2(-3.5, -7.5)], side), Color("f0b8a0"), false)
+	cv.ellipse(0, -1, 9.0, 8.5, bone, true, 0.3)
+	# a cream muzzle, cheeks and eyebrow dots
+	cv.ellipse(step * 0.5, 3.5, 5.5, 4.0, cream, true, 0.1)
+	for side in [-1, 1]:
+		cv.ellipse(side * 6.5, 2, 1.8, 2.2, cream, true)
+		cv.box(side * 3 + step - 1, -5, side * 3 + step, -5, cream, false)
+	# side-eye: the eyes look off to the side
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		cv.box(sx - 1, -2, sx + 1, -1, Color("fbfaf4"), false)
+		cv.box(sx + 1, -2, sx + 1, -1, eye, false)
+		cv.put(sx, -2, eye)
+	cv.box(step - 1, 1, step + 1, 2, DARK, false)
+	cv.put(step, 2, DARK)
+	cv.line([Vector2(step, 3), Vector2(step, 4)], DARK)
+	cv.line([Vector2(step - 3, 5), Vector2(step - 1, 5)], DARK)
+	cv.line([Vector2(step + 1, 5), Vector2(step + 3, 5)], DARK)
+
+
+static func _sponge(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a square sponge with holes
+	cv.box(-8, -9, 8, 6, bone, true, 0.25)
+	var hole := bone.darkened(0.3)
+	for q in [Vector2i(-6, -7), Vector2i(5, -7), Vector2i(-1, -8), Vector2i(-7, 4), Vector2i(6, 3),
+			Vector2i(-6, -3), Vector2i(7, -2), Vector2i(4, 5)]:
+		cv.put(q.x, q.y, hole)
+		cv.put(q.x + 1, q.y, hole.darkened(0.1))
+		cv.put(q.x, q.y + 1, hole.darkened(0.1))
+	# a white shirt and a red tie
+	for x in range(-8, 9):
+		cv.put(x, 7, Color("f4f0e6"))
+	cv.box(-1, 7, 1, 7, Color("d8302e"), false)
+	cv.put(0, 8, Color("d8302e"))
+	cv.put(0, 9, Color("a82020"))
+	# mocking eyes: one rolled up, one half shut
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		cv.ellipse(sx, -3, 2.4, 2.8, Color("fbfaf4"), false)
+		var up := -1 if side < 0 else 0
+		cv.box(sx - 1 + side, -4 + up * 2, sx + side, -3 + up * 2, eye, false)
+		cv.put(sx + side, -3 + up * 2, DARK)
+		for x in [-2, 0, 2]:
+			cv.put(sx + x, -7, DARK)
+	for x in range(1 + step, 6 + step):
+		cv.put(x, -5, bone.darkened(0.15))
+		cv.put(x, -4, bone.darkened(0.15))
+		cv.put(x, -3, bone.darkened(0.35))
+	# a long nose, a crooked mouth, buck teeth and a tongue out
+	cv.box(step - 1, -1, step + 1, 1, bone.lightened(0.1), true)
+	cv.line([Vector2(-6, 2), Vector2(-3, 4), Vector2(1, 4), Vector2(5, 2)], DARK)
+	cv.box(-2, 5, -1, 5, Color("fbfaf4"), false)
+	cv.box(0, 5, 1, 5, Color("fbfaf4"), false)
+	cv.box(2, 5, 3, 6, Color("ff7a8a"), false)
+
+
+static func _chill(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a grey jumper
+	var grey := Color("9aa0aa")
+	cv.poly([Vector2(-7.5, 6), Vector2(7.5, 6), Vector2(9.5, 10.5), Vector2(-9.5, 10.5)], grey, true, 0.4)
+	for x in range(-5, 6):
+		cv.put(x, 6, grey.lightened(0.15) if posmod(x, 2) == 0 else grey)
+	# floppy ears
+	for side in [-1, 1]:
+		cv.ellipse(side * 8.5, 0, 2.4, 5.0, bone.darkened(0.4), true, 0.3)
+	cv.ellipse(0, -1.5, 8.0, 7.8, bone, true, 0.25)
+	cv.ellipse(step * 0.5, 3, 4.5, 3.0, bone.lightened(0.25), true)
+	# sleepy half-shut eyes
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		cv.box(sx - 1, -1, sx + 1, -1, bone.darkened(0.45), false)
+		cv.box(sx - 1, 0, sx + 1, 0, Color("fbfaf4"), false)
+		cv.put(sx, 0, eye)
+	cv.box(step - 1, 1, step + 1, 1, DARK, false)
+	cv.put(step, 2, DARK)
+	# a little smirk
+	cv.line([Vector2(step - 2, 4), Vector2(step + 1, 4), Vector2(step + 3, 3)], DARK)
+
+
+static func _rick(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# a microphone held up
+	cv.line(_flip([Vector2(9, 9), Vector2(11, 4)], m), Color("2a2a30"))
+	cv.ellipse(11.5 * m, 2.5, 1.8, 1.8, Color("8a8f9a"), true)
+	_skull(cv, bone)
+	# a big ginger-brown quiff and sideburns
+	var hair := Color("9a5a2a")
+	cv.ellipse(0, -6, 8.6, 4.5, hair, true, 0.4, -4)
+	cv.poly(_flip([Vector2(-8, -6), Vector2(-5, -11), Vector2(0, -13.5), Vector2(5, -13), Vector2(8.5, -10),
+		Vector2(6, -9.5), Vector2(8, -7), Vector2(3, -8.5), Vector2(-2, -7)], m), hair.lightened(0.1), true, 0.4)
+	for q in [Vector2(-3, -10), Vector2(-2, -11), Vector2(2, -11), Vector2(3, -12), Vector2(5, -10)]:
+		cv.put(int(q.x) * m, int(q.y), hair.darkened(0.25))
+	for side in [-1, 1]:
+		cv.box(side * 8, -3, side * 8, 1, hair, true)
+	# a wavy hairline with a curl falling on the forehead
+	for x in range(-6, 7):
+		if posmod(x, 3) == 1:
+			cv.put(x, -3, hair.darkened(0.1))
+	cv.put(2 * (1 if face >= 0 else -1), -2, hair.darkened(0.15))
+	_face(cv, eye, step)
+	# a dark coat collar over a white shirt
+	var coat := Color("3a3440")
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-9, 7.5), Vector2(-3, 7.5), Vector2(-0.5, 10.5), Vector2(-8, 10.5)], side), coat, true)
+	cv.box(-1, 8, 1, 9, Color("f4f0e6"), false)
+
+
+static func _squid(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a tall head on a huge square jaw
+	cv.ellipse(0, -3, 7.5, 8.0, bone, true, 0.15)
+	cv.box(-7, 0, 7, 8, bone, true, 0.15)
+	var shade := bone.darkened(0.3)
+	for x in range(-6, 7):
+		cv.darken(x, 8, 0.2)
+	cv.put(0, 7, shade)
+	cv.put(0, 8, shade)
+	for side in [-1, 1]:
+		cv.line([Vector2(side * 6, 2), Vector2(side * 5, 5)], shade)
+	# a heavy brow and steely eyes
+	for x in range(-6, 7):
+		cv.put(x + step, -3, bone.darkened(0.45))
+	for side in [-1, 1]:
+		var sx: int = side * 4 + step
+		cv.box(sx - 2, -2, sx + 1, 0, Color("f8f4e0"), false)
+		cv.box(sx - side, -2, sx - side, 0, eye, false)
+		for x in range(sx - 2, sx + 2):
+			cv.put(x, -2, bone.darkened(0.2))  # cool half-shut lids
+	# a big strong nose and a cool smile
+	for y in range(-2, 4):
+		var w := 1 + int(y >= 1)
+		for x in range(-w, w + 1):
+			cv.put(step + x, y, bone.lightened(0.18) if x <= 0 else bone.darkened(0.12))
+		cv.put(step + w + 1, y, shade)
+	cv.box(step - 2, 4, step + 2, 4, shade, false)
+	cv.line([Vector2(-4, 5), Vector2(-3, 6), Vector2(3, 6), Vector2(4, 5)], bone.darkened(0.5))
+
+
+static func _pika(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# long ears with black tips
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-2.5, -6.5), Vector2(-7, -4.5), Vector2(-9.5, -11), Vector2(-11, -17.5),
+			Vector2(-6.5, -11)], side), bone, true, 0.1)
+	for y in range(-19, -13):
+		for x in range(-13, 14):
+			if cv.has_px(x, y):
+				cv.put(x, y, Color("2a2018"))
+	cv.ellipse(0, -0.5, 9.0, 8.0, bone, true, 0.15)
+	# round shocked eyes, red cheeks and a big open mouth
+	for side in [-1, 1]:
+		var sx: int = side * 4 + step
+		cv.ellipse(sx, -2, 1.6, 1.9, eye, false)
+		cv.put(sx - 1, -3, Color.WHITE)
+		cv.ellipse(side * 6.5, 2.5, 1.8, 1.6, Color("e8402a"), true)
+	cv.put(step, 0, DARK)
+	cv.ellipse(step, 4.5, 2.0, 2.4, Color("5a1018"), false)
+	cv.put(step, 5, Color("ff7a8a"))
+	cv.put(step, 6, Color("ff7a8a"))
+
+
+static func _pepe(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a blue t-shirt
+	cv.box(-6, 7, 6, 9, Color("3a6ad8"), true, 0.2)
+	# a wide frog head with big eyes on top
+	cv.ellipse(0, 0.5, 10.0, 7.5, bone, true, 0.2)
+	for side in [-1, 1]:
+		var sx: int = side * 4 + step
+		cv.ellipse(sx, -5.5, 3.8, 3.4, bone, true, 0.1)
+		cv.ellipse(sx, -5, 2.9, 2.4, Color("fbfaf4"), true)
+		# droopy lids over the top half
+		for x in range(sx - 3, sx + 4):
+			cv.put(x, -7, bone.darkened(0.15))
+			if cv.get_px(x, -6) != Color(0, 0, 0, 0) and absi(x - sx) <= 2:
+				cv.put(x, -6, bone.darkened(0.3))
+		cv.box(sx + side * 0, -5, sx + 1, -4, eye, false)
+		cv.put(sx, -5, eye.lightened(0.4))
+	# big brown-red lips
+	var lips := Color("b8553a")
+	cv.poly([Vector2(-7.5, 2.5), Vector2(7.5, 2.5), Vector2(5.5, 5.5), Vector2(-5.5, 5.5)], lips, true)
+	for x in range(-6, 7):
+		cv.put(x, 4, lips.darkened(0.4))
