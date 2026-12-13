@@ -47,6 +47,22 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
+- **Pets** (shop → PETS; `scripts/pets.gd` `PETS`, `PACK` 300 gems; art `scripts/pet_art.gd`, pixel art on
+  `PixelSkins.Canvas`, feet at (0, 0), facing right; in levels `scripts/objects/pet.gd`, added by `level._add_pet()`):
+  open the pack (`Game.open_pet_pack`, `"chance"` %) → `got_pets`; pay `"cost"` to activate (`activate_pet`) →
+  `active_pets`; one comes along (`Game.pet_id`, `pet_for_level()`: none in races, the Angel only in THE HORDE).
+  The owner's pets: Sheep (legendary, 6,500: toxic wool `pet_shot.gd` "wool" smites, eats an enemy to regrow wool,
+  5 s between meals, 50 hp, revive 3,000), Robot (legendary, 5,000: eye laser smites, 35% overheat = lightning on
+  every enemy within 10 tiles, 25 hp, burns and falls when beaten, revive 1,500), Angel Soldier (epic, 10,000:
+  +5 horde lives, `horde.gd`), Giant Dinosaur (mythic, 20,000: gobbles any enemy near its mouth and boss
+  projectiles, eggs hatch `baby_dino.gd`), Shapeshifter (mythic, 50,000: starts as a hooded wraith, hypnotizes an
+  enemy into `Game.pet_army` (max 8, saved) = `pet_ally.gd`, drawn with the editor's enemy pictures in purple).
+  Mythic = `"admin"`: only `Game.is_admin()` (owns a team skin) can activate them; they're not in the pack.
+  Common/uncommon/rare pets (500/750/1,500) only have a tiny `"buff"` (`Game.pet_buff`: gems per level, speed, jump).
+  `"scared"` pets run off near a boss / in a boss fight ("afraid of bosses"). Enemies' touches take `MOB_HIT` (5)
+  from pets with `"hp"`; a beaten pet is in `dead_pets` until revived. The brave pets chip at bosses through
+  `level.pet_hit_boss()` (`PET_CHIP` 10 hits = 1 heart, never the last one; `PetStandIn` takes the boss's
+  bounce/knockback). Website: `website/img/pets.webp` (the pack's pets; mythics stay off the website).
 - **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
   William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham, Rosie the Golden Retriever (Ben's); heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
@@ -155,7 +171,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   turns. The pack slice is `open_pack(id, true)` (free; a skin you own gives half back). The owner said
   "don't make it too OP": it averages ~45 gems a day (less than one S rank), so keep prizes small.
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
-  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username). `Game.save_progress()` writes both.
+  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin, got_pets, active_pets, dead_pets, pet_army) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username, pet). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
 Jump ≈ 4 tiles (plan for 3), + double jump ≈ 7 (plan for 6), dash+double clears 9–10 tiles.
