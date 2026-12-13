@@ -138,13 +138,19 @@ func _ready() -> void:
 	if seasons.get_child_count() == 0:
 		seasons.add_child(UI.make_label("No seasonal skins right now. Check back soon!", 20, Config.COLOR_MUTED))
 
-	# PACKS: each pack with its skins and their chances
-	var packs := HBoxContainer.new()
+	# PACKS: each pack with its skins and their chances, two packs to a row
+	var packs := VBoxContainer.new()
 	packs.add_theme_constant_override("separation", 16)
 	pages.add_child(packs)
 	_pages.append(packs)
-	for pack in Skins.PACKS:
-		packs.add_child(_pack_panel(pack))
+	var pack_row: HBoxContainer = null
+	for i in Skins.PACKS.size():
+		if i % 2 == 0:
+			pack_row = HBoxContainer.new()
+			pack_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			pack_row.add_theme_constant_override("separation", 16)
+			packs.add_child(pack_row)
+		pack_row.add_child(_pack_panel(Skins.PACKS[i]))
 
 	# BOUGHT: filled in by _fill_bought
 	_bought_grid = _grid()
