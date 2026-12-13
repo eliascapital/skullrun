@@ -133,7 +133,7 @@ const SKINS := [
 	# ground (just for show); "trail": "gold" = Aiden's golden trail.
 	{"id": "team_skull", "name": "Skull", "team": true, "abilities": ["rain", "jumps", "morph"],
 		"morph": ["team_risaan", "team_jett", "team_aiden", "team_william", "team_cole",
-			"team_joey", "team_calvin", "team_sam"],
+			"team_joey", "team_calvin", "team_sam", "team_rosie"],
 		"speed": 2.0, "air_dash": true, "no_slow": true,
 		"bone": Color("ece4d0"), "eye": Color("ffd166"), "hat": "", "fx": ""},
 	{"id": "team_risaan", "name": "Risaan the Goat", "team": true, "abilities": ["eat", "bleat"],
@@ -152,6 +152,9 @@ const SKINS := [
 		"look": "comic", "bone": Color("f4f0e6"), "eye": Color("e63946"), "hat": "", "fx": ""},
 	{"id": "team_sam", "name": "Sam the Ham", "team": true, "abilities": ["hearts"],
 		"look": "ham", "bone": Color("f29a9a"), "eye": Color("ffffff"), "hat": "", "fx": ""},
+	# Rosie runs fast ("speed" 1.5: faster than everyone but Skull)
+	{"id": "team_rosie", "name": "Rosie the Golden Retriever", "team": true, "abilities": ["poop"], "speed": 1.5,
+		"look": "retriever", "bone": Color("e0a84e"), "eye": Color("ffffff"), "hat": "", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
 ## When a season is over, set "on sale" to false (never delete its skins:

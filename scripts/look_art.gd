@@ -29,6 +29,8 @@ static func draw(ci: CanvasItem, c: Vector2, r: float, look_id: String, bone: Co
 			_draw_comic(ci, c, r, bone, eye, time, look)
 		"ham":
 			_draw_ham(ci, c, r, eye, time, look)
+		"retriever":
+			_draw_retriever(ci, c, r, bone, eye, time, look)
 		_:
 			SkullArt.draw_skull(ci, c, r, bone, eye, look)
 
@@ -343,3 +345,76 @@ static func _draw_ham(ci: CanvasItem, c: Vector2, r: float, eye: Color, time: fl
 	for side: float in [-1.0, 1.0]:
 		ci.draw_rect(Rect2(c + Vector2(side * r * 0.55 + ex - r * 0.09, r * 0.08), Vector2(r * 0.18, r * 0.08)),
 			Color(Color("ff5a7a"), 0.6))
+
+
+## An oval as a polygon (no outline argument needed), `h` = half sizes.
+static func _oval(ci: CanvasItem, c: Vector2, h: Vector2, col: Color, n: int = 14) -> void:
+	var pts := PackedVector2Array()
+	for i in n:
+		var a := TAU * i / n
+		pts.append(c + Vector2(cos(a) * h.x, sin(a) * h.y))
+	ci.draw_colored_polygon(pts, col)
+
+
+## Rosie the Golden Retriever: a golden dog seen from the side, tail wagging,
+## with a little brown dog riding on her back.
+static func _draw_retriever(ci: CanvasItem, c: Vector2, r: float, gold: Color, eye: Color, time: float,
+		look: float) -> void:
+	var s := 1.0 if look >= 0.0 else -1.0
+	var gold_dark := gold.darkened(0.3)
+	var gold_light := gold.lightened(0.3)
+	var brown := Color("7a4a24")
+	var brown_dark := Color("4e2c12")
+	var dark := Color("1e120a")
+	var trot := sin(time * 12.0)
+	# fluffy wagging tail
+	var tb := c + Vector2(-s * r * 0.95, r * 0.12)
+	var wag := sin(time * 10.0) * 0.5
+	var tt := tb + Vector2(-s * r * 0.55 * cos(wag), -r * 0.5 + sin(wag) * r * 0.2)
+	ci.draw_line(tb, tt, gold_dark, maxf(2.0, r * 0.26))
+	ci.draw_line(tb, tt, gold, maxf(1.0, r * 0.16))
+	# legs (back pair behind, darker)
+	for i in 4:
+		var x := c.x + s * r * (-0.7 + (i % 2) * 1.0) + (r * 0.12 if i >= 2 else 0.0) * s
+		var swing := trot * r * 0.12 * (1.0 if (i % 2) == (i / 2) else -1.0)
+		var col := gold_dark if i < 2 else gold
+		ci.draw_rect(Rect2(x - r * 0.11 + swing, c.y + r * 0.5, r * 0.22, r * 0.52), col)
+		ci.draw_rect(Rect2(x - r * 0.13 + swing, c.y + r * 0.92, r * 0.28, r * 0.12), gold_dark)
+	# body
+	_oval(ci, c + Vector2(-s * r * 0.15, r * 0.35), Vector2(r * 0.98, r * 0.47), gold_dark)
+	_oval(ci, c + Vector2(-s * r * 0.15, r * 0.32), Vector2(r * 0.92, r * 0.41), gold)
+	_oval(ci, c + Vector2(-s * r * 0.2, r * 0.18), Vector2(r * 0.6, r * 0.14), gold_light, 10)
+	# the little brown dog riding on her back
+	var bob := absf(trot) * r * 0.06
+	var rider := c + Vector2(-s * r * 0.35, -r * 0.08 - bob)
+	_oval(ci, rider, Vector2(r * 0.36, r * 0.22), brown_dark, 10)
+	_oval(ci, rider + Vector2(0, -r * 0.02), Vector2(r * 0.32, r * 0.18), brown, 10)
+	ci.draw_line(rider + Vector2(-s * r * 0.3, -r * 0.05), rider + Vector2(-s * r * 0.5, -r * 0.3 + sin(time * 14.0) * r * 0.08),
+		brown, maxf(1.0, r * 0.1))  # its tail wags too
+	var rh := rider + Vector2(s * r * 0.3, -r * 0.3)
+	ci.draw_circle(rh, r * 0.26, brown_dark)
+	ci.draw_circle(rh, r * 0.22, brown)
+	_oval(ci, rh + Vector2(s * r * 0.22, r * 0.06), Vector2(r * 0.14, r * 0.09), Color("a8703c"), 8)
+	ci.draw_circle(rh + Vector2(s * r * 0.34, r * 0.03), r * 0.05, dark)
+	ci.draw_colored_polygon(PackedVector2Array([rh + Vector2(-s * r * 0.05, -r * 0.16), rh + Vector2(-s * r * 0.25, -r * 0.05),
+		rh + Vector2(-s * r * 0.18, r * 0.2)]), brown_dark)  # floppy ear
+	ci.draw_circle(rh + Vector2(s * r * 0.1, -r * 0.06), r * 0.06, dark)
+	# its paws holding on
+	ci.draw_rect(Rect2(rider.x + s * r * 0.12 - r * 0.07, rider.y + r * 0.1, r * 0.14, r * 0.14), brown_dark)
+	# Rosie's head
+	var h := c + Vector2(s * r * 0.72, -r * 0.18)
+	ci.draw_circle(h, r * 0.5, gold_dark)
+	ci.draw_circle(h, r * 0.45, gold)
+	# snout and nose
+	_oval(ci, h + Vector2(s * r * 0.42, r * 0.14), Vector2(r * 0.3, r * 0.2), gold_dark, 10)
+	_oval(ci, h + Vector2(s * r * 0.4, r * 0.12), Vector2(r * 0.27, r * 0.17), gold_light, 10)
+	ci.draw_circle(h + Vector2(s * r * 0.66, r * 0.04), r * 0.1, dark)
+	# happy open mouth with a tongue
+	ci.draw_colored_polygon(PackedVector2Array([h + Vector2(s * r * 0.22, r * 0.3), h + Vector2(s * r * 0.55, r * 0.3),
+		h + Vector2(s * r * 0.35, r * 0.42)]), dark)
+	_oval(ci, h + Vector2(s * r * 0.36, r * 0.44 + absf(trot) * r * 0.04), Vector2(r * 0.09, r * 0.13), Color("ff6f8a"), 8)
+	# eye and floppy ear
+	ci.draw_circle(h + Vector2(s * r * 0.14, -r * 0.12), r * 0.11, dark)
+	ci.draw_circle(h + Vector2(s * r * 0.16, -r * 0.16), r * 0.04, eye)
+	ci.draw_colored_polygon(PackedVector2Array([h + Vector2(-s * r * 0.05, -r * 0.38), h + Vector2(-s * r * 0.42, -r * 0.15),
+		h + Vector2(-s * r * 0.3, r * 0.35 + sin(time * 6.0) * r * 0.04), h + Vector2(-s * r * 0.08, r * 0.15)]), gold_dark)

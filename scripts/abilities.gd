@@ -17,6 +17,8 @@ extends RefCounted
 ##                  take the free keys in order
 ##   hint           what the HUD shows instead of a key letter
 
+const PoopBomb = preload("res://scripts/objects/poop_bomb.gd")
+
 const LIST := {
 	"fire": {"name": "Dragon fire", "how": "Press C to breathe fire!", "cooldown": 15.0},
 	"roll": {"name": "Wall roll", "how": "Hold UP at a wall to roll up it!", "cooldown": 15.0,
@@ -49,6 +51,8 @@ const LIST := {
 		"cooldown": 0.5},
 	"hearts": {"name": "Ham Lives", "how": "You have 3 lives, and any enemy that gets you is beaten. Yuck, bad ham!",
 		"key": false, "hint": "x3"},
+	"poop": {"name": "Exploding Poop", "how": "Throw poop that goes BOOM and leaves a pool of acid that hurts enemies!",
+		"cooldown": 0.9},
 }
 
 ## The input action for each key slot, and what the HUD calls it.
@@ -230,6 +234,9 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 				Color(Color("e63946"), a))
 		"hearts":
 			draw_heart(ci, c, 8.0 * s, Color(Color("ff5a7a"), a))
+		"poop":
+			ci.draw_rect(Rect2(c + Vector2(-9, 6) * s, Vector2(18, 3) * s), Color(PoopBomb.ACID, a))
+			PoopBomb.draw_poop(ci, c + Vector2(0, -0.5) * s, 0.85 * s, a)
 		_:
 			ci.draw_circle(c, 5.0 * s, Color(Config.COLOR_GOLD, a))
 

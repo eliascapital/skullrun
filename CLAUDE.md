@@ -48,7 +48,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
 - **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
-  William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham; heads of departments get 2 abilities, everyone else 1): never
+  William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham, Rosie the Golden Retriever (Ben's); heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
   SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
@@ -72,6 +72,9 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   Calvin: `comic` (`level.comic_swap()`: blocks and backdrop take the next theme's look, enemies get
   `COMIC_SHADER`, a hue shift + posterize). Sam: `hearts` (3 lives, `player.hearts`, the HUD shows
   `ability_hint`; whatever gets him is `smite`n, never a boss). Joey, Calvin and Sam have 1 ability each.
+  Rosie: `"speed": 1.5` (fast, but less than Skull's 2) and `poop` (`poop_bomb.gd`: an arcing poop that
+  explodes with `slam_hit` within 50 px, then leaves an acid pool on the floor for 5 s that `slam_hit`s
+  enemies in it every 0.8 s; never hurts the skull). Her `"look": "retriever"` has a little brown dog on her back.
   Jett's bread is a boomerang (`dragon_fire.gd` `boomerang`: out 0.5 s, back to him, through every
   enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,
