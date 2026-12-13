@@ -67,11 +67,11 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   and `"slam_fx": "waves"` (harmless sound waves when he slams). Cole: `condiment` (`condiment.gd`,
   an arcing bottle that splats with `slam_hit` within 52 px). Aiden is a gold brick with `"trail": "gold"`.
   Joey: `sixseven` (67 Mode: `level.set_six_seven`, `TileChunk.six_seven` draws blocks as "67",
-  every object gets a `Sticker67` and its own drawing hidden with `self_modulate`) and `unhurt`
-  (`player.cant_be_hurt()`: `hurt()`/`die()` do nothing, a fall pops him back to `_last_ground`).
+  every object gets a `Sticker67` and its own drawing hidden with `self_modulate`) and `"no_hurt"` in his
+  `SKINS` entry (`player.cant_be_hurt()`: `hurt()`/`die()` do nothing, a fall pops him back to `_last_ground`).
   Calvin: `comic` (`level.comic_swap()`: blocks and backdrop take the next theme's look, enemies get
   `COMIC_SHADER`, a hue shift + posterize). Sam: `hearts` (3 lives, `player.hearts`, the HUD shows
-  `ability_hint`) and `bad_ham` (whatever gets him is `smite`n; never a boss).
+  `ability_hint`; whatever gets him is `smite`n, never a boss). Joey, Calvin and Sam have 1 ability each.
   Jett's bread is a boomerang (`dragon_fire.gd` `boomerang`: out 0.5 s, back to him, through every
   enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,
