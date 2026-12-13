@@ -496,9 +496,9 @@ func is_invincible() -> bool:
 	return active.has("rain")
 
 
-## Joey the 67: nothing can hurt him.
+## Joey the 67: nothing can hurt him (his skin's "no_hurt").
 func cant_be_hurt() -> bool:
-	return "unhurt" in abilities
+	return _skin.get("no_hurt", false)
 
 
 ## What the HUD shows next to a badge with no key (Sam's lives left).
@@ -1033,7 +1033,7 @@ func die(fell: bool = false) -> void:
 		if fell:
 			_pop_back()
 		return
-	if "bad_ham" in abilities and not fell:
+	if "hearts" in abilities and not fell:
 		# Sam the Ham: whatever got him is beaten (bad ham!)
 		var eater = _level_call("mob_in_reach", [global_position, 30.0])
 		if eater != null:

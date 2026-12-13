@@ -146,11 +146,11 @@ const SKINS := [
 		"look": "dj", "slam_fx": "waves", "bone": Color("ece4d0"), "eye": Color("39e6ff"), "hat": "", "fx": ""},
 	{"id": "team_cole", "name": "Cole the Burger", "team": true, "abilities": ["condiment"],
 		"look": "burger", "bone": Color("e8a24a"), "eye": Color("ffffff"), "hat": "", "fx": ""},
-	{"id": "team_joey", "name": "Joey the 67", "team": true, "abilities": ["sixseven", "unhurt"],
+	{"id": "team_joey", "name": "Joey the 67", "team": true, "abilities": ["sixseven"], "no_hurt": true,
 		"look": "sixseven", "bone": Color("ffd166"), "eye": Color("2a1a40"), "hat": "", "fx": ""},
 	{"id": "team_calvin", "name": "Calvin the Comic", "team": true, "abilities": ["comic"],
 		"look": "comic", "bone": Color("f4f0e6"), "eye": Color("e63946"), "hat": "", "fx": ""},
-	{"id": "team_sam", "name": "Sam the Ham", "team": true, "abilities": ["hearts", "bad_ham"],
+	{"id": "team_sam", "name": "Sam the Ham", "team": true, "abilities": ["hearts"],
 		"look": "ham", "bone": Color("f29a9a"), "eye": Color("ffffff"), "hat": "", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
