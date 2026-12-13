@@ -112,6 +112,10 @@ var horde_spawns: Array = []  # `@` spots the horde climbs out of
 var race: Race  # multiplayer (Game.mode == "race", scripts/net.gd): the other skulls
 var _stunned := {}  # enemy -> [seconds left, its process mode before] (Goat Bleat, Troll Thump)
 var _stun_stars: Node2D
+var _backdrop: Array = []  # the sky and the scenery layers (Calvin's Comic Swap rebuilds them)
+var six_seven := false  # Joey's 67 Mode is on
+var comic_style := 0  # Calvin's Comic Swap: how many times the look has changed
+var _restyle_wait := 0.0
 
 var total_gems := 0
 var gems := 0
@@ -122,6 +126,7 @@ var cutscene := false  # the clock stops while someone's talking
 
 
 func _ready() -> void:
+	TileChunk.six_seven = false  # Joey's 67 Mode never carries over to the next level
 	var index := Game.current_level
 	if Game.level_count() == 0:
 		push_error("No levels found in " + Config.LEVELS_DIR)
@@ -197,6 +202,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _stunned.is_empty():
 		_update_stuns(delta)
+	if six_seven or comic_style > 0:
+		_restyle_wait -= delta
+		if _restyle_wait <= 0.0:
+			_restyle_wait = 0.3
+			_restyle_new_things()  # enemies that hatched, rose up or were thrown since
 	if horde:
 		return  # the horde keeps the HUD up to date itself
 	# the clock only starts once you first move
@@ -259,6 +269,7 @@ func shake(strength: float = 8.0, duration: float = 0.35) -> void:
 # ---------------------------------------------------------------------
 func _build_background() -> void:
 	var sky_layer := CanvasLayer.new()
+	_backdrop = [sky_layer]
 	sky_layer.layer = -100
 	add_child(sky_layer)
 	var sky := SkyBg.new()
@@ -268,6 +279,7 @@ func _build_background() -> void:
 	var parallax := ParallaxBackground.new()
 	parallax.layer = -99
 	add_child(parallax)
+	_backdrop.append(parallax)
 	var layers := [[0.15, colors["far"], 0.0, 3], [0.4, colors["near"], 1.0, 9]]
 	for l in layers:
 		var pl := ParallaxLayer.new()
@@ -1164,3 +1176,134 @@ func open_builder() -> void:
 		map[cell.y] = row.substr(0, cell.x) + "P" + row.substr(cell.x + 1)
 	player.frozen = true
 	Game.open_builder(LevelData.to_text(data, map), time, str(player._skin.get("id", "")))
+
+
+# ---------------------------------------------------------------------
+#  Joey's 67 Mode and Calvin's Comic Swap: the whole level gets a new look
+# ---------------------------------------------------------------------
+const COMIC_SHADER := """shader_type canvas_item;
+uniform float hue = 0.0;
+uniform float steps = 4.0;
+vec3 to_hsv(vec3 c) {
+	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+	float d = q.x - min(q.w, q.y);
+	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+}
+vec3 to_rgb(vec3 c) {
+	vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+	return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+}
+void fragment() {
+	vec3 h = to_hsv(COLOR.rgb);
+	h.x = fract(h.x + hue);
+	h.y = clamp(h.y * 1.4 + 0.15, 0.0, 1.0);
+	h.z = clamp(ceil(h.z * steps) / steps, 0.0, 1.0);
+	COLOR.rgb = to_rgb(h);
+}
+"""
+var _comic_material: ShaderMaterial
+
+
+## Something the restyles change: enemies, gems, hazards, platforms... (not the
+## skull, the tiles (they redraw themselves) or the HUD).
+func _restyle_targets() -> Array:
+	var out: Array = []
+	var pools: Array = [get_children()]
+	if objects:
+		pools.append(objects.get_children())
+	for pool in pools:
+		for o in pool:
+			if not o is Node2D or o == player or o == objects or o.is_queued_for_deletion():
+				continue
+			var sc: Script = o.get_script()
+			if sc == null or not sc.resource_path.begins_with("res://scripts/objects/"):
+				continue
+			var kind := sc.resource_path.get_file().get_basename()
+			if kind == "fake_wall" or kind == "vanish_block":
+				continue  # drawn with TileChunk.draw_block, which does it itself
+			out.append(o)
+	return out
+
+
+func _restyle_new_things() -> void:
+	for o in _restyle_targets():
+		if six_seven and not o.has_meta("sixseven"):
+			_put_67_on(o)
+		if comic_style > 0 and (Abilities.mob_kind(o) != "" or o == boss) and o.material != _comic_material:
+			o.material = _comic_material
+
+
+## Joey's 67 Mode: every block and thing in the level is a big "67".
+func set_six_seven(on: bool) -> void:
+	six_seven = on
+	TileChunk.six_seven = on
+	_redraw_tiles()
+	for o in _restyle_targets():
+		if on:
+			_put_67_on(o)
+		elif o.has_meta("sixseven"):
+			var sticker = o.get_meta("sixseven")
+			if is_instance_valid(sticker):
+				sticker.queue_free()
+			o.self_modulate = o.get_meta("sixseven_was", Color.WHITE)
+			o.remove_meta("sixseven")
+	_restyle_wait = 0.3
+
+
+func _put_67_on(o: Node2D) -> void:
+	var sticker := Sticker67.new()
+	sticker.big = o == boss
+	o.add_child(sticker)
+	o.set_meta("sixseven", sticker)
+	o.set_meta("sixseven_was", o.self_modulate)
+	o.self_modulate = Color(o.self_modulate, 0.0)  # hides its own drawing, not the sticker
+
+
+func _redraw_tiles() -> void:
+	for c in get_children():
+		if c is TileChunk:
+			c.colors = colors
+			c.queue_redraw()
+	if fake_walls:
+		fake_walls.colors = colors
+		fake_walls.queue_redraw()
+	if vanish_blocks:
+		vanish_blocks.queue_redraw()
+
+
+## Calvin's Comic Swap: the blocks and the sky take the look of the next world,
+## and every enemy gets new comic-book colours. Returns the new look's name.
+func comic_swap() -> String:
+	var names: Array = Config.THEMES.keys()
+	var at := names.find(data.get("theme", Config.DEFAULT_THEME))
+	comic_style += 1
+	var theme_name: String = names[(maxi(at, 0) + comic_style) % names.size()]
+	colors = Config.get_theme_colors(theme_name)
+	for n in _backdrop:
+		n.queue_free()
+	_build_background()
+	_redraw_tiles()
+	if _comic_material == null:
+		var sh := Shader.new()
+		sh.code = COMIC_SHADER
+		_comic_material = ShaderMaterial.new()
+		_comic_material.shader = sh
+	_comic_material.set_shader_parameter("hue", fmod(comic_style * 0.23, 1.0))
+	_comic_material.set_shader_parameter("steps", 3.0 + float(comic_style % 3))
+	_restyle_new_things()
+	_restyle_wait = 0.3
+	return theme_name
+
+
+## The "67" that stands in for something in 67 Mode.
+class Sticker67 extends Node2D:
+	const Abilities = preload("res://scripts/abilities.gd")
+	var big := false
+
+	func _ready() -> void:
+		z_index = 1
+
+	func _draw() -> void:
+		Abilities.draw_67(self, Vector2.ZERO, 44.0 if big else 18.0, Color("ffd166"), Color("2a1a40"))

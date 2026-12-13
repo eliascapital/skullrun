@@ -48,7 +48,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. The HUD shows a power badge with the seconds left.
 - **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
-  William the DJ, Cole the Burger; heads of departments get 2 abilities, everyone else 1): never
+  William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham; heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
   SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
@@ -66,6 +66,12 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `slam_hit`), `rush` (air only: hang 0.35 s, rush ~15 tiles, `slam_near` on the way, can't be hurt),
   and `"slam_fx": "waves"` (harmless sound waves when he slams). Cole: `condiment` (`condiment.gd`,
   an arcing bottle that splats with `slam_hit` within 52 px). Aiden is a gold brick with `"trail": "gold"`.
+  Joey: `sixseven` (67 Mode: `level.set_six_seven`, `TileChunk.six_seven` draws blocks as "67",
+  every object gets a `Sticker67` and its own drawing hidden with `self_modulate`) and `unhurt`
+  (`player.cant_be_hurt()`: `hurt()`/`die()` do nothing, a fall pops him back to `_last_ground`).
+  Calvin: `comic` (`level.comic_swap()`: blocks and backdrop take the next theme's look, enemies get
+  `COMIC_SHADER`, a hue shift + posterize). Sam: `hearts` (3 lives, `player.hearts`, the HUD shows
+  `ability_hint`) and `bad_ham` (whatever gets him is `smite`n; never a boss).
   Jett's bread is a boomerang (`dragon_fire.gd` `boomerang`: out 0.5 s, back to him, through every
   enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,

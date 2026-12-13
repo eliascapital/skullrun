@@ -168,6 +168,18 @@ var _mustard := false
 var _speed := 1.0
 var _air_dash := false
 var _no_slow := false
+## Sam the Ham's lives (Three Lives): a hit takes one, and he only really
+## dies when they're all gone. Full again after a respawn.
+const HEARTS := 3
+const HEART_GRACE := 1.3
+var hearts := HEARTS
+var _heart_grace := 0.0
+## Where the skull last stood (Joey and Sam pop back here after a fall), and
+## how long ago it last popped back (falling again straight away = the checkpoint).
+var _last_ground := Vector2.ZERO
+var _since_pop := 99.0
+## Joey's 67 Mode is on.
+var six_seven := false
 
 var camera: Camera2D
 var _particles: CPUParticles2D
@@ -243,6 +255,8 @@ func _physics_process(delta: float) -> void:
 		if _safe_time <= 0.0:
 			modulate.a = 1.0
 
+	_heart_grace -= delta
+	_since_pop += delta
 	if dead:
 		return
 	if held:
@@ -431,6 +445,8 @@ func _physics_process(delta: float) -> void:
 		# Skull Rain: everything the skull touches is beaten
 		_level_call("smite_near", [global_position, 14.0])
 
+	if is_on_floor() and gravity_dir > 0.0 and get_floor_normal().y < -0.7:
+		_last_ground = global_position
 	if is_on_floor() and not _was_on_floor:
 		_squash = Vector2(1.25, 0.78)
 	_was_on_floor = is_on_floor()
@@ -478,6 +494,18 @@ func ability_seconds(id: String) -> float:
 
 func is_invincible() -> bool:
 	return active.has("rain")
+
+
+## Joey the 67: nothing can hurt him.
+func cant_be_hurt() -> bool:
+	return "unhurt" in abilities
+
+
+## What the HUD shows next to a badge with no key (Sam's lives left).
+func ability_hint(id: String) -> String:
+	if id == "hearts":
+		return "x%d" % hearts
+	return str(Abilities.info(id).get("hint", ""))
 
 
 func _update_abilities(delta: float, dir: float, g: float) -> void:
@@ -556,6 +584,19 @@ func _use_ability(id: String) -> void:
 			Sfx.play("cast", 0.8)
 		"condiment":
 			_toss_condiment()
+		"sixseven":
+			six_seven = not six_seven
+			_level_call("set_six_seven", [six_seven])
+			Sfx.play("win" if six_seven else "morph", 1.4)
+			_squash = Vector2(1.3, 0.8)
+			_burst(Color("ffd166"), 16)
+			_banner("SIX SEVEN!" if six_seven else "BACK TO NORMAL")
+		"comic":
+			var look = _level_call("comic_swap", [])
+			Sfx.play("boom", 1.6)
+			_squash = Vector2(0.75, 1.3)
+			_burst(Color("ffe14d"), 18)
+			_banner(["POW!", "BAM!", "ZAP!", "KAPOW!", "WHAM!"][randi() % 5] + "  " + str(look).to_upper())
 
 
 func _end_ability(id: String) -> void:
@@ -974,7 +1015,7 @@ func is_safe() -> bool:
 ## Called by enemies. Ignored right after a respawn, during Skull Rain, and
 ## while enemies don't notice the scarecrow (bosses aren't fooled).
 func hurt() -> void:
-	if is_safe() or is_warping() or is_invincible() or _rush_time > 0.0:
+	if is_safe() or is_warping() or is_invincible() or _rush_time > 0.0 or cant_be_hurt():
 		return
 	if unseen and _level_call("boss_fight_on", []):
 		die()
@@ -988,6 +1029,22 @@ func die(fell: bool = false) -> void:
 		return
 	if is_invincible() and not fell:
 		return
+	if cant_be_hurt():
+		if fell:
+			_pop_back()
+		return
+	if "bad_ham" in abilities and not fell:
+		# Sam the Ham: whatever got him is beaten (bad ham!)
+		var eater = _level_call("mob_in_reach", [global_position, 30.0])
+		if eater != null:
+			_level_call("smite", [eater])
+			Sfx.play("spit", 0.8)
+	if "hearts" in abilities and not stay_dead:
+		if _heart_grace > 0.0 and not fell:
+			return  # just lost a life: a moment to get away
+		if hearts > 1:
+			_lose_heart(fell)
+			return
 	dead = true
 	_rolling = false
 	_charge_time = 0.0
@@ -1007,7 +1064,47 @@ func die(fell: bool = false) -> void:
 		_respawn_timer.start()
 
 
+## Sam loses one of his lives instead of dying: a hop up (or back to solid
+## ground after a fall) and a moment where nothing can hurt him.
+func _lose_heart(fell: bool) -> void:
+	hearts -= 1
+	_heart_grace = HEART_GRACE
+	_safe_time = HEART_GRACE
+	_slamming = false
+	_dash_time = 0.0
+	webbed = 0.0
+	if fell:
+		_pop_back()
+	else:
+		velocity = Vector2(-facing * 160.0, -480.0 * gravity_dir)
+		_launched = true
+	Sfx.play("death", 1.6)
+	_burst(Color("ff5a7a"), 14)
+	_banner("%d %s LEFT!" % [hearts, "LIFE" if hearts == 1 else "LIVES"])
+
+
+## Back onto the last solid ground after falling out of the level (or to the
+## checkpoint if that ground has gone, e.g. a crumbling platform).
+func _pop_back() -> void:
+	var to := _last_ground
+	if _since_pop < 2.0 or to == Vector2.ZERO:
+		to = respawn_point
+	_since_pop = 0.0
+	global_position = to
+	velocity = Vector2.ZERO
+	_set_gravity(1.0)
+	_slamming = false
+	_dash_time = 0.0
+	reset_physics_interpolation()
+	camera.reset_smoothing()
+	_squash = Vector2(0.6, 1.4)
+	_burst(_bone(), 10)
+	Sfx.play("warp", 1.2)
+
+
 func respawn() -> void:
+	hearts = HEARTS
+	_heart_grace = 0.0
 	global_position = respawn_point
 	reset_physics_interpolation()
 	velocity = Vector2.ZERO

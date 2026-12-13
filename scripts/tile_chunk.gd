@@ -3,6 +3,10 @@ extends Node2D
 ## split into slices so Godot only draws what's on screen.
 
 const T := 32
+const Abilities = preload("res://scripts/abilities.gd")
+
+## Joey's 67 Mode (level.set_six_seven): every block is drawn as a "67".
+static var six_seven := false
 
 var grid: Array = []  # rows of characters
 var x_from := 0
@@ -67,6 +71,9 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 	var top: Color = colors["tile_top"]
 	var p := Vector2(x * T, y * T)
 	var exposed_top := not is_solid_cell(g, x, y - 1)
+	if six_seven:
+		_draw_67_block(ci, g, x, y, p, colors, alpha)
+		return
 	if colors.get("style", "") == "olive":
 		_draw_olive_block(ci, x, y, p, colors, exposed_top, alpha)
 		return
@@ -109,6 +116,20 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 		ci.draw_rect(Rect2(p + Vector2(4 + d % 10, 6), Vector2(3, 3 + d % 5)), Color(top, alpha))
 		if d % 2 == 0:
 			ci.draw_rect(Rect2(p + Vector2(18 + d % 9, 6), Vector2(3, 2 + d % 4)), Color(top, alpha))
+
+
+## 67 Mode: a plain block, with a "67" on the ones you can see the edge of
+## (deep rock stays plain, so it stays cheap).
+static func _draw_67_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,
+		alpha: float) -> void:
+	var dark: Color = colors["tile_dark"]
+	ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark.darkened(0.3), alpha))
+	ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, T - 2)), Color(colors["tile"], alpha))
+	if is_solid_cell(g, x, y - 1) and is_solid_cell(g, x, y + 1) and is_solid_cell(g, x - 1, y) \
+			and is_solid_cell(g, x + 1, y):
+		return
+	var col := Color("9d4edd") if (x + y) % 2 == 0 else Color("ffd166")
+	Abilities.draw_67(ci, p + Vector2(T * 0.5, T * 0.5), 15.0, Color(col, alpha), Color(0.1, 0.05, 0.15, alpha))
 
 
 ## The olive world: every block is a big green olive with a red pimento.

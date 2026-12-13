@@ -157,7 +157,7 @@ func _process(_delta: float) -> void:
 				Config.COLOR_GOLD if power_player.active.has(id) else Config.COLOR_MUTED)
 		else:
 			var slot: int = power_player.slots.get(id, -1)
-			label.text = (Abilities.KEY_NAMES[slot] if slot >= 0 else str(Abilities.info(id).get("hint", ""))) + "  "
+			label.text = (Abilities.KEY_NAMES[slot] if slot >= 0 else power_player.ability_hint(id)) + "  "
 			label.add_theme_color_override("font_color", Config.COLOR_GOLD)
 		(b[1] as Control).queue_redraw()
 

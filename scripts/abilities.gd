@@ -21,7 +21,7 @@ const LIST := {
 	"fire": {"name": "Dragon fire", "how": "Press C to breathe fire!", "cooldown": 15.0},
 	"roll": {"name": "Wall roll", "how": "Hold UP at a wall to roll up it!", "cooldown": 15.0,
 		"key": false, "hint": "UP"},
-	"morph": {"name": "Translutional Morph", "how": "Turn into Risaan, Jett, Aiden, William or Cole (and back)!",
+	"morph": {"name": "Translutional Morph", "how": "Turn into any of the team (and back)!",
 		"cooldown": 1.0, "slot": 2},
 	"rain": {"name": "Skull Rain", "how": "Can't be hurt for 1 minute, and everything you touch is beaten. Even bosses!",
 		"cooldown": 30.0, "time": 60.0},
@@ -43,6 +43,16 @@ const LIST := {
 		"cooldown": 4.0},
 	"condiment": {"name": "Condiment Toss", "how": "Throw ketchup and mustard that explode with a SPLAT!",
 		"cooldown": 0.7},
+	"sixseven": {"name": "67 Mode", "how": "SIX SEVEN! Everything turns into 67. Press it again to turn it back.",
+		"cooldown": 1.0},
+	"unhurt": {"name": "Can't Be Hurt", "how": "Nothing can hurt you! Fall off the level and you pop back up.",
+		"key": false, "hint": "ON"},
+	"comic": {"name": "Comic Swap", "how": "POW! Give every block and enemy a new look. Press again for the next one!",
+		"cooldown": 0.5},
+	"hearts": {"name": "Three Lives", "how": "You have 3 lives! You only go back to the checkpoint when they're all gone.",
+		"key": false, "hint": "x3"},
+	"bad_ham": {"name": "Bad Ham", "how": "Any enemy that gets you is beaten. Yuck, bad ham!",
+		"key": false, "hint": "YUCK"},
 }
 
 ## The input action for each key slot, and what the HUD calls it.
@@ -210,5 +220,51 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 			ci.draw_rect(Rect2(c + Vector2(-1.5, -8) * s, Vector2(3, 5) * s), Color(Color("f4f0e8"), a))
 			ci.draw_circle(c + Vector2(6, -6) * s, 2.0 * s, Color(Color("e0241e"), a))
 			ci.draw_circle(c + Vector2(8, -2) * s, 1.4 * s, Color(Color("ffcf1a"), a))
+		"sixseven":
+			draw_67(ci, c + Vector2(0, 4.5) * s, 13.0 * s, Color(Color("ffd166"), a), Color(0, 0, 0, a))
+		"unhurt":
+			# a shield
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-8, -8) * s, c + Vector2(8, -8) * s,
+				c + Vector2(7, 2) * s, c + Vector2(0, 9) * s, c + Vector2(-7, 2) * s]), Color(Color("7ad8ff"), a))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -8) * s, c + Vector2(8, -8) * s,
+				c + Vector2(7, 2) * s, c + Vector2(0, 9) * s]), Color(Color("4a9ee0"), a))
+		"comic":
+			# a POW burst
+			var pts := PackedVector2Array()
+			for i in 12:
+				var ang := TAU * i / 12.0
+				pts.append(c + Vector2(cos(ang), sin(ang)) * (9.5 if i % 2 == 0 else 5.0) * s)
+			ci.draw_colored_polygon(pts, Color(Color("ffe14d"), a))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-3, -4) * s, c + Vector2(4, -1) * s,
+				c + Vector2(-1, 0) * s, c + Vector2(3, 5) * s, c + Vector2(-4, 0) * s, c + Vector2(1, -1) * s]),
+				Color(Color("e63946"), a))
+		"hearts":
+			draw_heart(ci, c, 8.0 * s, Color(Color("ff5a7a"), a))
+		"bad_ham":
+			# a ham with a bone
+			ci.draw_line(c + Vector2(2, -2) * s, c + Vector2(8, -8) * s, Color(Color("f4ecd8"), a), 3.0 * s)
+			ci.draw_circle(c + Vector2(8, -8) * s, 2.2 * s, Color(Color("f4ecd8"), a))
+			ci.draw_circle(c + Vector2(-2, 2) * s, 7.0 * s, Color(Color("c2504a"), a))
+			ci.draw_circle(c + Vector2(-2, 2) * s, 5.0 * s, Color(Color("ff9a9a"), a))
+			ci.draw_line(c + Vector2(-6, 6) * s, c + Vector2(2, -2) * s, Color(Color("7ce84a"), a), 1.5 * s)
 		_:
 			ci.draw_circle(c, 5.0 * s, Color(Config.COLOR_GOLD, a))
+
+
+## "67" written big and bold, centred on `c` (`h` = how tall), with an outline.
+static func draw_67(ci: CanvasItem, c: Vector2, h: float, col: Color, outline: Color) -> void:
+	var font := ThemeDB.fallback_font
+	var size := maxi(6, int(h * 1.25))
+	var w := font.get_string_size("67", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var pos := c + Vector2(-w * 0.5, h * 0.42)
+	if outline.a > 0.0:
+		ci.draw_string_outline(font, pos, "67", HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(2, int(h * 0.18)), outline)
+	ci.draw_string(font, pos, "67", HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+## A heart (Sam's lives), centred on `c`, `r` = half its width.
+static func draw_heart(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
+	ci.draw_circle(c + Vector2(-r * 0.48, -r * 0.25), r * 0.52, col)
+	ci.draw_circle(c + Vector2(r * 0.48, -r * 0.25), r * 0.52, col)
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.98, -r * 0.1), c + Vector2(r * 0.98, -r * 0.1),
+		c + Vector2(0, r * 0.95)]), col)
