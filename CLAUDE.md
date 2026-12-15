@@ -471,7 +471,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   so the new zombie is part of the wave (the skeleton gives no gems).
 - The HUD (`hud.horde`) shows wave, gems earned, hearts (lives) and kills instead.
 
-### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER)
+### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER): RACE or CO-OP
 - `scenes/multiplayer.tscn` (`multiplayer_menu.gd`): username (`Game.username`, saved in `[settings]`;
   `Net.clean_name`, RANDOM NAME for phones), HOST A GAME / JOIN A GAME (6-digit PIN, a number pad for
   phones), the lobby (players; the host taps levels in race order from their unlocked ones; START RACE).
@@ -489,6 +489,17 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   safe/warping and reports the kill), scoreboard, kill feed, the winner panel (host: BACK TO LOBBY).
   The exit portal calls `Net.stage_done()` (next level, or `_finished` → host → `_over`). No gems or
   unlocks from races. Each player runs their own enemies.
+- CO-OP (`Net.kind` "race" or "coop", the host picks it in the lobby (`set_kind`), sent with `_lobby`/`_start`;
+  `Game.mode` stays `"race"`, `hud.coop` is set): `race.gd` turns stomps into a boost (`player.launch(BOOST)`),
+  sets `player.wait_rescue` (a dead skull doesn't respawn by itself) and makes it a bubble (flag 8 in `_skull`)
+  after `BUBBLE_WAIT`: the bubble moves `player.global_position` itself (the skull's collision layer is 0
+  meanwhile, so no gems/portals/keys), a friend within `RESCUE_REACH` sends `Net.rescue` → `player.revive_at`
+  (their position; no `respawned`, so nothing resets). `BUBBLE_TIME` (15 s) or every friend dead → `respawn()`.
+  The exit calls `Net.coop_arrived()` (players' `"exit"` = stage; the skull isn't frozen); the host's
+  `_check_team` sends `_next_stage` or `_over(0)` (winner 0 = team clear). `level._on_boss_defeated` sends
+  `Net.coop_boss_beaten()`; the others' `level.team_beat_boss()` hides and stops the boss (not freed: level 40's
+  Reaper asks it for `drop_point()`) and opens the exit, once `level.cutscene` and `player.frozen` are off.
+  Pause → GO TO A FRIEND (`hud.friend_requested`) `warp_to`s the friend furthest right who's still on the way.
 - Testing: run a local MQTT broker over WebSocket (`npm i aedes ws`; aedes + `ws`'s
   `createWebSocketStream` on `/mqtt`), set `Net.brokers = ["ws://127.0.0.1:8083/mqtt"]`, and run two
   Godot instances (headless works), or a web export in two Playwright pages.

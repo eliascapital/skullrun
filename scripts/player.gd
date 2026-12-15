@@ -90,6 +90,9 @@ var kill_y := 100000.0
 var dead := false
 var frozen := false  # true when the level is finished
 var stay_dead := false  # THE HORDE: out of lives, so no respawn
+## Co-op (scripts/race.gd): a dead skull turns into a bubble that waits for a
+## friend to touch it, so it doesn't respawn by itself.
+var wait_rescue := false
 ## True while the Reaper is carrying the skull (he moves it himself).
 var held := false
 ## Extra spin and size for drawing (the Reaper's big throw).
@@ -1081,7 +1084,7 @@ func die(fell: bool = false) -> void:
 	Sfx.play("death")
 	_burst(_bone(), 22)
 	died.emit()
-	if not stay_dead:
+	if not stay_dead and not wait_rescue:
 		_respawn_timer.start()
 
 
@@ -1121,6 +1124,24 @@ func _pop_back() -> void:
 	_squash = Vector2(0.6, 1.4)
 	_burst(_bone(), 10)
 	Sfx.play("warp", 1.2)
+
+
+## Co-op: a friend popped your bubble, so you're back right where they are
+## (nothing in the level resets, unlike a respawn at the checkpoint).
+func revive_at(pos: Vector2) -> void:
+	if not dead:
+		return
+	global_position = pos
+	reset_physics_interpolation()
+	camera.reset_smoothing()
+	velocity = Vector2(0, -300.0 * gravity_dir)
+	dead = false
+	hearts = HEARTS
+	_squash = Vector2(0.6, 1.4)
+	_safe_time = RESPAWN_SAFE_TIME
+	_air_jumps = _max_air_jumps()
+	_dash_ready = true
+	_burst(Config.COLOR_GOLD, 16)
 
 
 func respawn() -> void:

@@ -127,6 +127,7 @@ var gems := 0
 var deaths := 0
 var time := 0.0
 var running := true
+var boss_beaten := false  # the boss was beaten (by you, or by a friend in co-op)
 var cutscene := false  # the clock stops while someone's talking
 
 
@@ -166,11 +167,13 @@ func _ready() -> void:
 	hud.horde = is_horde
 	hud.custom = is_custom
 	hud.race = Game.mode == "race"
+	hud.coop = hud.race and Net.is_coop()
 	add_child(hud)
 	if is_custom:
 		hud.set_level_name("MY LEVEL  •  %s" % data["name"])
 	elif hud.race:
-		hud.set_level_name("RACE %d/%d  •  %s" % [Net.stage + 1, Net.levels.size(), data["name"]])
+		hud.set_level_name("%s %d/%d  •  %s" % ["CO-OP" if Net.is_coop() else "RACE", Net.stage + 1,
+			Net.levels.size(), data["name"]])
 	else:
 		hud.set_level_name("%d  •  %s" % [index + 1, data["name"]])
 	hud.restart_requested.connect(Game.restart_level)
@@ -197,8 +200,8 @@ func _ready() -> void:
 		race.player = player
 		race.hud = hud
 		add_child(race)
-		hud.show_banner("RACE  •  LEVEL %d OF %d\n%s" % [Net.stage + 1, Net.levels.size(),
-			(data["name"] as String).to_upper()], 2.0, 30)
+		hud.show_banner("%s  •  LEVEL %d OF %d\n%s" % ["CO-OP" if Net.is_coop() else "RACE",
+			Net.stage + 1, Net.levels.size(), (data["name"] as String).to_upper()], 2.0, 30)
 	elif is_custom:
 		hud.show_banner((data["name"] as String).to_upper(), 2.0, 30)
 	else:
@@ -985,7 +988,36 @@ func _set_cell(cell: Vector2i, c: String) -> void:
 	grid[cell.y] = row.substr(0, cell.x) + c + row.substr(cell.x + 1)
 
 
+## Co-op: a friend beat this level's boss, so it's beaten here too. The boss
+## is hidden and stopped (not freed: the Reaper's fight in level 40 still asks
+## it where to drop the skull), and the exit opens.
+func team_beat_boss(friend: String) -> void:
+	if boss == null or not is_instance_valid(boss) or boss_beaten:
+		return
+	boss_beaten = true
+	_puff(boss.global_position, Config.COLOR_GOLD)
+	if player.respawned.is_connected(boss.reset):
+		player.respawned.disconnect(boss.reset)
+	boss.visible = false
+	boss.process_mode = Node.PROCESS_MODE_DISABLED
+	hud.hide_boss_bar()
+	for proj in get_tree().get_nodes_in_group("boss_projectile"):
+		proj.queue_free()
+	hud.show_banner("%s BEAT %s!\nThe way out is open." % [friend.to_upper(), boss_name], 3.5, 26)
+	if exit_portal:
+		exit_portal.visible = true
+		exit_portal.process_mode = Node.PROCESS_MODE_INHERIT
+		exit_portal.scale = Vector2.ZERO
+		create_tween().tween_property(exit_portal, "scale", Vector2.ONE, 0.6) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func _on_boss_defeated() -> void:
+	if boss_beaten:
+		return
+	boss_beaten = true
+	if race and Net.is_coop():
+		Net.coop_boss_beaten()  # beaten for the whole team
 	var text := "%s IS DEFEATED!\nThe way out is open." % boss_name
 	if boss and boss.has_method("defeat_text"):
 		text = boss.defeat_text()
@@ -1002,6 +1034,13 @@ func _on_exit_reached() -> void:
 	if not running:
 		return
 	running = false
+	if race and Net.is_coop():
+		# co-op: you made it! You can still run about (and help your friends)
+		# while the rest of the team gets here (scripts/race.gd)
+		Sfx.play("win")
+		Net.coop_arrived()
+		race.arrived()
+		return
 	player.frozen = true
 	if race:
 		# multiplayer: straight on to the race's next level (no gems, nothing unlocked)

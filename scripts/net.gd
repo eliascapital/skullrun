@@ -1,6 +1,9 @@
 extends Node
-## Online multiplayer (title screen → GAMEMODE → MULTIPLAYER): a race through
-## levels the host picks, where skulls can stomp each other.
+## Online multiplayer (title screen → GAMEMODE → MULTIPLAYER): the host picks
+## levels and a kind of game: a RACE (first to the end wins, stomping a skull
+## sends it back) or CO-OP (a team plays the levels together: land on a friend
+## for a big boost, a boss beaten by anyone is beaten for everyone, and the next
+## level starts once the whole team has reached the exit).
 ##
 ## How it connects: everything goes through a free public MQTT server (see
 ## scripts/mqtt_peer.gd, a Godot MultiplayerPeer), so it works on any network
@@ -19,7 +22,11 @@ signal lobby_changed  # players or the picked levels changed
 signal failed(reason: String)  # couldn't host or join, or the game was lost
 signal stomped(by_id: int)  # another skull stomped yours
 signal kill_feed(killer_id: int, victim_id: int)
-signal race_over(winner_id: int)
+signal race_over(winner_id: int)  # 0 in co-op: the whole team made it
+signal team_changed  # co-op: someone reached the exit (or left)
+signal team_boss_beaten(by_id: int)  # co-op: a friend beat the boss of this level
+signal rescued_by(by_id: int, at: Vector2)  # co-op: a friend popped your bubble
+signal rescue_feed(by_id: int, saved_id: int)
 
 const MAX_PLAYERS := 8
 const PIN_LENGTH := 6
@@ -32,6 +39,7 @@ var state := "off"  # off, connecting, lobby, racing, over
 ## Everyone in the game (you too), by peer id (the host is 1):
 ## {"name", "skin" (skin id), "custom" (the custom skin), "stage", "kills", "done"}
 var players := {}
+var kind := "race"  # "race" or "coop" (the host picks it in the lobby)
 var levels: Array = []  # the race: level indexes, in order
 var stage := 0  # which of `levels` you're on
 var winner := 0
@@ -115,6 +123,7 @@ func host() -> void:
 	multiplayer.multiplayer_peer = _peer
 	players = {1: _my_info()}
 	levels = []
+	kind = "race"
 	status_changed.emit("Making a game...")
 
 
@@ -138,6 +147,8 @@ func _new_peer() -> void:
 ## Who may join (the host asks this for every new player).
 func _can_join(_id: int) -> String:
 	if state != "lobby":
+		if kind == "coop":
+			return "That team has already started.\nAsk them for the next game!"
 		return "That race has already started.\nAsk for the next one!"
 	if players.size() >= MAX_PLAYERS:
 		return "That game is full (%d players)." % MAX_PLAYERS
@@ -154,14 +165,19 @@ func leave() -> void:
 	state = "off"
 	players = {}
 	levels = []
+	kind = "race"
 	stage = 0
 	winner = 0
+
+
+func is_coop() -> bool:
+	return kind == "coop"
 
 
 func _my_info() -> Dictionary:
 	return {"name": Game.username, "skin": Game.skin_id,
 		"custom": Game.custom_skin if Game.skin_id == Skins.CUSTOM_ID else {},
-		"stage": 0, "kills": 0, "done": false}
+		"stage": 0, "kills": 0, "done": false, "exit": -1}
 
 
 func _fail(reason: String) -> void:
@@ -180,7 +196,9 @@ func _on_peer_disconnected(id: int) -> void:
 	players.erase(id)
 	if is_host():
 		_send_lobby()
+		_check_team()  # co-op: the team may be waiting only for them
 	lobby_changed.emit()
+	team_changed.emit()
 
 
 func _on_connected_to_host() -> void:
@@ -216,7 +234,16 @@ func _hello(pname: String, skin: String, custom: Dictionary) -> void:
 		n += 1
 	players[id] = {"name": nick, "skin": skin if Skins.exists(skin) else "classic",
 		"custom": Skins.clean_custom(custom) if skin == Skins.CUSTOM_ID else {},
-		"stage": 0, "kills": 0, "done": false}
+		"stage": 0, "kills": 0, "done": false, "exit": -1}
+	_send_lobby()
+	lobby_changed.emit()
+
+
+## The host picked the kind of game: "race" or "coop".
+func set_kind(k: String) -> void:
+	if not is_host() or not k in ["race", "coop"]:
+		return
+	kind = k
 	_send_lobby()
 	lobby_changed.emit()
 
@@ -232,11 +259,12 @@ func set_levels(list: Array) -> void:
 
 func _send_lobby() -> void:
 	if is_host() and _peer:
-		_lobby.rpc(players, levels, state)
+		_lobby.rpc(players, levels, state, kind)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _lobby(all: Dictionary, race: Array, host_state: String) -> void:
+func _lobby(all: Dictionary, race: Array, host_state: String, host_kind: String = "race") -> void:
+	kind = host_kind
 	# keep what we know about where everyone's skull is
 	for id in all:
 		if players.has(id):
@@ -256,12 +284,13 @@ func _lobby(all: Dictionary, race: Array, host_state: String) -> void:
 ## The host presses START.
 func start_race() -> void:
 	if is_host() and not levels.is_empty():
-		_start.rpc(levels)
+		_start.rpc(levels, kind)
 
 
 @rpc("authority", "call_local", "reliable")
-func _start(race: Array) -> void:
+func _start(race: Array, host_kind: String = "race") -> void:
 	levels = race
+	kind = host_kind
 	stage = 0
 	winner = 0
 	state = "racing"
@@ -270,6 +299,7 @@ func _start(race: Array) -> void:
 		p["stage"] = 0
 		p["kills"] = 0
 		p["done"] = false
+		p["exit"] = -1
 	_play_stage()
 
 
@@ -282,7 +312,7 @@ func _play_stage() -> void:
 
 ## You got through the exit portal of a race level.
 func stage_done() -> void:
-	if state != "racing":
+	if state != "racing" or is_coop():
 		return
 	if stage + 1 < levels.size():
 		stage += 1
@@ -374,6 +404,99 @@ func report_kill(killer: int) -> void:
 @rpc("any_peer", "call_local", "reliable")
 func _killed(killer: int, victim: int) -> void:
 	kill_feed.emit(killer, victim)
+
+
+# ---------------------------------------------------------------------
+#  Co-op: the team moves on together
+# ---------------------------------------------------------------------
+## How many players are at this level's exit, and how many there are.
+func team_at_exit() -> Vector2i:
+	var n := 0
+	for p in players.values():
+		if int(p.get("exit", -1)) >= stage:
+			n += 1
+	return Vector2i(n, players.size())
+
+
+func at_exit(id: int) -> bool:
+	return int(players.get(id, {}).get("exit", -1)) >= stage
+
+
+## You reached the exit of this co-op level (you can still run about and help).
+func coop_arrived() -> void:
+	if _peer and state == "racing" and is_coop():
+		_arrived.rpc(stage)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _arrived(their_stage: int) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if id == 0:
+		id = my_id()
+	if not players.has(id):
+		return
+	players[id]["exit"] = maxi(int(players[id].get("exit", -1)), their_stage)
+	team_changed.emit()
+	if is_host():
+		_check_team()
+
+
+## The host: everyone's at the exit, so on to the next level (or the end).
+func _check_team() -> void:
+	if not is_host() or state != "racing" or not is_coop() or players.is_empty():
+		return
+	for p in players.values():
+		if int(p.get("exit", -1)) < stage:
+			return
+	if stage + 1 < levels.size():
+		_next_stage.rpc(stage + 1)
+	else:
+		_over.rpc(0)
+
+
+@rpc("authority", "call_local", "reliable")
+func _next_stage(next: int) -> void:
+	if state != "racing" or next <= stage:
+		return
+	stage = next
+	_play_stage()
+
+
+## You beat this level's boss: it's beaten for the whole team.
+func coop_boss_beaten() -> void:
+	if _peer and state == "racing" and is_coop():
+		_boss_beaten.rpc(stage)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _boss_beaten(their_stage: int) -> void:
+	var by := multiplayer.get_remote_sender_id()
+	if state == "racing" and their_stage == stage and players.has(by):
+		team_boss_beaten.emit(by)
+
+
+## Co-op: you touched a friend's bubble. They come back where you are.
+func rescue(friend: int, at: Vector2) -> void:
+	if _peer and state == "racing" and is_coop() and players.has(friend):
+		_rescue.rpc_id(friend, stage, at)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rescue(their_stage: int, at: Vector2) -> void:
+	var by := multiplayer.get_remote_sender_id()
+	if state == "racing" and their_stage == stage and players.has(by):
+		rescued_by.emit(by, at)
+
+
+## Your bubble was popped: tell everyone who saved you.
+func report_rescue(by: int) -> void:
+	if _peer and state == "racing":
+		_saved.rpc(by, my_id())
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _saved(by: int, saved: int) -> void:
+	rescue_feed.emit(by, saved)
 
 
 static func _random_hex(n: int) -> String:
