@@ -10,6 +10,9 @@ dashes (key mode); then the door pair works like a warp.
 Enemies are ignored. Moving platforms are treated as standing still at both
 ends of their path (rough). A rubber duck `w` is treated as a floor along the
 whole stretch of sludge it drifts down (rough: its back is really 11 px lower).
+Red `{` and blue `}` blocks: each skull remembers which colour is solid
+(red at the start) and running into a lever `/` swaps it, so every standing
+spot is searched once per colour. Cogs `l` are ignored like the other enemies.
 """
 import math
 import sys
@@ -117,11 +120,26 @@ class Level:
             return "#"
         return self.g[y][x]
 
-    def solid(self, x, y, slamming=False):
+    def solid(self, x, y, slamming=False, flip=False):
         c = self.at(x, y)
         if c == "H" and ((x, y) in self.broken or slamming):
             return False
+        if c == "{":
+            return not flip
+        if c == "}":
+            return flip
         return c in SOLID
+
+    def levers_touching(self, l, t, r, b):
+        """Lever cells whose trigger (lever.gd: 24 wide, from half a tile over
+        its cell to the bottom of it) overlaps the box."""
+        out = set()
+        for cy in range(int(t // T), int((b + 16) // T) + 1):
+            for cx in range(int((l - 4) // T), int((r + 4) // T) + 1):
+                if self.at(cx, cy) == "/":
+                    if l < cx * T + 28 and r > cx * T + 4 and t < cy * T + 32 and b > cy * T - 16:
+                        out.add((cx, cy))
+        return out
 
     def deadly(self, l, t, r, b):
         for cy in range(int(t // T), int(b // T) + 1):
@@ -143,8 +161,10 @@ class Level:
 class Sim:
     """One skull, driven by a program (a function of the sim returning inputs)."""
 
-    def __init__(self, lv, x, y, vx, key_mode):
+    def __init__(self, lv, x, y, vx, key_mode, flip=False):
         self.lv = lv
+        self.flip = flip  # False: red blocks are solid, True: blue ones
+        self.levers = set()  # lever cells the skull is touching
         self.x, self.y = x, y
         self.vx, self.vy = vx, 0.0
         self.key = key_mode
@@ -178,7 +198,7 @@ class Sim:
         l, r, t, b = x - HW, x + HW, y - HH, y + HH
         for cy in range(int(t // T), int((b - 0.01) // T) + 1):
             for cx in range(int(l // T), int((r - 0.01) // T) + 1):
-                if self.lv.solid(cx, cy, self.slam):
+                if self.lv.solid(cx, cy, self.slam, self.flip):
                     return True
         return False
 
@@ -356,6 +376,11 @@ class Sim:
     def mark(self):
         lv = self.lv
         l, r, t, b = self.x - HW, self.x + HW, self.y - HH, self.y + HH
+        # levers: running into one swaps the red and blue blocks
+        levers = lv.levers_touching(l, t, r, b)
+        if levers - self.levers:
+            self.flip = not self.flip
+        self.levers = levers
         for cy in range(int(t // T), int((b - 0.01) // T) + 1):
             for cx in range(int(l // T), int((r - 0.01) // T) + 1):
                 self.touched.add((cx, cy))
@@ -468,21 +493,23 @@ def standing(lv, x, y):
 
 
 def explore(lv, starts, key_mode, max_nodes=3000):
-    """BFS over standing spots (one per tile). starts: list of (x, y) pixel positions.
+    """BFS over standing spots (one per tile and colour). starts: list of
+    (x, y) or (x, y, flip) pixel positions.
     Returns (nodes, touched cells, slammed H cells)."""
     seen = set()
     touched = set()
     slammed = set()
-    queue = list(starts)
+    queue = [st if len(st) == 3 else (st[0], st[1], False) for st in starts]
     while queue and len(seen) < max_nodes:
-        x, y = queue.pop()
-        key = (int(x // T), int(y // T))
+        x, y, flip = queue.pop()
+        key = (int(x // T), int(y // T), flip)
         if key in seen:
             continue
         seen.add(key)
         for name, d, prog in PROGS[key_mode]:
             vx0 = d * RUN if name not in ("walk",) else 0.0
-            s = Sim(lv, x, y, vx0, key_mode)
+            s = Sim(lv, x, y, vx0, key_mode, flip)
+            s.levers = lv.levers_touching(x - HW, y - HH, x + HW, y + HH)
             s.on_floor = True
             f = 0
             landed = None
@@ -493,21 +520,21 @@ def explore(lv, starts, key_mode, max_nodes=3000):
                     break
                 if s.on_floor and f > 2:
                     if name == "walk":
-                        k2 = (int(s.x // T), int(s.y // T))
+                        k2 = (int(s.x // T), int(s.y // T), s.flip)
                         if k2 not in seen:
-                            queue.append((s.x, s.y))
+                            queue.append((s.x, s.y, s.flip))
                             break
                         if abs(s.vx) < 1 and f > 10:
                             break
                         continue
-                    landed = (s.x, s.y)
+                    landed = (s.x, s.y, s.flip)
                     break
             touched |= s.touched
             if s.dead:
                 continue
             slammed |= s.slammed_h
             if landed:
-                k2 = (int(landed[0] // T), int(landed[1] // T))
+                k2 = (int(landed[0] // T), int(landed[1] // T), landed[2])
                 if k2 not in seen:
                     queue.append(landed)
     return seen, touched, slammed
@@ -557,10 +584,13 @@ def main():
                 continue
             # start key mode from the key's cell (and the spots under it)
             kx, ky = k[0] * T + 16, k[1] * T + 16
-            ks = Sim(lv, kx, ky, 0, True)
-            for _ in range(120):
-                ks.step((0, False, False, False, False))
-            knodes, ktouched, kslam = explore(lv, [(ks.x, ks.y)], True)
+            kstarts = []
+            for kflip in (False, True):
+                ks = Sim(lv, kx, ky, 0, True, kflip)
+                for _ in range(120):
+                    ks.step((0, False, False, False, False))
+                kstarts.append((ks.x, ks.y, kflip))
+            knodes, ktouched, kslam = explore(lv, kstarts, True)
             for (dl, dfar) in pairs:
                 if dl in opened:
                     continue

@@ -38,9 +38,12 @@ const WebPatch = preload("res://scripts/objects/web_patch.gd")
 const SpiderEgg = preload("res://scripts/objects/spider_egg.gd")
 const BlackWidow = preload("res://scripts/objects/black_widow.gd")
 const KingGoliath = preload("res://scripts/objects/king_goliath.gd")
+const SwitchBlocks = preload("res://scripts/objects/switch_blocks.gd")
+const Lever = preload("res://scripts/objects/lever.gd")
+const Cog = preload("res://scripts/objects/cog.gd")
 
 const TILE_CHARS := "#-I=m"
-const CELL_CHARS := "%?*:XH^v~FMVx"
+const CELL_CHARS := "%?*:XH^v~FMVx{}"
 const BOSS_CHARS := "KLAOunj"
 ## Only one of each of these in a level (all the bosses count as one).
 const UNIQUE_CHARS := "PEYZKLAOunj"
@@ -64,6 +67,8 @@ const TABS := [
 		["?", "VANISHING BLOCK", "Fades away when the skull comes close."],
 		["=", "CLOUD", "A fluffy cloud you can stand on."],
 		["*", "INVISIBLE BLOCK", "Solid, but nobody can see it!"],
+		["{", "RED BLOCK", "Solid at the start. A lever swaps it with the blue ones."],
+		["}", "BLUE BLOCK", "Solid only after you flip a lever."],
 		["M", "MOVING PLATFORM", "Moves 4 tiles right and back."],
 		["V", "LIFT", "Moves 4 tiles up and back."],
 	]],
@@ -76,6 +81,7 @@ const TABS := [
 		["!", "STALACTITE", "Falls when you run under it. Hang it from a ceiling."],
 		["T", "SKULL SPITTER", "Spits fireballs along the ground."],
 		["x", "STICKY WEB", "Makes you slow, and you can't dash in it."],
+		["l", "COG", "Rolls round and round the blocks it's on. Put it next to a small island!"],
 	]],
 	["ENEMIES", [
 		["S", "SKELETON", "Walks back and forth. Stomp it!"],
@@ -100,6 +106,7 @@ const TABS := [
 		["o", "SOUL GEM", "A shiny gem to collect."],
 		["C", "CHECKPOINT", "You come back here if you fall."],
 		["J", "JUMP PAD", "Bounces you 8 tiles up."],
+		["/", "LEVER", "Run into it to swap the red and blue blocks."],
 		["W", "SOUL VENT", "Wind that lifts you up."],
 		[">", "CANNON", "Shoots the skull up and right."],
 		["<", "CANNON", "Shoots the skull up and left."],
@@ -215,6 +222,10 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-140, -126, 280, 142)
 		"0":
 			return Rect2(-14, -12, 28, 28)
+		"l":
+			return Rect2(-20, -20, 40, 40)
+		"/":
+			return Rect2(-16, -18, 32, 34)
 		"y":
 			return Rect2(-18, -10, 36, 24)
 		"D":
@@ -260,6 +271,8 @@ static func draw_cell(ci: CanvasItem, g: Array, x: int, y: int, colors: Dictiona
 	var hz: Color = colors["hazard"]
 	var liquid: Color = colors["liquid"]
 	match ch:
+		"{", "}":
+			SwitchBlocks.draw_switch_block(ci, p, ch == "{", true)
 		"x":
 			WebPatch.draw_web(ci, Rect2(p, Vector2(T, T)), x * 0.7 + y * 0.3)
 		"%":
@@ -431,6 +444,10 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 			RubberDuck.draw_duck(ci, 1.0, 0.0, 0.0)
 		"s":
 			Spider.draw_spider(ci, Vector2.ZERO, 0.0, 0.0)
+		"l":
+			Cog.draw_cog(ci, Vector2.ZERO, 0.0)
+		"/":
+			Lever.draw_lever(ci, Vector2.ZERO, -1.0)
 		"n":
 			Ben.draw_ben(ci, -1.0, 0.0, 0, true, false)
 		"j":

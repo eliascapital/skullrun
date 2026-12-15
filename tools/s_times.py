@@ -15,8 +15,10 @@ Enemies, flame jet waits and moving platforms (treated as standing still at
 both ends) are ignored, so the route is a little faster than real life.
 Rubber ducks `w` are a floor in the search, so each ride adds the time the
 duck's slow drift really takes (DUCK_SPEED) over running it.
-HUMAN_SLACK gives a bit back for reaction time, and every spider `s` adds
-SPIDER_TIME (even a perfect run sometimes has to wait for one to run up).
+HUMAN_SLACK gives a bit back for reaction time, every spider `s` adds
+SPIDER_TIME (even a perfect run sometimes has to wait for one to run up) and
+every cog `l` COG_TIME. Red `{` and blue `}` blocks follow the levers `/`
+(check_level.py keeps track of which colour is solid).
 
 With --write it puts the result in the level file as an `s_time:` line (the
 game ranks your time against it: see Game.rank_for). Change a level's
@@ -44,6 +46,9 @@ DUCK_SPEED = 130.0  # rubber_duck.gd SPEED: you can't go faster than the current
 # Seconds for each spider: its column is a gate that's shut for about 0.8 s
 # of every 3.8 s at floor level, so a good run waits about this long on average.
 SPIDER_TIME = 0.6
+# Seconds for each cog `l`: hopping onto its island or under its gate often
+# means waiting for it to roll out of the way.
+COG_TIME = 0.5
 
 # Seconds for the shortest fight, from waking the boss to the exit appearing.
 BOSS_TIME = {
@@ -66,8 +71,8 @@ class Sim(cl.Sim):
     can_dash = True
     can_wall = True
 
-    def __init__(self, lv, x, y, vx, key_mode):
-        super().__init__(lv, x, y, vx, key_mode)
+    def __init__(self, lv, x, y, vx, key_mode, flip=False):
+        super().__init__(lv, x, y, vx, key_mode, flip)
         self._fix()
 
     def _fix(self):
@@ -137,16 +142,16 @@ def fastest(lv, start, goals, progs, kprogs, keys=(), doors=(), verbose=False):
     door_of = {dl: i for i, (dl, _) in enumerate(doors)}
     best = math.inf
     dist = {}
-    heap = [(0, 0, start[0], start[1], frozenset(), frozenset())]
+    heap = [(0, 0, start[0], start[1], frozenset(), frozenset(), False)]
     done = set()
     reached = {}
     count = 0
     order = itertools.count(1)
     while heap:
-        d, _, x, y, ktaken, dopen = heapq.heappop(heap)
+        d, _, x, y, ktaken, dopen, flip = heapq.heappop(heap)
         if d >= best:
             break
-        state = (int(x // T), int(y // T), ktaken, dopen)
+        state = (int(x // T), int(y // T), ktaken, dopen, flip)
         if state in done:
             continue
         done.add(state)
@@ -161,15 +166,16 @@ def fastest(lv, start, goals, progs, kprogs, keys=(), doors=(), verbose=False):
             lv.open_doors[dl] = df
             lv.open_doors[df] = dl
 
-        def push(cost, px, py, kt=ktaken, do=dopen):
-            st = (int(px // T), int(py // T), kt, do)
+        def push(cost, px, py, kt=ktaken, do=dopen, fl=flip):
+            st = (int(px // T), int(py // T), kt, do, fl)
             if st in done or dist.get(st, math.inf) <= cost:
                 return
             dist[st] = cost
-            heapq.heappush(heap, (cost, next(order), px, py, kt, do))
+            heapq.heappush(heap, (cost, next(order), px, py, kt, do, fl))
 
         for name, dd, prog in (kprogs if carrying else progs):
-            s = Sim(lv, x, y, dd * RUN, carrying > 0)
+            s = Sim(lv, x, y, dd * RUN, carrying > 0, flip)
+            s.levers = lv.levers_touching(x - cl.HW, y - cl.HH, x + cl.HW, y + cl.HH)
             s.on_floor = True
             got = set()
             stuck = 0
@@ -193,16 +199,16 @@ def fastest(lv, start, goals, progs, kprogs, keys=(), doors=(), verbose=False):
                             break
                     if hit is not None:
                         df = doors[hit][1]
-                        push(d + f + DOOR_TIME, *settle(lv, df[0] * T + 16, df[1] * T + 16), kt, dopen | {hit})
+                        push(d + f + DOOR_TIME, *settle(lv, df[0] * T + 16, df[1] * T + 16), kt, dopen | {hit}, s.flip)
                         break
                 if s.on_floor and f > 2:
                     if name in ("walk", "dashrun"):
-                        push(d + f, s.x, s.y, kt)
+                        push(d + f, s.x, s.y, kt, dopen, s.flip)
                         stuck = stuck + 1 if abs(s.vx) < 1 else 0
                         if stuck > 10 or f > 90:
                             break
                         continue
-                    push(d + f, s.x, s.y, kt)
+                    push(d + f, s.x, s.y, kt, dopen, s.flip)
                     break
     if verbose:
         print("    searched %d spots" % count)
@@ -212,7 +218,7 @@ def fastest(lv, start, goals, progs, kprogs, keys=(), doors=(), verbose=False):
         # the way at the speed found on levels it could finish
         gx = sum(g[0] for g in goals) / len(goals)
         gy = sum(g[1] for g in goals) / len(goals)
-        for (cx, cy, _, _), t in reached.items():
+        for (cx, cy, _, _, _), t in reached.items():
             rest = (abs(cx - gx) + abs(cy - gy)) / FALLBACK_SPEED * 60.0
             best = min(best, t + rest)
         if verbose:
@@ -269,6 +275,7 @@ def s_time(path, verbose=False):
         i += 1
     total += sum(px / DUCK_SPEED - px / RUN for px in lv.duck_rides)
     total += SPIDER_TIME * len(find("s"))
+    total += COG_TIME * len(find("l"))
     slack = total * HUMAN_SLACK[0] + HUMAN_SLACK[1]
     return math.ceil(slack * 2.0) / 2.0  # round up to half seconds
 
