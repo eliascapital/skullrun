@@ -19,6 +19,7 @@ const Jett = preload("res://scripts/objects/jett.gd")
 const SoundWave = preload("res://scripts/objects/sound_wave.gd")
 const Condiment = preload("res://scripts/objects/condiment.gd")
 const PoopBomb = preload("res://scripts/objects/poop_bomb.gd")
+const TrainShot = preload("res://scripts/objects/train_shot.gd")
 const SkullArt = preload("res://scripts/skull_art.gd")
 
 # --- movement tuning (1 tile = 32 pixels) -----------------------------
@@ -173,6 +174,8 @@ var _speed := 1.0
 var _jump_mul := 1.0
 var _air_dash := false
 var _no_slow := false
+var _dash_len := 1.0  # Tucker: each dash goes this many times as far
+var _dash_kill := false  # Tucker: enemies he dashes into are beaten
 ## Sam the Ham's lives (Three Lives): a hit takes one, and he only really
 ## dies when they're all gone. Full again after a respawn.
 const HEARTS := 3
@@ -247,6 +250,8 @@ func _ready() -> void:
 	_jump_mul = sqrt(1.0 + Game.pet_buff("jump"))  # jump this much higher (a frog pet)
 	_air_dash = _base_skin.get("air_dash", false)
 	_no_slow = _base_skin.get("no_slow", false)
+	_dash_len = float(_base_skin.get("dash_len", 1.0))
+	_dash_kill = _base_skin.get("dash_kill", false)
 	_set_abilities()
 
 
@@ -365,6 +370,8 @@ func _physics_process(delta: float) -> void:
 	elif _dash_time > 0.0:
 		_dash_time -= delta
 		velocity = Vector2(_dash_dir * DASH_SPEED * _speed, 0.0)
+		if _dash_kill:
+			_level_call("ram_near", [global_position, 18.0])  # Tucker runs them over
 		if _dash_time <= 0.0:
 			velocity.x = _dash_dir * RUN_SPEED * _speed
 	else:
@@ -428,7 +435,7 @@ func _physics_process(delta: float) -> void:
 		if (can_dash or _air_dash) and (_dash_ready or _air_dash) and not _on_ice and webbed <= 0.0 \
 				and Input.is_action_just_pressed("dash"):
 			_dash_ready = _air_dash
-			_dash_time = DASH_TIME
+			_dash_time = DASH_TIME * _dash_len
 			_blast_time = 0.0
 			_wall_lock = 0.0
 			_dash_dir = signf(dir) if not is_zero_approx(dir) else facing
@@ -595,6 +602,8 @@ func _use_ability(id: String) -> void:
 			_toss_condiment()
 		"poop":
 			_throw_poop()
+		"train":
+			_send_train()
 		"sixseven":
 			six_seven = true
 			_level_call("set_six_seven", [true])
@@ -706,6 +715,19 @@ func _throw_poop() -> void:
 	p.reset_physics_interpolation()
 	_squash = Vector2(1.2, 0.85)
 	Sfx.play("bark", 1.0)
+
+
+## Tucker's Little Train: it drops to the floor and chugs off the way he faces.
+func _send_train() -> void:
+	var t := TrainShot.new()
+	t.dir = facing
+	t.g = gravity_dir
+	t.level = get_parent()
+	get_parent().add_child(t)
+	t.global_position = global_position + Vector2(facing * 16.0, 0.0)
+	t.reset_physics_interpolation()
+	_squash = Vector2(1.2, 0.85)
+	Sfx.play("toot", 1.0)
 
 
 ## Throws a dragon_fire.gd shot that looks like `look` the way the skull faces.
@@ -1045,6 +1067,8 @@ func is_safe() -> bool:
 func hurt() -> void:
 	if is_safe() or is_warping() or is_invincible() or _rush_time > 0.0:
 		return
+	if _dash_kill and _dash_time > 0.0:
+		return  # Tucker mid-dash: he runs them over instead
 	if unseen and _level_call("boss_fight_on", []):
 		die()
 	elif not unseen:

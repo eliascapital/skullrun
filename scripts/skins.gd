@@ -172,6 +172,13 @@ const SKINS := [
 	# Rosie runs fast ("speed" 1.5: faster than everyone but Skull)
 	{"id": "team_rosie", "name": "Rosie the Golden Retriever", "team": true, "abilities": ["poop"], "speed": 1.5,
 		"look": "retriever", "bone": Color("e0a84e"), "eye": Color("ffffff"), "hat": "", "fx": ""},
+	# Tucker the Tank Engine: a little green tank engine with a skull on his
+	# smokebox. Perks: "air_dash" (dash again and again, anywhere),
+	# "dash_len" (each dash goes this many times as far) and "dash_kill"
+	# (enemies he dashes into are beaten, and they can't hurt him mid-dash).
+	{"id": "team_tucker", "name": "Tucker the Tank Engine", "team": true, "abilities": ["train"],
+		"air_dash": true, "dash_len": 2.5, "dash_kill": true,
+		"look": "tank_engine", "bone": Color("2e9e5b"), "eye": Color("ffd166"), "hat": "", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
 ## When a season is over, set "on sale" to false (never delete its skins:
