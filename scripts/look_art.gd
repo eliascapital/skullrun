@@ -31,6 +31,8 @@ static func draw(ci: CanvasItem, c: Vector2, r: float, look_id: String, bone: Co
 			_draw_ham(ci, c, r, eye, time, look)
 		"retriever":
 			_draw_retriever(ci, c, r, bone, eye, time, look)
+		"frog":
+			draw_frog(ci, c, r, bone, eye, time, look, 0.0)
 		_:
 			SkullArt.draw_skull(ci, c, r, bone, eye, look)
 
@@ -418,3 +420,67 @@ static func _draw_retriever(ci: CanvasItem, c: Vector2, r: float, gold: Color, e
 	ci.draw_circle(h + Vector2(s * r * 0.16, -r * 0.16), r * 0.04, eye)
 	ci.draw_colored_polygon(PackedVector2Array([h + Vector2(-s * r * 0.05, -r * 0.38), h + Vector2(-s * r * 0.42, -r * 0.15),
 		h + Vector2(-s * r * 0.3, r * 0.35 + sin(time * 6.0) * r * 0.04), h + Vector2(-s * r * 0.08, r * 0.15)]), gold_dark)
+
+
+## Tim the Frog, side on. `pose` = his back legs: -1 crouched (folded up,
+## ready to spring), 0 sitting, 1 stretched out straight behind him (a leap).
+## The player draws him with the pose from its jump; everything else sits.
+static func draw_frog(ci: CanvasItem, c: Vector2, r: float, green: Color, eye: Color, time: float,
+		look: float, pose: float) -> void:
+	var s := 1.0 if look >= 0.0 else -1.0
+	var dark := green.darkened(0.35)
+	var light := green.lightened(0.25)
+	var belly := Color("e8f5b0")
+	var ink := Color("163010")
+	var up := clampf(pose, 0.0, 1.0)
+	var down := clampf(-pose, 0.0, 1.0)
+	# back leg: thigh hip→knee, shin knee→ankle, webbed foot ankle→toe
+	var hip := c + Vector2(-s * r * 0.45, r * 0.5)
+	var sit_k := Vector2(-0.5, -0.12)
+	var sit_a := Vector2(-0.12, 0.48)
+	var sit_t := Vector2(0.5, 0.5)
+	var knee := sit_k.lerp(Vector2(-0.8, -0.32), down).lerp(Vector2(-0.6, 0.45), up)
+	var ankle := sit_a.lerp(Vector2(-0.2, 0.46), down).lerp(Vector2(-1.15, 0.85), up)
+	var toe := sit_t.lerp(Vector2(0.4, 0.5), down).lerp(Vector2(-1.6, 1.05), up)
+	knee = hip + Vector2(s * knee.x, knee.y) * r
+	ankle = hip + Vector2(s * ankle.x, ankle.y) * r
+	toe = hip + Vector2(s * toe.x, toe.y) * r
+	var lw := maxf(2.0, r * 0.3)
+	for leg in [[dark, Vector2(-s * r * 0.15, 0)], [green, Vector2.ZERO]]:
+		var col: Color = leg[0]
+		var o: Vector2 = leg[1]
+		ci.draw_line(hip + o, knee + o, col, lw * 1.15)
+		ci.draw_line(knee + o, ankle + o, col, lw)
+		var along := (toe - ankle).normalized()
+		var side := Vector2(-along.y, along.x) * r * 0.22
+		ci.draw_colored_polygon(PackedVector2Array([ankle + o, toe + o + side, toe + o - side]), col.darkened(0.1))
+	# body and pale belly
+	var squish := 1.0 + down * 0.12 - up * 0.08
+	_oval(ci, c + Vector2(0, r * 0.25), Vector2(r * 0.98 * squish, r * 0.72 / squish), dark)
+	_oval(ci, c + Vector2(0, r * 0.22), Vector2(r * 0.92 * squish, r * 0.66 / squish), green)
+	_oval(ci, c + Vector2(s * r * 0.22, r * 0.48), Vector2(r * 0.55, r * 0.3), belly, 10)
+	# spots on his back
+	ci.draw_circle(c + Vector2(-s * r * 0.4, r * 0.05), r * 0.13, light)
+	ci.draw_circle(c + Vector2(-s * r * 0.1, -r * 0.12), r * 0.09, light)
+	# front leg: tucked under when sitting, reaching forward in a leap
+	var sh := c + Vector2(s * r * 0.45, r * 0.55)
+	var hand := sh + Vector2(s * r * (0.1 + up * 0.5), r * (0.45 - up * 0.35))
+	ci.draw_line(sh, hand, dark, lw * 0.8)
+	ci.draw_rect(Rect2(hand.x - r * 0.18, hand.y - r * 0.05, r * 0.36, r * 0.12), dark)
+	# big eye bumps on top
+	var blink := fmod(time, 3.7) < 0.12
+	for e in [Vector2(s * r * 0.62, -r * 0.42), Vector2(s * r * 0.12, -r * 0.5)]:
+		var p: Vector2 = c + e
+		ci.draw_circle(p, r * 0.32, dark)
+		ci.draw_circle(p, r * 0.28, green)
+		if blink:
+			ci.draw_line(p + Vector2(-r * 0.18, 0), p + Vector2(r * 0.18, 0), ink, maxf(1.0, r * 0.08))
+		else:
+			ci.draw_circle(p, r * 0.2, Color.WHITE)
+			ci.draw_circle(p + Vector2(s * r * 0.04, 0), r * 0.13, eye)
+			ci.draw_rect(Rect2(p.x + s * r * 0.04 - r * 0.1, p.y - r * 0.04, r * 0.2, r * 0.08), ink)
+	# a wide smile across the front of his face
+	var m0 := c + Vector2(s * r * 0.92, r * 0.2)
+	var m1 := c + Vector2(s * r * 0.62, r * 0.3)
+	var m2 := c + Vector2(s * r * 0.36, r * 0.24)
+	ci.draw_polyline(PackedVector2Array([m0, m1, m2]), ink, maxf(1.0, r * 0.07))

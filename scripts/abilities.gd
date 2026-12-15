@@ -55,6 +55,8 @@ const LIST := {
 		"key": false, "hint": "x3"},
 	"poop": {"name": "Exploding Poop", "how": "Throw poop that goes BOOM and leaves a pool of acid that hurts enemies!",
 		"cooldown": 0.9},
+	"slime": {"name": "Slime Shot", "how": "Spit a big ball of slime that knocks out enemies! SPLAT!",
+		"cooldown": 0.8},
 }
 
 ## The input action for each key slot, and what the HUD calls it.
@@ -239,6 +241,8 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 		"poop":
 			ci.draw_rect(Rect2(c + Vector2(-9, 6) * s, Vector2(18, 3) * s), Color(PoopBomb.ACID, a))
 			PoopBomb.draw_poop(ci, c + Vector2(0, -0.5) * s, 0.85 * s, a)
+		"slime":
+			draw_slime(ci, c, s, a)
 		_:
 			ci.draw_circle(c, 5.0 * s, Color(Config.COLOR_GOLD, a))
 
@@ -260,3 +264,15 @@ static func draw_heart(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void
 	ci.draw_circle(c + Vector2(r * 0.48, -r * 0.25), r * 0.52, col)
 	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.98, -r * 0.1), c + Vector2(r * 0.98, -r * 0.1),
 		c + Vector2(0, r * 0.95)]), col)
+
+
+## Tim the Frog's slime: a green blob with drips (`s` = scale), for his shot and its icon.
+static func draw_slime(ci: CanvasItem, c: Vector2, s: float, a: float) -> void:
+	var dark := Color(Color("2f8a2a"), a)
+	var mid := Color(Color("6fe04a"), a)
+	ci.draw_circle(c, 8.0 * s, dark)
+	ci.draw_circle(c + Vector2(0, -0.5) * s, 6.8 * s, mid)
+	for d in [Vector2(-4, 6), Vector2(1, 7.5), Vector2(5, 5.5)]:
+		ci.draw_rect(Rect2(c + (d - Vector2(1.2, 2.5)) * s, Vector2(2.4, 3.0) * s), mid)
+		ci.draw_circle(c + d * s, 1.4 * s, mid)
+	ci.draw_circle(c + Vector2(-2.5, -3) * s, 2.2 * s, Color(Color("d8ffb0"), a))
