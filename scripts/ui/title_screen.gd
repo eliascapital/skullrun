@@ -272,7 +272,7 @@ func _build_modes() -> void:
 	_mode_card(row, "THE HORDE",
 		"Skeletons and zombies\nkeep coming! Clear a wave\nto win gems (more each wave)!", best, Game.start_horde)
 	_mode_card(row, "MULTIPLAYER",
-		"Race your friends online!\nHost a game with a PIN.\nStomp each other!", "First to the end wins", Game.goto_multiplayer)
+		"Play online with friends!\nRACE to the end, or team\nup in CO-OP!", "Host a game with a PIN", Game.goto_multiplayer)
 	var back := UI.make_button("BACK", false, 160)
 	back.pressed.connect(_show_modes.bind(false))
 	box.add_child(_centered(back))
