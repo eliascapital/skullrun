@@ -1,5 +1,5 @@
 extends Node2D
-## Tucker the Tank Engine's Little Train: a toy train that drops to the floor
+## Thomas the Train's Little Train: a toy train that drops to the floor
 ## and chugs along it the way it was thrown. It rolls off ledges onto the
 ## floor below, beats every enemy it runs into (and keeps going), takes a
 ## heart off a boss it crashes into (level.train_hit_boss), and fades away

@@ -67,7 +67,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   bounce/knockback). Website: `website/img/pets.webp` (the pack's pets; mythics stay off the website).
 - **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
   William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham, Rosie the Golden Retriever (Ben's),
-  Tucker the Tank Engine (elias's original tank engine, not a staff member); heads of departments get 2 abilities, everyone else 1): never
+  Thomas the Train (named after elias's friend Thomas; an original green engine, id `team_tucker` kept so saves still own it); heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
   SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
@@ -97,7 +97,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   Rosie: `"speed": 1.5` (fast, but less than Skull's 2) and `poop` (`poop_bomb.gd`: an arcing poop that
   explodes with `slam_hit` within 50 px, then leaves an acid pool on the floor for 5 s that `slam_hit`s
   enemies in it every 0.8 s; never hurts the skull). Her `"look": "retriever"` has a little brown dog on her back.
-  Tucker the Tank Engine: perks `"air_dash"`, `"dash_len": 2.5` (each dash 2.5× as long) and `"dash_kill"`
+  Thomas the Train: perks `"air_dash"`, `"dash_len": 2.5` (each dash 2.5× as long) and `"dash_kill"`
   (`level.ram_near` smites enemies he dashes into; `hurt()` does nothing mid-dash; bosses aren't rammed) + 1
   ability `train` (`train_shot.gd`: a toy train that drops to the floor, chugs along it for 3 s (off ledges too),
   smites enemies it runs into, crashes at walls, and `level.train_hit_boss()` takes a heart off a fighting boss,
