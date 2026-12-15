@@ -66,6 +66,12 @@ var used_gem_codes: Array = []  # hashes of the gem codes this save has used
 var infinite_gems := false  # the infinite gems code was used
 ## Bump this to empty every save's gem bag once (and turn infinite gems off).
 const GEM_RESET := 1
+## Skins whose codes leaked: each save loses them once (when its saved
+## "skin_revoke" is below the entry's number), and the skins get new codes.
+## Add a new entry with the next number to take skins away again.
+const SKIN_REVOKES := {
+	1: ["team_william", "team_calvin", "team_rosie"],
+}
 var gems_added := 0  # gems the last finished level put in the bag (for the HUD)
 var rank_gems_added := 0  # how many of those came from its rank
 var horde_best := 0  # most skeletons stomped in one game of THE HORDE
@@ -745,12 +751,12 @@ const SKIN_CODES := {
 	"afb4a8b02c6c56d922e3462a4ab4be884889441e038366256351ce9bfc32d816": "team_risaan",
 	"0a006e5c0d16094b202a366a7f3ca05db1a440ea58d7ff663e3cfd86c271e22d": "team_jett",
 	"28c3dd4bbcd8fe36059cc954c810e41c91e4fdc5ce2611d187d1a38d549fa2be": "team_aiden",
-	"020b2982453ac42bd27cf7347175d5f9ec77901a9ecf0a49365c71dd13440e3e": "team_william",
+	"0c0c16f4d2951d29505eef6e226d61cb740632ea0a3a0e851e083690c91547e6": "team_william",
 	"bd368d71f193136925e5b0c537c947660d04487277ac9c2837ff22b3cb04282e": "team_cole",
 	"760ed789e4857486290c5ec54ae723ced7990c41e027e76440869b021e3853c8": "team_joey",
-	"bf3390228677bc66f03cc39232aa02a871ac5c1e58267b5f8d92c2d8bcf87036": "team_calvin",
+	"8bb9390f392a553ed2cc1e3514b2e65a94c6e6060e5725e4a70103b0a6de031f": "team_calvin",
 	"c3ea9b5a1bba943c35f5cbc17f5533cbc13a1d89dcf65f996f95b965e8008c5b": "team_sam",
-	"1bbd1a81e114e82dcad81ca2e518d363ec5c924f6f818b7efb8fb7a325fd65db": "team_rosie",
+	"b44b8918b36f02e7590ff455092dfb269180ff25491651770c33962091425126": "team_rosie",
 }
 
 
@@ -876,6 +882,7 @@ func save_progress() -> void:
 	cfg.set_value("settings", "pet", pet_id)
 	cfg.set_value("progress", "infinite_gems", infinite_gems)
 	cfg.set_value("progress", "gem_reset", GEM_RESET)
+	cfg.set_value("progress", "skin_revoke", _latest_revoke())
 	cfg.set_value("settings", "skin", skin_id)
 	cfg.set_value("settings", "custom_skin", custom_skin)
 	cfg.set_value("settings", "touch_layout", touch_layout)
@@ -932,12 +939,42 @@ func load_progress() -> void:
 		gem_bag = 0
 		infinite_gems = false
 		used_gem_codes = []
+	var revoked := _revoke_skins(int(cfg.get_value("progress", "skin_revoke", 0)))
 	custom_skin = Skins.clean_custom(cfg.get_value("settings", "custom_skin", {}))
 	skin_id = str(cfg.get_value("settings", "skin", "classic"))
 	if not owns_skin(skin_id) or not Skins.exists(skin_id):
 		skin_id = "classic"
-	if reset_gems:
+	if reset_gems or revoked:
 		save_progress()
+
+
+func _latest_revoke() -> int:
+	var n := 0
+	for k in SKIN_REVOKES:
+		n = maxi(n, int(k))
+	return n
+
+
+## Takes away the skins of every SKIN_REVOKES entry newer than `done` (the
+## save's "skin_revoke"). A player who is no longer an admin also loses the
+## admins-only pets (and the Shapeshifter's army). True if anything changed.
+func _revoke_skins(done: int) -> bool:
+	if done >= _latest_revoke():
+		return false
+	for k in SKIN_REVOKES:
+		if int(k) > done:
+			for id in SKIN_REVOKES[k]:
+				owned_skins.erase(id)
+	if not is_admin():
+		for list in [got_pets, active_pets, dead_pets]:
+			for id in list.duplicate():
+				if Pets.find(id).get("admin", false):
+					list.erase(id)
+		if not "shifter" in active_pets:
+			pet_army = []
+		if not owns_pet(pet_id):
+			pet_id = ""
+	return true
 
 
 func reset_progress() -> void:
