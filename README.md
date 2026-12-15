@@ -6,7 +6,7 @@ collect soul gems, face seven bosses, fall upward through the Abyss, and find hi
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
 Or press **GAMEMODE** and try **THE HORDE**: skeletons and zombies keep coming, and every wave you clear wins gems.
-Or pick **MULTIPLAYER** and race your friends online: host a game with a PIN, pick the levels, and stomp each other on the way to the end.
+Or pick **MULTIPLAYER** and play online with friends: host a game with a PIN, pick the levels, and race (stomping each other on the way to the end) or team up in **CO-OP**.
 Or press **CREATE** and build your own levels in the level editor.
 
 ## Play it
@@ -256,6 +256,14 @@ scoreboard. Land on another skull to **stomp** it: it loses a life and goes back
 (a skull that just came back blinks and can't be stomped). The first skull through the last exit wins.
 Races don't give gems or unlock levels. Enemies aren't shared: everyone has their own copy of each level.
 
+**CO-OP** (the host picks RACE or CO-OP in the lobby): the same levels, played as a team. Landing on a
+friend gives you a big boost (about 5 tiles) instead of a stomp. A skull that dies turns into a **bubble**
+it can float about (through walls); a friend touching the bubble brings it back right where the friend is,
+with nothing in the level reset. If nobody comes within 15 seconds, or the whole team is in bubbles, you go
+back to your lantern. A boss beaten by anyone is beaten for everyone (the exit opens). Reaching the exit
+says you made it, and you can still run about to help; the next level starts once the whole team is there.
+The pause menu's **GO TO A FRIEND** warps you to a friend who's still on the way, so nobody gets stuck.
+
 How it connects ([`scripts/net.gd`](scripts/net.gd), [`scripts/mqtt_peer.gd`](scripts/mqtt_peer.gd)):
 the game is a static website, so the players' games talk through a free public **MQTT** server
 (broker.emqx.io, or broker.hivemq.com if that one can't be reached) over a secure WebSocket. No account
@@ -332,7 +340,7 @@ scripts/ui/            menus and the in-game HUD
 levels/                level_01.txt … level_70.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
-scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner
+scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```
 

@@ -66,7 +66,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `level.pet_hit_boss()` (`PET_CHIP` 10 hits = 1 heart, never the last one; `PetStandIn` takes the boss's
   bounce/knockback). Website: `website/img/pets.webp` (the pack's pets; mythics stay off the website).
 - **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
-  William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham, Rosie the Golden Retriever (Ben's), Tim the Frog; heads of departments get 2 abilities, everyone else 1): never
+  William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham, Rosie the Golden Retriever (Ben's),
+  Tucker the Tank Engine (elias's original tank engine, not a staff member), Tim the Frog; heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
   SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
@@ -101,6 +102,12 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `slime` (a `dragon_fire.gd` shot with `look` "slime", `Abilities.draw_slime`). His `"look": "frog"`
   is `LookArt.draw_frog(..., pose)`: the player passes a leg pose (`_frog_leg_pose()`: crouched for
   the first moment of each jump, then legs stretched out behind; just a look, the jump isn't delayed).
+  Tucker the Tank Engine: perks `"air_dash"`, `"dash_len": 2.5` (each dash 2.5× as long) and `"dash_kill"`
+  (`level.ram_near` smites enemies he dashes into; `hurt()` does nothing mid-dash; bosses aren't rammed) + 1
+  ability `train` (`train_shot.gd`: a toy train that drops to the floor, chugs along it for 3 s (off ledges too),
+  smites enemies it runs into, crashes at walls, and `level.train_hit_boss()` takes a heart off a fighting boss,
+  at most once a second, never while it's asleep/talking/hurt). His `"look": "tank_engine"` is a green engine
+  with a skull on the smokebox.
   Jett's bread is a boomerang (`dragon_fire.gd` `boomerang`: out 0.5 s, back to him, through every
   enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,
@@ -476,7 +483,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   so the new zombie is part of the wave (the skeleton gives no gems).
 - The HUD (`hud.horde`) shows wave, gems earned, hearts (lives) and kills instead.
 
-### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER)
+### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER): RACE or CO-OP
 - `scenes/multiplayer.tscn` (`multiplayer_menu.gd`): username (`Game.username`, saved in `[settings]`;
   `Net.clean_name`, RANDOM NAME for phones), HOST A GAME / JOIN A GAME (6-digit PIN, a number pad for
   phones), the lobby (players; the host taps levels in race order from their unlocked ones; START RACE).
@@ -494,6 +501,17 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   safe/warping and reports the kill), scoreboard, kill feed, the winner panel (host: BACK TO LOBBY).
   The exit portal calls `Net.stage_done()` (next level, or `_finished` → host → `_over`). No gems or
   unlocks from races. Each player runs their own enemies.
+- CO-OP (`Net.kind` "race" or "coop", the host picks it in the lobby (`set_kind`), sent with `_lobby`/`_start`;
+  `Game.mode` stays `"race"`, `hud.coop` is set): `race.gd` turns stomps into a boost (`player.launch(BOOST)`),
+  sets `player.wait_rescue` (a dead skull doesn't respawn by itself) and makes it a bubble (flag 8 in `_skull`)
+  after `BUBBLE_WAIT`: the bubble moves `player.global_position` itself (the skull's collision layer is 0
+  meanwhile, so no gems/portals/keys), a friend within `RESCUE_REACH` sends `Net.rescue` → `player.revive_at`
+  (their position; no `respawned`, so nothing resets). `BUBBLE_TIME` (15 s) or every friend dead → `respawn()`.
+  The exit calls `Net.coop_arrived()` (players' `"exit"` = stage; the skull isn't frozen); the host's
+  `_check_team` sends `_next_stage` or `_over(0)` (winner 0 = team clear). `level._on_boss_defeated` sends
+  `Net.coop_boss_beaten()`; the others' `level.team_beat_boss()` hides and stops the boss (not freed: level 40's
+  Reaper asks it for `drop_point()`) and opens the exit, once `level.cutscene` and `player.frozen` are off.
+  Pause → GO TO A FRIEND (`hud.friend_requested`) `warp_to`s the friend furthest right who's still on the way.
 - Testing: run a local MQTT broker over WebSocket (`npm i aedes ws`; aedes + `ws`'s
   `createWebSocketStream` on `/mqtt`), set `Net.brokers = ["ws://127.0.0.1:8083/mqtt"]`, and run two
   Godot instances (headless works), or a web export in two Playwright pages.

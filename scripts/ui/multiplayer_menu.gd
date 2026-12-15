@@ -1,7 +1,7 @@
 extends Control
 ## MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER): pick a username, then
-## HOST A GAME (you get a PIN and pick the race's levels) or JOIN A GAME (type
-## a PIN). The connection itself is in scripts/net.gd (the `Net` autoload).
+## HOST A GAME (you get a PIN, pick RACE or CO-OP and the levels) or JOIN A
+## GAME (type a PIN). The connection itself is in scripts/net.gd (the `Net` autoload).
 
 const UI = preload("res://scripts/ui/ui.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
@@ -135,7 +135,7 @@ func _build_home_page(center: CenterContainer) -> void:
 	box.add_child(UI.make_title("MULTIPLAYER", 52))
 	_hi_label = UI.make_label("", 22, Config.COLOR_BONE)
 	box.add_child(_hi_label)
-	box.add_child(UI.make_label("Race your friends through the levels!\nStomp them to send them back. First to the end wins.", 15, Config.COLOR_MUTED))
+	box.add_child(UI.make_label("RACE your friends, or team up in CO-OP\nand help each other to the end!", 15, Config.COLOR_MUTED))
 	var host := UI.make_button("HOST A GAME", true, 300)
 	host.pressed.connect(_host)
 	box.add_child(_centered(host))
@@ -261,8 +261,8 @@ func _refresh_lobby() -> void:
 	_level_buttons = []
 	var host := Net.is_host()
 	_lobby_box.add_child(UI.make_title("PIN  %s" % Net.pin, 44))
-	_lobby_box.add_child(UI.make_label("Tell your friends this PIN so they can join!" if host
-		else "You're in! Waiting for the host to start the race.", 15, Config.COLOR_MUTED))
+	_lobby_box.add_child(UI.make_label(("Tell your friends this PIN!   " if host
+		else "You're in! Waiting for the host.   ") + _kind_text(), 15, Config.COLOR_MUTED))
 	# the players
 	var names := HFlowContainer.new()
 	names.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -279,7 +279,7 @@ func _refresh_lobby() -> void:
 	_lobby_box.add_child(names)
 	# the levels
 	if host:
-		_lobby_box.add_child(UI.make_label("Tap levels to add them to the race (in order):", 15, Config.COLOR_ACCENT))
+		_lobby_box.add_child(UI.make_label("Tap levels to add them to the game (in order):", 15, Config.COLOR_ACCENT))
 		var grid := GridContainer.new()
 		grid.columns = GRID_COLUMNS
 		grid.add_theme_constant_override("h_separation", 4)
@@ -309,16 +309,24 @@ func _refresh_lobby() -> void:
 	_lobby_box.add_child(race)
 	var row := _row(_lobby_box)
 	if host:
-		var clear := UI.make_button("CLEAR", false, 120)
+		# race or co-op (the host picks)
+		for k in [["race", "RACE"], ["coop", "CO-OP"]]:
+			var kb := UI.make_button(k[1], Net.kind == k[0], 110)
+			kb.pressed.connect(Net.set_kind.bind(k[0]))
+			row.add_child(kb)
+		var gap := Control.new()
+		gap.custom_minimum_size.x = 24
+		row.add_child(gap)
+		var clear := UI.make_button("CLEAR", false, 110)
 		clear.pressed.connect(func():
 			_picked = []
 			Net.set_levels(_picked))
 		row.add_child(clear)
-		_start_button = UI.make_button("START RACE", true, 240)
+		_start_button = UI.make_button("START CO-OP" if Net.is_coop() else "START RACE", true, 210)
 		_start_button.disabled = Net.levels.is_empty()
 		_start_button.pressed.connect(Net.start_race)
 		row.add_child(_start_button)
-	var leave := UI.make_button("LEAVE", false, 140)
+	var leave := UI.make_button("LEAVE", false, 120)
 	leave.pressed.connect(_back)
 	row.add_child(leave)
 	if host and _start_button and not _start_button.disabled:
@@ -334,7 +342,13 @@ func _race_text() -> String:
 	for i in Net.levels:
 		parts.append(str(int(i) + 1))
 	var word := "level" if Net.levels.size() == 1 else "levels"
-	return "RACE (%d %s):  %s" % [Net.levels.size(), word, "  •  ".join(parts)]
+	return "%s (%d %s):  %s" % ["CO-OP" if Net.is_coop() else "RACE", Net.levels.size(), word, "  •  ".join(parts)]
+
+
+func _kind_text() -> String:
+	if Net.is_coop():
+		return "CO-OP: play as a team and save each other!"
+	return "RACE: first to the end wins!"
 
 
 func _toggle_level(i: int) -> void:

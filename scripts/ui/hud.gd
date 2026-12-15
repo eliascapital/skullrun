@@ -6,6 +6,7 @@ signal restart_requested
 signal next_requested
 signal menu_requested
 signal move_controls_requested
+signal friend_requested  # co-op: GO TO A FRIEND in the pause menu
 
 const UI = preload("res://scripts/ui/ui.gd")
 const SkullArt = preload("res://scripts/skull_art.gd")
@@ -49,6 +50,8 @@ var horde := false
 var custom := false
 ## A multiplayer race (scripts/race.gd): leaving goes back to the multiplayer menu.
 var race := false
+## Co-op (a kind of multiplayer game, scripts/race.gd): GO TO A FRIEND in the pause menu.
+var coop := false
 
 
 func _ready() -> void:
@@ -310,7 +313,11 @@ func _build_pause(root: Control) -> void:
 	var restart := UI.make_button("START AGAIN" if horde else "RESTART LEVEL")
 	restart.pressed.connect(func(): restart_requested.emit())
 	box.add_child(restart)
-	var menu := UI.make_button("BACK TO EDITOR" if custom else "LEAVE RACE" if race else "MAIN MENU")
+	if coop:
+		var friend := UI.make_button("GO TO A FRIEND")
+		friend.pressed.connect(func(): friend_requested.emit())
+		box.add_child(friend)
+	var menu := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "MAIN MENU")
 	menu.pressed.connect(func(): menu_requested.emit())
 	box.add_child(menu)
 	if DisplayServer.is_touchscreen_available():
@@ -335,6 +342,10 @@ func controls_moved() -> void:
 # ---------------------------------------------------------------------
 #  Exit to the main menu
 # ---------------------------------------------------------------------
+func _leave_word() -> String:
+	return "LEAVE GAME" if coop else "LEAVE RACE"
+
+
 func show_exit_confirm(show: bool) -> void:
 	if _is_complete:
 		return
@@ -357,19 +368,21 @@ func _build_exit_confirm(root: Control) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
-	box.add_child(UI.make_title("LEAVE?" if horde else "LEAVE RACE?" if race else "LEAVE LEVEL?", 46))
+	box.add_child(UI.make_title("LEAVE?" if horde else _leave_word() + "?" if race else "LEAVE LEVEL?", 46))
 	var why := "You'll go back to the main menu\nand lose your progress in this level."
 	if horde:
 		why = "You'll go back to the main menu.\nYour gems are already in the bag!"
 	elif custom:
 		why = "You'll go back to the level editor."
+	elif coop:
+		why = "You'll leave the game\nand your team will play on without you."
 	elif race:
 		why = "You'll leave the game\nand the others will race on without you."
 	box.add_child(UI.make_label(why, 16, Config.COLOR_MUTED))
 	_exit_first = UI.make_button("KEEP PLAYING", true)
 	_exit_first.pressed.connect(show_exit_confirm.bind(false))
 	box.add_child(_exit_first)
-	var leave := UI.make_button("BACK TO EDITOR" if custom else "LEAVE RACE" if race else "MAIN MENU")
+	var leave := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "MAIN MENU")
 	leave.pressed.connect(func(): menu_requested.emit())
 	box.add_child(leave)
 
