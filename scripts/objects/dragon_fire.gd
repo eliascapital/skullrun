@@ -4,8 +4,10 @@ extends Node2D
 ## enemies a stomp or ground slam can beat (anything with `slam_hit()`), so
 ## trolls, ghosts, bats, wraiths, the Reaper and the bosses shrug it off.
 ## Stops at walls. Team skin abilities throw it too, with another `look`
-## ("bread", "bone", "potion", "head", or "spit" for what Risaan spits out).
+## ("bread", "bone", "potion", "head", "slime" for Tim the Frog, or "spit"
+## for what Risaan spits out).
 
+const Abilities = preload("res://scripts/abilities.gd")
 const SPEED := 520.0
 const LIFE := 0.9  # about 15 tiles
 const REACH := Vector2(22.0, 26.0)  # how close an enemy must be to get hit
@@ -97,11 +99,22 @@ func _draw() -> void:
 	if _done:
 		# a puff of sparks
 		var k := _age / 0.25
-		var spark := Color("ffb020") if look == "fire" else Color("f6dfa6") if look == "bread" else Color(0.85, 0.85, 0.8)
+		var spark := Color("ffb020") if look == "fire" else Color("f6dfa6") if look == "bread" \
+			else Color("6fe04a") if look == "slime" else Color(0.85, 0.85, 0.8)
 		for i in 8:
 			var a := TAU * i / 8.0
 			var p := Vector2(cos(a), sin(a)) * (6.0 + k * 22.0)
 			draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), Color(spark, 1.0 - k))
+		return
+	if look == "slime":
+		# Tim's slime wobbles instead of spinning, with drops flying off behind
+		for i in 3:
+			var p := Vector2(-direction * (10.0 + i * 7.0), sin(_age * 25.0 + i * 2.0) * 3.0)
+			draw_circle(p, 3.0 - i * 0.7, Color(Color("6fe04a"), 0.8 - i * 0.2))
+		var w := 1.0 + sin(_age * 30.0) * 0.12
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(w, 2.0 - w))
+		Abilities.draw_slime(self, Vector2.ZERO, 1.1, 1.0)
+		draw_set_transform(Vector2.ZERO)
 		return
 	if look != "fire":
 		_draw_thrown()

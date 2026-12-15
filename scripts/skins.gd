@@ -150,7 +150,7 @@ const SKINS := [
 	# ground (just for show); "trail": "gold" = Aiden's golden trail.
 	{"id": "team_skull", "name": "Skull", "team": true, "abilities": ["rain", "jumps", "morph"],
 		"morph": ["team_risaan", "team_jett", "team_aiden", "team_william", "team_cole",
-			"team_joey", "team_calvin", "team_sam", "team_rosie"],
+			"team_joey", "team_calvin", "team_sam", "team_rosie", "team_tim"],
 		"speed": 2.0, "air_dash": true, "no_slow": true,
 		"bone": Color("ece4d0"), "eye": Color("ffd166"), "hat": "", "fx": ""},
 	{"id": "team_risaan", "name": "Risaan the Goat", "team": true, "abilities": ["eat", "bleat"],
@@ -172,6 +172,10 @@ const SKINS := [
 	# Rosie runs fast ("speed" 1.5: faster than everyone but Skull)
 	{"id": "team_rosie", "name": "Rosie the Golden Retriever", "team": true, "abilities": ["poop"], "speed": 1.5,
 		"look": "retriever", "bone": Color("e0a84e"), "eye": Color("ffffff"), "hat": "", "fx": ""},
+	# Tim jumps like a frog: "jump" 1.2 (each jump ×1.2 as fast = about 1.4× as
+	# high) and "air_jumps" 4 (5 jumps before he lands, on every level).
+	{"id": "team_tim", "name": "Tim the Frog", "team": true, "abilities": ["slime"], "jump": 1.2, "air_jumps": 4,
+		"look": "frog", "bone": Color("5cc84a"), "eye": Color("ffd23a"), "hat": "", "fx": ""},
 	# Thomas the Train: a little green tank engine with a skull on his
 	# smokebox. Perks: "air_dash" (dash again and again, anywhere),
 	# "dash_len" (each dash goes this many times as far) and "dash_kill"

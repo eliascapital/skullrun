@@ -21,6 +21,7 @@ const Condiment = preload("res://scripts/objects/condiment.gd")
 const PoopBomb = preload("res://scripts/objects/poop_bomb.gd")
 const TrainShot = preload("res://scripts/objects/train_shot.gd")
 const SkullArt = preload("res://scripts/skull_art.gd")
+const LookArt = preload("res://scripts/look_art.gd")
 
 # --- movement tuning (1 tile = 32 pixels) -----------------------------
 const RUN_SPEED := 250.0
@@ -186,6 +187,11 @@ var _heart_grace := 0.0
 ## how long ago it last popped back (falling again straight away = the checkpoint).
 var _last_ground := Vector2.ZERO
 var _since_pop := 99.0
+## Tim the Frog's leap: counts down from FROG_LEAP after each jump, for his
+## crouch-then-stretch jump pose (just a look, the jump itself isn't delayed).
+const FROG_LEAP := 0.45
+var _frog_t := 0.0
+var _frog_pose := 0.0
 ## Joey's 67 Mode is on.
 var six_seven := false
 
@@ -258,6 +264,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	_squash = _squash.lerp(Vector2.ONE, 12.0 * delta)
+	_frog_t = maxf(_frog_t - delta, 0.0)
 	_update_trail()
 	queue_redraw()
 	if _safe_time > 0.0:
@@ -492,7 +499,10 @@ func _set_abilities() -> void:
 
 ## Jumps the skull gets in the air before landing again: 1 (the double jump)
 ## on levels that have it, 2 for Pepe's "triple" (a triple jump), 0 without.
+## Tim the Frog's "air_jumps" (4) work on every level.
 func _max_air_jumps() -> int:
+	if _skin.has("air_jumps"):
+		return int(_skin["air_jumps"])
 	if not can_double_jump:
 		return 0
 	return 2 if "triple" in abilities else 1
@@ -602,6 +612,9 @@ func _use_ability(id: String) -> void:
 			_toss_condiment()
 		"poop":
 			_throw_poop()
+		"slime":
+			_throw("slime")
+			Sfx.play("stomp", 0.7)
 		"train":
 			_send_train()
 		"sixseven":
@@ -961,11 +974,14 @@ func _wall_jump() -> void:
 
 
 func _jump(v: float) -> void:
-	velocity.y = v * (WEB_JUMP if webbed > 0.0 else 1.0) * _jump_mul
+	velocity.y = v * (WEB_JUMP if webbed > 0.0 else 1.0) * _jump_mul * float(_skin.get("jump", 1.0))
 	_coyote = 0.0
 	_buffer = 0.0
 	_launched = false
 	_squash = Vector2(0.75, 1.3)
+	if _skin.get("look", "") == "frog":
+		_frog_t = FROG_LEAP
+		_squash = Vector2(1.35, 0.7)  # crouch first, the stretch comes as the squash springs back
 
 
 ## Called by jump pads.
@@ -1325,6 +1341,9 @@ func _draw() -> void:
 		# Jett the Scarecrow, small enough to fit the skull's body
 		draw_set_transform(body_offset + Vector2(0, -5.0 * g), lean, body_scale * 0.36)
 		Jett.draw_jett(self, facing, _time, 0.0, false, 0, true)
+	elif _skin.get("look", "") == "frog":
+		LookArt.draw_frog(self, Vector2(0, 0.5), 12.5, Skins.bone_color(_skin, _time),
+			eye if eye.a > 0.0 else Skins.eye_color(_skin, _time), _time, facing, _frog_leg_pose())
 	else:
 		Skins.draw_skin(self, Vector2(0, 0.5), 12.5, _skin, _time, facing, eye)
 		if _mouth > 0.0:
@@ -1344,6 +1363,19 @@ func _draw() -> void:
 		for s in [-1.0, 1.0]:
 			var tip := Vector2(s * 20.0, -26.0)
 			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-s * 6.0, -4.0), tip + Vector2(-s * 6.0, 4.0)]), red)
+
+
+## Tim the Frog's legs: -1 crouched, 0 sitting, 1 stretched out behind him.
+## A jump starts crouched, then kicks out straight; falling, they tuck back in.
+func _frog_leg_pose() -> float:
+	var want := 0.0
+	if _frog_t > 0.0:
+		var k := 1.0 - _frog_t / FROG_LEAP
+		want = -1.0 if k < 0.15 else 1.0
+	elif not is_on_floor():
+		want = 1.0 if velocity.y * gravity_dir < 0.0 else 0.35
+	_frog_pose = move_toward(_frog_pose, want, 0.34)
+	return _frog_pose
 
 
 ## White silk strands wrapped round the skull (`a` fades them in and out).
