@@ -234,6 +234,16 @@ const THEMES := {
 		"hazard": Color("e8e4f0"), "liquid": Color("b65cff"),
 		"moon": false, "scenery": "nest", "style": "web",
 	},
+	# The Reaper's clockworks under the spiders' nest: levers, red and blue
+	# blocks and spinning cogs (levels 71-75)
+	"clockwork": {
+		"sky_top": Color("0b0806"), "sky_bottom": Color("2a1c12"),
+		"far": Color("1a120c"), "near": Color("221810"),
+		"tile": Color("4c4a50"), "tile_dark": Color("333137"), "tile_light": Color("6a6870"),
+		"tile_top": Color("e0a050"), "platform": Color("8a6a3a"),
+		"hazard": Color("e8e0d4"), "liquid": Color("ff8a2a"),
+		"moon": false, "scenery": "clockwork", "style": "metal",
+	},
 }
 
 const DEFAULT_THEME := "crypt"

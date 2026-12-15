@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 70 levels, seven bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 75 levels, seven bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -27,7 +27,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, and Alexandra the Unicorn, Ben the Zombie and King Goliath as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, and Alexandra the Unicorn, Ben the Zombie and King Goliath as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -112,7 +112,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,
   and PLAY / BACK return in `"builder"` mode, which counts like the real level.
-- **New map character:** add it to the level editor's palette too (`TABS` in
+- **New map character:** add it to `LevelData.KNOWN_CHARS` and the level editor's palette too (`TABS` in
   `scripts/ui/editor_icons.gd`, with a picture in `draw_object` or `draw_cell`, and its
   `offset`/`bounds` if it isn't one tile big). Story-only characters (`$`, `&`, `q`, `r`, `@`) stay out.
 - **THE HORDE:** new kinds of horde enemies go in `KINDS` in `scripts/horde.gd` (skeletons,
@@ -459,6 +459,27 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   AIM 1 s, LOCK 0.35 s, FIRE 0.45 s; confuses for 5 s (`player.confuse`, LEFT/RIGHT swapped) or kills a
   webbed skull). Everything he makes is in group `boss_projectile` and is cleared on a hit or a reset.
   Level 70's arena is 32 wide with the ceiling 12 tiles up.
+
+### Levels 71–75 (theme `clockwork`: the Reaper's clockworks under the nest)
+- Theme `clockwork`: iron plates, brass tops, molten orange `~`, no moon, `"style": "metal"`
+  (`TileChunk._draw_metal_block`: rivets, vents, a brass trim with hazard stripes; rects only). Scenery
+  `clockwork`: a cave roof and big gears (`Scenery._gear`) far off; pipes, hourglasses and pendulums near.
+  Like the nest: 2-row ceiling, floor at row 18. No boss (the next one is at 80).
+- `{` red / `}` blue blocks (`switch_blocks.gd`, one node for all of them, `level.switch_blocks`): only
+  one colour is solid (`red_on`, true at the start); the other is a dotted outline. One collision shape per
+  run in a row, switched with `set_deferred("disabled")`. A shape that turns solid with the skull inside
+  waits in `_pending` until the skull is out. `level.is_solid_at` follows the state. `save()` on every
+  checkpoint, `restore()` on respawn. Not drawn by `TileChunk`; Calvin can't paint them.
+- `/` lever (`lever.gd`): an Area2D (24×48, half a tile taller than its cell); entering it calls
+  `switch_blocks.flip()` (0.35 s cooldown); it points left/red or right/blue. Floor levers go right in
+  front of the wall they open, under a low roof or on a post you land on (a hop sails over a lone
+  floor lever: a test run did exactly that before a lava pit). Bridges sit flush with the floor (lava
+  one row lower). `check_level.py`/`s_times.py` keep a `flip` per search state (`Level.levers_touching`).
+- `l` cog (`cog.gd`, `draw_cog`): rolls clockwise round the outline of the solid ground next to it
+  (`SOLID` "#Im=*", picked below, above, left, right), `GAP` 15 px out, round outer corners, `SPEED`
+  95 px/s, hurts on touch (`HIT` 12), can't be stomped. The outline is of everything joined to that
+  block, so only put cogs by floating islands (3×1 stepping stones, or blocks hanging one row over a
+  floor = gates). In `Abilities.MOBS`; `s_times.py` adds `COG_TIME` per cog.
 
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then

@@ -62,6 +62,9 @@ const WebPatch = preload("res://scripts/objects/web_patch.gd")
 const SpiderEgg = preload("res://scripts/objects/spider_egg.gd")
 const BlackWidow = preload("res://scripts/objects/black_widow.gd")
 const Spider = preload("res://scripts/objects/spider.gd")
+const SwitchBlocks = preload("res://scripts/objects/switch_blocks.gd")
+const Lever = preload("res://scripts/objects/lever.gd")
+const Cog = preload("res://scripts/objects/cog.gd")
 const Horde = preload("res://scripts/horde.gd")
 const Pet = preload("res://scripts/objects/pet.gd")
 const Race = preload("res://scripts/race.gd")
@@ -98,6 +101,8 @@ var trolls: Array = []
 var stalactites: Array = []
 var fake_walls: Node2D
 var vanish_blocks: Node2D
+var switch_blocks: SwitchBlocks  # red `{` and blue `}` blocks, flipped by levers `/`
+var cogs: Array = []
 var cages: Array = []  # baby unicorns locked up in the Reaper's castle (level 50)
 var cracked := {}  # Vector2i cell -> cracked block
 var keys: Array = []  # keys `+` (key.gd)
@@ -264,6 +269,8 @@ func is_solid_at(world_pos: Vector2) -> bool:
 	if y >= height:
 		return true
 	var c: String = (grid[y] as String)[x]
+	if c == "{" or c == "}":
+		return switch_blocks != null and switch_blocks.is_on(c)
 	return c == "#" or c == "-" or c == "X" or c == "I" or c == "H" or c == "m" or c == "?" or c == "=" or c == "*"
 
 
@@ -415,6 +422,12 @@ func _build_objects() -> Vector2:
 	objects.name = "Objects"
 	add_child(objects)
 	var signs: Dictionary = data["signs"]
+	for row in grid:
+		if (row as String).contains("{") or (row as String).contains("}") or (row as String).contains("/"):
+			switch_blocks = SwitchBlocks.new()
+			switch_blocks.grid = grid
+			add_child(switch_blocks)
+			break
 	var warps := {}  # letter -> portals
 	var chase_from := -1.0
 	var chase_to := -1.0
@@ -697,6 +710,17 @@ func _build_objects() -> Vector2:
 					bw.level = self
 					objects.add_child(bw)
 					widows.append(bw)
+				"/":
+					var lv := Lever.new()
+					lv.position = center
+					lv.blocks = switch_blocks
+					objects.add_child(lv)
+				"l":
+					var cg := Cog.new()
+					cg.position = center
+					cg.grid = grid
+					objects.add_child(cg)
+					cogs.append(cg)
 				"$":
 					var cpic := CollabPicture.new()
 					cpic.position = center
@@ -819,6 +843,11 @@ func _build_player(start: Vector2) -> void:
 		st.player = player
 	for sd in spiders:
 		sd.player = player
+	for cg in cogs:
+		cg.player = player
+	if switch_blocks:
+		switch_blocks.player = player
+		player.respawned.connect(switch_blocks.restore)
 	for ky in keys:
 		ky.player = player
 	if not keys.is_empty():
@@ -870,6 +899,8 @@ func _on_gem_collected() -> void:
 
 func _on_checkpoint(cp: Node2D) -> void:
 	player.respawn_point = cp.global_position
+	if switch_blocks:
+		switch_blocks.save()
 
 
 ## One reverse-gravity zone per connected patch of `:` cells (covering the

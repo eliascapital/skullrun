@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 70 levels,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 75 levels,
 collect soul gems, face seven bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
@@ -126,6 +126,11 @@ menu (it asks first).
 | 68 | Widow Run | Black widows chase you, even up a wall-jump shaft. Slam one through cracked rock, or outrun them |
 | 69 | The Royal Nursery | Eggs, widows, webs and spiders together, and a key in the den under the rock |
 | 70 | King of the Nest | **Boss**: **King Goliath of the Nest**, the giant spider king. Dodge his webs and poison spit, then his eggs, brain beam, silk cage and fang smash in NEST MODE. Jump on him while he refills his silk, 5 times! |
+| 71 | Flip the Switch | Down in **the Reaper's clockworks**. Run into a **lever** to swap the **red and blue blocks**: only one colour is solid at a time. Lever walls, a lever bridge, lever stairs and lever posts over lava |
+| 72 | Cog Works | **Cogs** roll round and round their islands: hop over lava on cog islands, run under cog gates, cross a lever bridge under more cogs |
+| 73 | Tick Tock Tower | Lever steps past a bat, a lever window, a cog gate over a red bridge, a cog island with a lever on top and a wall-jump up the clock tower |
+| 74 | Key to the Clock | Skeletons, a key carried through a lever and under a cog gate, lever bridges past ghosts, and a jump pad under a red trapdoor |
+| 75 | The Great Clock | Everything together: spider gates, lever steps past a bat, cog gates over a lever bridge, the lever tunnel and the great clock's cog islands |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -233,6 +238,16 @@ knocks out a skull that's stuck in a web), traps you in a flashing **silk cage**
 and you're out) and **smashes his fangs** into the floor, sending fireballs both ways. After every
 three attacks he's out of silk and crouches down to refill: jump on him then. Five hits.
 
+### The Reaper's clockworks (levels 71–75)
+
+Under the spiders' nest the skull finds **the Reaper's clockworks**: iron plates, huge turning gears
+and giant hourglasses that tick away the time of every soul. Here the blocks come in two colours,
+**red** and **blue**, and only one colour is solid at a time (red at the start; the other one is
+just a dotted outline). Run into a **lever** and they swap! Every lever flips all of them, so think
+before you touch one. **Cogs** with sharp teeth roll round and round the edge of their blocks:
+along the top, down the side, upside down along the bottom and back up. Don't touch them: wait
+until one rolls out of the way, then hop onto its island or run under it.
+
 ### THE HORDE (GAMEMODE on the title screen)
 
 **GAMEMODE** has three choices: **CLASSIC** (the levels, the same as PLAY), **THE HORDE** and **MULTIPLAYER**.
@@ -337,7 +352,7 @@ scripts/skins.gd       skull skins: the shop list, hats, and their drawing code
 scripts/pixel_skins.gd the pixel-art pack skins (Medieval Pack, The Skullsons, Meme Pack)
 scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
-levels/                level_01.txt … level_70.txt, and horde.txt (THE HORDE's arena)
+levels/                level_01.txt … level_75.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
 scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues

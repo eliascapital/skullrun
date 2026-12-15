@@ -446,6 +446,44 @@ func _draw() -> void:
 					var wy := ground - rng.randf_range(10, 40)
 					for k in 5:
 						draw_line(Vector2(wx, wy), Vector2(wx + (k - 2) * 40.0, wy - rng.randf_range(70, 130)), Color(thread, 0.35), 1.5)
+		"clockwork":
+			# the Reaper's clockworks: huge gears far off, pipes, hourglasses
+			# and swinging pendulums up close
+			if depth < 0.5:
+				_cave_roof(rng)
+				for i in 5:
+					var c := Vector2((i + 0.5) * SEGMENT / 5.0 + rng.randf_range(-50, 50), rng.randf_range(h * 0.3, h * 0.75))
+					_gear(c, rng.randf_range(60, 120), rng.randi_range(9, 14), color.lightened(0.06))
+			else:
+				var pc := color.lightened(0.1)
+				for i in 2:
+					# a long pipe with joints, along the wall
+					var y := rng.randf_range(h * 0.25, h * 0.55)
+					draw_rect(Rect2(0, y, SEGMENT, 12), pc)
+					for k in 8:
+						draw_rect(Rect2(k * SEGMENT / 8.0 + 20, y - 3, 10, 18), pc)
+				for i in 3:
+					# a big hourglass: every soul's time, ticking away
+					var x := rng.randf_range(40, SEGMENT - 40)
+					var base := ground - rng.randf_range(0, 20)
+					var hh := rng.randf_range(70, 100)
+					draw_rect(Rect2(x - 26, base - hh - 8, 52, 8), pc)
+					draw_rect(Rect2(x - 26, base - 8, 52, 8), pc)
+					draw_colored_polygon(PackedVector2Array([Vector2(x - 20, base - hh), Vector2(x + 20, base - hh),
+						Vector2(x + 3, base - hh * 0.5), Vector2(x + 20, base - 8), Vector2(x - 20, base - 8),
+						Vector2(x - 3, base - hh * 0.5)]), color.darkened(0.2))
+					draw_colored_polygon(PackedVector2Array([Vector2(x - 12, base - 8), Vector2(x + 12, base - 8),
+						Vector2(x, base - 26)]), Color(Color("e0a050"), 0.25))
+					draw_line(Vector2(x, base - hh * 0.5), Vector2(x, base - 26), Color(Color("e0a050"), 0.25), 1.5)
+				for i in 2:
+					# a pendulum hanging from the roof
+					var x := rng.randf_range(0, SEGMENT)
+					var l := rng.randf_range(160, 260)
+					var a := rng.randf_range(-0.25, 0.25)
+					var bob := Vector2(x, -10) + Vector2(sin(a), cos(a)) * l
+					draw_line(Vector2(x, -10), bob, pc, 3.0)
+					draw_circle(bob, 18.0, pc)
+					draw_circle(bob, 8.0, Color(Color("e0a050"), 0.18))
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)
@@ -465,6 +503,25 @@ func _cave_roof(rng: RandomNumberGenerator) -> void:
 		var slen := rng.randf_range(30, 120) * (0.6 + depth * 0.6)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - w, 20), Vector2(x + w, 20), Vector2(x + w * 0.3, 20 + slen * 0.4),
 			Vector2(x, 20 + slen)]), color)
+
+
+## A gear: a ring of square teeth round a wheel with spokes and a hub.
+func _gear(c: Vector2, r: float, teeth: int, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for k in teeth:
+		var a0 := TAU * k / teeth
+		var w := TAU / teeth
+		pts.append(c + Vector2.from_angle(a0) * r)
+		pts.append(c + Vector2.from_angle(a0 + w * 0.12) * (r + 14.0))
+		pts.append(c + Vector2.from_angle(a0 + w * 0.42) * (r + 14.0))
+		pts.append(c + Vector2.from_angle(a0 + w * 0.54) * r)
+	draw_colored_polygon(pts, col)
+	draw_arc(c, r * 0.72, 0, TAU, 32, color.darkened(0.25), r * 0.16)
+	for k in 5:
+		var a := TAU * k / 5.0
+		draw_line(c, c + Vector2.from_angle(a) * r * 0.66, color.darkened(0.25), r * 0.1)
+	draw_circle(c, r * 0.2, color.darkened(0.25))
+	draw_circle(c, r * 0.08, col)
 
 
 ## A big round spider web centred on `c`: spokes, then a spiral of sagging rings.

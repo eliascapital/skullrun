@@ -25,6 +25,7 @@ func _ready() -> void:
 	_streams["death"] = _make([[400, 60, 0.4, "saw", 0.3], [100, 40, 0.2, "noise", 0.3]])
 	_streams["checkpoint"] = _make([[523, 523, 0.08, "triangle", 0.35], [659, 659, 0.08, "triangle", 0.35], [784, 784, 0.16, "triangle", 0.35]])
 	_streams["stomp"] = _make([[300, 80, 0.12, "noise", 0.3], [220, 440, 0.08, "square", 0.2]])
+	_streams["lever"] = _make([[220, 120, 0.05, "noise", 0.3], [660, 660, 0.06, "square", 0.2], [990, 990, 0.09, "square", 0.2]])
 	_streams["bounce"] = _make([[200, 900, 0.2, "triangle", 0.4]])
 	_streams["crumble"] = _make([[180, 60, 0.25, "noise", 0.2]])
 	_streams["win"] = _make([[523, 523, 0.1, "square", 0.2], [659, 659, 0.1, "square", 0.2], [784, 784, 0.1, "square", 0.2], [1046, 1046, 0.3, "square", 0.2]])

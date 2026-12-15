@@ -90,6 +90,9 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 	if colors.get("style", "") == "stone":
 		_draw_stone_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		return
+	if colors.get("style", "") == "metal":
+		_draw_metal_block(ci, g, x, y, p, colors, exposed_top, alpha)
+		return
 	if colors.get("style", "") == "web":
 		_draw_stone_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		_draw_webbing(ci, g, x, y, p, colors, exposed_top, alpha)
@@ -243,6 +246,62 @@ static func _draw_stone_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vecto
 			var cx := 8.0 + d % 16
 			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(cx - 3, 0), p + Vector2(cx + 3, 0),
 				p + Vector2(cx + 1, -8), p + Vector2(cx - 1, -9)]), Color(top.lightened(0.3), alpha))
+
+
+## The Reaper's clockworks: iron plates with rivets, a brass trim on top and
+## the odd hot little vent. Rectangles only (cheap), and deep plates stay plain.
+static func _draw_metal_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,
+		exposed_top: bool, alpha: float) -> void:
+	var tile: Color = colors["tile"]
+	var dark: Color = colors["tile_dark"]
+	var light: Color = colors["tile_light"]
+	var top: Color = colors["tile_top"]
+	var h := cell_hash(x, y)
+	var open_l := not is_solid_cell(g, x - 1, y)
+	var open_r := not is_solid_cell(g, x + 1, y)
+	var open_b := not is_solid_cell(g, x, y + 1)
+	var near := exposed_top or open_l or open_r or open_b or not is_solid_cell(g, x, y - 2) \
+		or not is_solid_cell(g, x - 2, y) or not is_solid_cell(g, x + 2, y)
+	if not near:
+		# deep inside the machine: plain dark plates
+		ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark, alpha))
+		if (x + y * 2) % 4 == 0:
+			ci.draw_rect(Rect2(p + Vector2(3, 3), Vector2(2, 2)), Color(tile, alpha))
+		return
+	# one plate per cell, every other one a touch lighter
+	var base := tile if (x + y) % 2 == 0 else tile.lerp(dark, 0.3)
+	ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark.darkened(0.25), alpha))
+	ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, T - 2)), Color(base, alpha))
+	ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, 2)), Color(base.lightened(0.12), alpha))
+	# rivets in the corners
+	var rivet := Color(light.lightened(0.1), alpha)
+	for c in [Vector2(4, 5), Vector2(26, 5), Vector2(4, 25), Vector2(26, 25)]:
+		ci.draw_rect(Rect2(p + c, Vector2(3, 3)), rivet)
+		ci.draw_rect(Rect2(p + c + Vector2(1, 2), Vector2(2, 1)), Color(dark.darkened(0.3), alpha))
+	# a vent slot on some plates, glowing faintly
+	if h % 5 == 0:
+		for k in 3:
+			ci.draw_rect(Rect2(p + Vector2(10, 11 + k * 4), Vector2(12, 2)), Color(dark.darkened(0.4), alpha))
+		ci.draw_rect(Rect2(p + Vector2(11, 12), Vector2(10, 1)), Color(colors["liquid"], 0.35 * alpha))
+	# edges
+	if open_l:
+		ci.draw_rect(Rect2(p, Vector2(3, T)), Color(light, alpha))
+	if open_r:
+		ci.draw_rect(Rect2(p + Vector2(T - 3, 0), Vector2(3, T)), Color(dark.darkened(0.35), alpha))
+	if open_b:
+		ci.draw_rect(Rect2(p + Vector2(0, T - 4), Vector2(T, 4)), Color(dark.darkened(0.35), alpha))
+		if h % 3 == 0:
+			# a drip of oil under a ceiling
+			ci.draw_rect(Rect2(p + Vector2(6 + h % 18, T), Vector2(2, 3 + h % 4)), Color(0.08, 0.06, 0.05, alpha))
+	# a brass trim on top with hazard stripes here and there
+	if exposed_top:
+		ci.draw_rect(Rect2(p, Vector2(T, 6)), Color(top.darkened(0.3), alpha))
+		ci.draw_rect(Rect2(p, Vector2(T, 4)), Color(top, alpha))
+		ci.draw_rect(Rect2(p, Vector2(T, 1)), Color(top.lightened(0.35), alpha))
+		if h % 4 == 1:
+			for k in 4:
+				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(k * 8, 6), p + Vector2(k * 8 + 4, 6),
+					p + Vector2(k * 8 + 6, 9), p + Vector2(k * 8 + 2, 9)]), Color(0.1, 0.08, 0.06, 0.6 * alpha))
 
 
 ## The spiders' nest: rock (drawn by _draw_stone_block) wrapped in silk.

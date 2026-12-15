@@ -15,13 +15,14 @@ const MAX_PIXELS := 48
 ## Map characters that can't be painted: the start, the chase markers, signs,
 ## portals other than the first, invisible blocks, gravity zones, vanishing
 ## blocks and hidden magma (it looks like ground, so it uses the ground's).
-const SKIP := "PYZbcdefgh*:?m1"
+## Red and blue blocks are left out too (switch_blocks.gd draws them).
+const SKIP := "PYZbcdefgh*:?m1{}"
 ## Enemies that turn up during a level (hatched, zombified, THE HORDE...):
 ## script file name -> the map character whose painting they wear.
 const KIND_CHAR := {
 	"skeleton": "S", "skeleton_guard": "D", "ghost": "G", "bat": "B", "spider": "s", "wraith": "R",
 	"witch": "Q", "snake": "N", "olive": "U", "troll": "t", "horse_rider": "k", "zombie": "z",
-	"gremlin": "i", "spider_egg": "0", "black_widow": "y", "skull_spitter": "T",
+	"gremlin": "i", "spider_egg": "0", "black_widow": "y", "skull_spitter": "T", "cog": "l",
 }
 
 static var _cache := {}
