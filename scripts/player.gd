@@ -175,8 +175,8 @@ var _speed := 1.0
 var _jump_mul := 1.0
 var _air_dash := false
 var _no_slow := false
-var _dash_len := 1.0  # Tucker: each dash goes this many times as far
-var _dash_kill := false  # Tucker: enemies he dashes into are beaten
+var _dash_len := 1.0  # Thomas: each dash goes this many times as far
+var _dash_kill := false  # Thomas: enemies he dashes into are beaten
 ## Sam the Ham's lives (Three Lives): a hit takes one, and he only really
 ## dies when they're all gone. Full again after a respawn.
 const HEARTS := 3
@@ -378,7 +378,7 @@ func _physics_process(delta: float) -> void:
 		_dash_time -= delta
 		velocity = Vector2(_dash_dir * DASH_SPEED * _speed, 0.0)
 		if _dash_kill:
-			_level_call("ram_near", [global_position, 18.0])  # Tucker runs them over
+			_level_call("ram_near", [global_position, 18.0])  # Thomas runs them over
 		if _dash_time <= 0.0:
 			velocity.x = _dash_dir * RUN_SPEED * _speed
 	else:
@@ -730,7 +730,7 @@ func _throw_poop() -> void:
 	Sfx.play("bark", 1.0)
 
 
-## Tucker's Little Train: it drops to the floor and chugs off the way he faces.
+## Thomas's Little Train: it drops to the floor and chugs off the way he faces.
 func _send_train() -> void:
 	var t := TrainShot.new()
 	t.dir = facing
@@ -1084,7 +1084,7 @@ func hurt() -> void:
 	if is_safe() or is_warping() or is_invincible() or _rush_time > 0.0:
 		return
 	if _dash_kill and _dash_time > 0.0:
-		return  # Tucker mid-dash: he runs them over instead
+		return  # Thomas mid-dash: he runs them over instead
 	if unseen and _level_call("boss_fight_on", []):
 		die()
 	elif not unseen:

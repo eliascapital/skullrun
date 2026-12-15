@@ -488,7 +488,7 @@ static func draw_frog(ci: CanvasItem, c: Vector2, r: float, green: Color, eye: C
 	ci.draw_polyline(PackedVector2Array([m0, m1, m2]), ink, maxf(1.0, r * 0.07))
 
 
-## Tucker the Tank Engine: a little green tank engine seen from the side,
+## Thomas the Train: a little green tank engine seen from the side,
 ## driving the way he faces, with a cheeky skull on the front of his
 ## smokebox, a puffing chimney and three red wheels.
 static func _draw_tank_engine(ci: CanvasItem, c: Vector2, r: float, body: Color, eye: Color, time: float,

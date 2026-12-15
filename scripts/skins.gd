@@ -176,11 +176,11 @@ const SKINS := [
 	# high) and "air_jumps" 4 (5 jumps before he lands, on every level).
 	{"id": "team_tim", "name": "Tim the Frog", "team": true, "abilities": ["slime"], "jump": 1.2, "air_jumps": 4,
 		"look": "frog", "bone": Color("5cc84a"), "eye": Color("ffd23a"), "hat": "", "fx": ""},
-	# Tucker the Tank Engine: a little green tank engine with a skull on his
+	# Thomas the Train: a little green tank engine with a skull on his
 	# smokebox. Perks: "air_dash" (dash again and again, anywhere),
 	# "dash_len" (each dash goes this many times as far) and "dash_kill"
 	# (enemies he dashes into are beaten, and they can't hurt him mid-dash).
-	{"id": "team_tucker", "name": "Tucker the Tank Engine", "team": true, "abilities": ["train"],
+	{"id": "team_tucker", "name": "Thomas the Train", "team": true, "abilities": ["train"],
 		"air_dash": true, "dash_len": 2.5, "dash_kill": true,
 		"look": "tank_engine", "bone": Color("2e9e5b"), "eye": Color("ffd166"), "hat": "", "fx": ""},
 ]
