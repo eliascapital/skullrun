@@ -18,6 +18,7 @@ extends RefCounted
 ##   hint           what the HUD shows instead of a key letter
 
 const PoopBomb = preload("res://scripts/objects/poop_bomb.gd")
+const TrainShot = preload("res://scripts/objects/train_shot.gd")
 
 const LIST := {
 	"fire": {"name": "Dragon fire", "how": "Press C to breathe fire!", "cooldown": 15.0},
@@ -55,6 +56,8 @@ const LIST := {
 		"key": false, "hint": "x3"},
 	"poop": {"name": "Exploding Poop", "how": "Throw poop that goes BOOM and leaves a pool of acid that hurts enemies!",
 		"cooldown": 0.9},
+	"train": {"name": "Little Train", "how": "TOOT TOOT! A little train chugs along the floor and crashes into enemies. It even hurts bosses!",
+		"cooldown": 1.5},
 }
 
 ## The input action for each key slot, and what the HUD calls it.
@@ -239,6 +242,8 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 		"poop":
 			ci.draw_rect(Rect2(c + Vector2(-9, 6) * s, Vector2(18, 3) * s), Color(PoopBomb.ACID, a))
 			PoopBomb.draw_poop(ci, c + Vector2(0, -0.5) * s, 0.85 * s, a)
+		"train":
+			TrainShot.draw_train(ci, c + Vector2(0, 9) * s, 0.62 * s, 0.0, a)
 		_:
 			ci.draw_circle(c, 5.0 * s, Color(Config.COLOR_GOLD, a))
 
