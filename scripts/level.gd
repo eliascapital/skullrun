@@ -1166,7 +1166,7 @@ class PetStandIn extends Node2D:
 		pass
 
 
-## Tucker the Tank Engine (his dash and his Little Train): every enemy near
+## Thomas the Train (his dash and his Little Train): every enemy near
 ## `pos` is beaten for good. Bosses aren't (only the train hurts them).
 func ram_near(pos: Vector2, r: float) -> void:
 	for o in mobs():
@@ -1175,7 +1175,7 @@ func ram_near(pos: Vector2, r: float) -> void:
 			Sfx.play("stomp", 1.3)
 
 
-## Tucker's Little Train crashing into the boss: takes one heart, like a
+## Thomas's Little Train crashing into the boss: takes one heart, like a
 ## stomp. Only while the boss is fighting (not asleep, talking, already hurt
 ## or beaten), and at most once every TRAIN_GAP seconds. `pos` = the middle of
 ## the train. True if it hit.

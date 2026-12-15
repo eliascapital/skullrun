@@ -422,7 +422,7 @@ static func _draw_retriever(ci: CanvasItem, c: Vector2, r: float, gold: Color, e
 		h + Vector2(-s * r * 0.3, r * 0.35 + sin(time * 6.0) * r * 0.04), h + Vector2(-s * r * 0.08, r * 0.15)]), gold_dark)
 
 
-## Tucker the Tank Engine: a little green tank engine seen from the side,
+## Thomas the Train: a little green tank engine seen from the side,
 ## driving the way he faces, with a cheeky skull on the front of his
 ## smokebox, a puffing chimney and three red wheels.
 static func _draw_tank_engine(ci: CanvasItem, c: Vector2, r: float, body: Color, eye: Color, time: float,
