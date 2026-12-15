@@ -31,6 +31,8 @@ static func draw(ci: CanvasItem, c: Vector2, r: float, look_id: String, bone: Co
 			_draw_ham(ci, c, r, eye, time, look)
 		"retriever":
 			_draw_retriever(ci, c, r, bone, eye, time, look)
+		"tank_engine":
+			_draw_tank_engine(ci, c, r, bone, eye, time, look)
 		_:
 			SkullArt.draw_skull(ci, c, r, bone, eye, look)
 
@@ -418,3 +420,67 @@ static func _draw_retriever(ci: CanvasItem, c: Vector2, r: float, gold: Color, e
 	ci.draw_circle(h + Vector2(s * r * 0.16, -r * 0.16), r * 0.04, eye)
 	ci.draw_colored_polygon(PackedVector2Array([h + Vector2(-s * r * 0.05, -r * 0.38), h + Vector2(-s * r * 0.42, -r * 0.15),
 		h + Vector2(-s * r * 0.3, r * 0.35 + sin(time * 6.0) * r * 0.04), h + Vector2(-s * r * 0.08, r * 0.15)]), gold_dark)
+
+
+## Tucker the Tank Engine: a little green tank engine seen from the side,
+## driving the way he faces, with a cheeky skull on the front of his
+## smokebox, a puffing chimney and three red wheels.
+static func _draw_tank_engine(ci: CanvasItem, c: Vector2, r: float, body: Color, eye: Color, time: float,
+		look: float) -> void:
+	var d := -1.0 if look < -0.05 else 1.0  # which way he faces
+	var body_dark := body.darkened(0.35)
+	var trim := Color("ffd166")
+	var red := Color("d63a2f")
+	var dark := Color("1a1a22")
+	var bone := Color("ece4d0")
+	var bob := absf(sin(time * 9.0)) * r * 0.03
+	var o := c + Vector2(0, -bob - r * 0.12)
+	var p := func(x: float, y: float) -> Vector2: return o + Vector2(d * x * r, y * r)
+	var box := func(x0: float, y0: float, x1: float, y1: float, col: Color) -> void:
+		var a: Vector2 = p.call(x0, y0)
+		var b: Vector2 = p.call(x1, y1)
+		ci.draw_rect(Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)), (b - a).abs()), col)
+	# cab at the back: roof, window, a gold star on the side
+	box.call(-1.1, -0.85, -0.25, 0.45, body_dark)
+	box.call(-1.04, -0.78, -0.31, 0.42, body)
+	box.call(-0.92, -0.62, -0.5, -0.2, Color("bfe9ff"))
+	box.call(-1.2, -1.02, -0.18, -0.8, dark)
+	var st: Vector2 = p.call(-0.7, 0.12)
+	var star := PackedVector2Array()
+	for i in 10:
+		var a := -PI * 0.5 + i * PI / 5.0
+		star.append(st + Vector2(cos(a), sin(a)) * r * (0.2 if i % 2 == 0 else 0.09))
+	ci.draw_colored_polygon(star, trim)
+	# the tank, with gold bands
+	box.call(-0.28, -0.42, 0.55, 0.42, body_dark)
+	box.call(-0.26, -0.38, 0.55, 0.4, body)
+	box.call(-0.26, -0.38, 0.55, -0.26, body.lightened(0.25))
+	for x in [0.0, 0.3]:
+		box.call(x, -0.38, x + 0.08, 0.4, trim)
+	# chimney, puffing smoke
+	box.call(0.22, -0.95, 0.42, -0.4, dark)
+	box.call(0.16, -1.05, 0.48, -0.92, dark)
+	for i in 3:
+		var k := fmod(time * 1.4 + i / 3.0, 1.0)
+		ci.draw_circle(p.call(0.32 - k * 0.6, -1.15 - k * 0.6), r * (0.12 + k * 0.16), Color(1, 1, 1, 0.5 * (1.0 - k)))
+	# footplate, buffer beam and buffers
+	box.call(-1.15, 0.42, 1.15, 0.56, red)
+	box.call(1.12, 0.36, 1.24, 0.5, dark)
+	# wheels (spokes turn as he chugs)
+	for x in [-0.72, 0.0, 0.72]:
+		var wc: Vector2 = p.call(x, 0.78)
+		ci.draw_circle(wc, r * 0.29, dark)
+		ci.draw_circle(wc, r * 0.2, red)
+		ci.draw_circle(wc, r * 0.07, trim)
+		var sp := Vector2(cos(time * 8.0 * d), sin(time * 8.0 * d)) * r * 0.2
+		ci.draw_line(wc - sp, wc + sp, dark, maxf(1.0, r * 0.05))
+	ci.draw_line(p.call(-0.72, 0.7), p.call(0.72, 0.7), Color("b8b8c8"), maxf(1.0, r * 0.08))
+	# smokebox at the front, and his face: a little skull
+	var face: Vector2 = p.call(0.82, -0.02)
+	ci.draw_circle(face, r * 0.52, Color("3a3a46"))
+	ci.draw_circle(face, r * 0.44, bone)
+	for side: float in [-1.0, 1.0]:
+		var e := face + Vector2(side * r * 0.17 + d * r * 0.05, -r * 0.06)
+		ci.draw_circle(e, r * 0.12, dark)
+		ci.draw_circle(e + Vector2(d * r * 0.03, 0), r * 0.05, eye)
+	ci.draw_arc(face + Vector2(d * r * 0.04, r * 0.12), r * 0.18, 0.3, PI - 0.3, 8, dark, maxf(1.0, r * 0.07))

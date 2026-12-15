@@ -1127,6 +1127,50 @@ class PetStandIn extends Node2D:
 		pass
 
 
+## Tucker the Tank Engine (his dash and his Little Train): every enemy near
+## `pos` is beaten for good. Bosses aren't (only the train hurts them).
+func ram_near(pos: Vector2, r: float) -> void:
+	for o in mobs():
+		if _mob_close(o, pos, r):
+			smite(o)
+			Sfx.play("stomp", 1.3)
+
+
+## Tucker's Little Train crashing into the boss: takes one heart, like a
+## stomp. Only while the boss is fighting (not asleep, talking, already hurt
+## or beaten), and at most once every TRAIN_GAP seconds. `pos` = the middle of
+## the train. True if it hit.
+const TRAIN_GAP := 1.0
+const TRAIN_SKIP := ["WAIT", "HALL", "SCENE", "SLEEP", "INTRO", "HURT", "RAGE", "NEST", "CAGE", "FRIEND",
+	"DROP_IN", "DEAD"]
+var _train_hit_ms := -100000
+
+
+func train_hit_boss(pos: Vector2) -> bool:
+	if boss == null or not is_instance_valid(boss) or not boss_fight_on() or cutscene:
+		return false
+	if not boss.has_method("_take_hit") or int(boss.get("hp")) <= 0:
+		return false
+	var d: Vector2 = (boss as Node2D).global_position - pos
+	if absf(d.x) > 44.0 or d.y < -80.0 or d.y > 24.0:
+		return false
+	var states: Dictionary = boss.get_script().get_script_constant_map().get("State", {})
+	var state = boss.get("state")
+	for name in TRAIN_SKIP:
+		if states.get(name, -1) == state:
+			return false
+	if Time.get_ticks_msec() - _train_hit_ms < TRAIN_GAP * 1000.0:
+		return false
+	_train_hit_ms = Time.get_ticks_msec()
+	Sfx.play("boss_hit")
+	var stand_in := PetStandIn.new()  # the boss pushes this away, not the skull
+	add_child(stand_in)
+	stand_in.global_position = pos
+	boss._take_hit(stand_in)
+	stand_in.queue_free()
+	return true
+
+
 ## Hits enemies near `pos` like a ground slam would (stolen swords, lunges).
 func slam_near(pos: Vector2, r: float) -> void:
 	for o in mobs():
