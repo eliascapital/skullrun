@@ -33,6 +33,11 @@ func _on_body_entered(body: Node2D) -> void:
 	reached.emit()
 
 
+## Light in the Shadow Realm's darkness (scripts/darkness.gd).
+func light() -> Vector3:
+	return Vector3(global_position.x, global_position.y - 14.0, 150.0 * scale.x)
+
+
 func _draw() -> void:
 	var c := Vector2(0, -14)
 	for i in 7:

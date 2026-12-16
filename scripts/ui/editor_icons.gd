@@ -43,12 +43,15 @@ const Lever = preload("res://scripts/objects/lever.gd")
 const Cog = preload("res://scripts/objects/cog.gd")
 const Watcher = preload("res://scripts/objects/watcher.gd")
 const William = preload("res://scripts/objects/william.gd")
+const PhantomRider = preload("res://scripts/objects/phantom_rider.gd")
+const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
+const Shade = preload("res://scripts/objects/shade.gd")
 
 const TILE_CHARS := "#-I=m"
 const CELL_CHARS := "%?*:XH^v~FMVx{}|"
-const BOSS_CHARS := "KLAOunjp"
+const BOSS_CHARS := "KLAOunjp("
 ## Only one of each of these in a level (all the bosses count as one).
-const UNIQUE_CHARS := "PEYZKLAOunjp"
+const UNIQUE_CHARS := "PEYZKLAOunjp("
 const SIGN := "1"  # the palette's sign: placing it picks the next free number
 
 ## The warp portal colours (the same as level.gd's WARP_COLORS).
@@ -103,12 +106,14 @@ const TABS := [
 		["0", "SPIDER EGG", "Jump on it before it hatches a black widow!"],
 		["y", "BLACK WIDOW", "Runs after you, even up walls. Slam it twice!"],
 		["\"", "WATCHER", "A floating eye that shoots shadow orbs. Jump on it for a big bounce!"],
+		["'", "SHADE", "Red eyes in the dark. Chases you, but hates lamplight. Jump on it!"],
 	]],
 	["STUFF", [
 		["P", "START", "Where the skull starts. You can move it."],
 		["E", "EXIT", "Jump in to finish the level!"],
 		["o", "SOUL GEM", "A shiny gem to collect."],
 		["C", "CHECKPOINT", "You come back here if you fall."],
+		[")", "SHADOW LAMP", "Touch it to light up the dark around it."],
 		["J", "JUMP PAD", "Bounces you 8 tiles up."],
 		["/", "LEVER", "Run into it to swap the red and blue blocks."],
 		["W", "SOUL VENT", "Wind that lifts you up."],
@@ -138,6 +143,7 @@ const TABS := [
 		["n", "BEN THE ZOMBIE", "Stomp him when his head is off. Needs a room 30 wide."],
 		["j", "KING GOLIATH", "The spider king! Room 30 wide, ceiling 11 up. Jump on him when he refills."],
 		["p", "WILLIAM", "The Warp Demon! Room 32 wide, ceiling 12 up. Jump on his effigy when he drops it."],
+		["(", "PHANTOM RIDER", "The red rider! Room 30 wide, ceiling 9 up. Jump on him when his horse throws him off."],
 		["Y", "REAPER CHASE", "The Reaper starts chasing you here!"],
 		["Z", "CHASE END", "The Reaper stops chasing you here."],
 	]],
@@ -194,6 +200,8 @@ static func offset(ch: String) -> Vector2:
 			return Vector2(0, 16)  # his feet are on the floor
 		"p":
 			return Vector2(0, 16)  # the floor under him (he hovers high above it)
+		"(":
+			return Vector2(0, 16)  # the horse's hooves on the floor
 		"0":
 			return Vector2(0, 16.0 - SpiderEgg.RADIUS)
 		"y":
@@ -229,6 +237,12 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-140, -126, 280, 142)
 		"p":
 			return Rect2(-84, -170, 168, 186)
+		"(":
+			return Rect2(-70, -130, 140, 146)
+		")":
+			return Rect2(-10, -30, 20, 46)
+		"'":
+			return Rect2(-14, -16, 28, 30)
 		"\"":
 			return Rect2(-32, -22, 64, 40)
 		"0":
@@ -481,6 +495,14 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 			ci.draw_set_transform(Vector2.ZERO)
 		"\"":
 			Watcher.draw_watcher(ci, Vector2.ZERO, Vector2(-1, 0.3), 0.0, 0.0)
+		"(":
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
+			PhantomRider.draw_phantom_rider(ci, Vector2.ZERO, 0.0)
+			ci.draw_set_transform(Vector2.ZERO)
+		")":
+			ShadowLamp.draw_lamp(ci, Vector2.ZERO, 0.0, true)
+		"'":
+			Shade.draw_shade(ci, Vector2.ZERO, 0.0, -0.5, false)
 		"0":
 			SpiderEgg.draw_egg(ci, Vector2.ZERO)
 		"y":

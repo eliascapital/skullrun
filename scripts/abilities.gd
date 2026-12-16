@@ -96,6 +96,7 @@ const MOBS := {
 	"skull_spitter": {"reach": 22.0, "steal": "fireball"},
 	"cog": {"reach": 16.0, "steal": "fireball"},
 	"watcher": {"reach": 18.0, "steal": "fireball"},
+	"shade": {"reach": 18.0, "steal": "float"},
 }
 
 ## Powers Risaan gets from eating an enemy: name and what it does ("shot" =

@@ -47,6 +47,11 @@ func arrive() -> void:
 	_flash = 1.0
 
 
+## Light in the Shadow Realm's darkness (scripts/darkness.gd).
+func light() -> Vector3:
+	return Vector3(global_position.x, global_position.y, 90.0)
+
+
 func _draw() -> void:
 	var c := Vector2(0, -10)
 	var k := 1.0 + _flash * 0.35

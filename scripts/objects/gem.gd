@@ -39,6 +39,11 @@ func _on_body_entered(body: Node2D) -> void:
 	tw.tween_callback(queue_free)
 
 
+## A little glow in the Shadow Realm's darkness (scripts/darkness.gd).
+func light() -> Vector3:
+	return Vector3.ZERO if _taken else Vector3(global_position.x, global_position.y, 40.0)
+
+
 func _draw() -> void:
 	var y := sin(_t * 3.0) * 3.0
 	if olive:

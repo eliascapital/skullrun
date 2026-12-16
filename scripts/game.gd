@@ -122,6 +122,58 @@ func is_last_level(index: int) -> bool:
 
 
 # ---------------------------------------------------------------------
+#  Worlds: the levels are split into worlds, each with its own tab on the
+#  level menu. World 2 (the Shadow Realm) opens when William the Warp Demon is
+#  beaten: level 80 ends with a choice cutscene (scripts/objects/world_choice.gd)
+#  that sends you back here with world_news set.
+# ---------------------------------------------------------------------
+## name, title (shown after the name), first level index.
+const WORLDS := [
+	{"name": "WORLD 1", "title": "", "first": 0},
+	{"name": "WORLD 2", "title": "SHADOW REALM", "first": 80},
+]
+## Shown once on the title screen (like "WORLD 2 UNLOCKED"), then cleared.
+var world_news := -1
+
+
+func world_count() -> int:
+	var n := 0
+	for w in WORLDS:
+		if int(w["first"]) < maxi(level_count(), 1):
+			n += 1
+	return n
+
+
+## Which world (0 = World 1) a level index is in.
+func world_of(index: int) -> int:
+	var w := 0
+	for i in WORLDS.size():
+		if index >= int(WORLDS[i]["first"]):
+			w = i
+	return w
+
+
+func world_first(w: int) -> int:
+	return int(WORLDS[w]["first"])
+
+
+## One past the world's last level index.
+func world_end(w: int) -> int:
+	return world_first(w + 1) if w + 1 < WORLDS.size() else level_count()
+
+
+## A world opens once the level before its first one is beaten.
+func world_unlocked(w: int) -> bool:
+	return unlocked > world_first(w)
+
+
+## "WORLD 2: SHADOW REALM"
+func world_label(w: int) -> String:
+	var t: String = WORLDS[w]["title"]
+	return WORLDS[w]["name"] + (": " + t if t != "" else "")
+
+
+# ---------------------------------------------------------------------
 #  Scene changes
 # ---------------------------------------------------------------------
 func start_level(index: int) -> void:

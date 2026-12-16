@@ -135,7 +135,12 @@ menu (it asks first).
 | 77 | Shadow Flames | **Shadow flames** shoot sideways out of the walls every 3 seconds: hop them, climb a shaft between them, cross goo under one, wait on posts between three, ride platforms past them |
 | 78 | Warp Maze | Rooms with walls too tall to climb: find the portal to each next room (one is high up, one at the top of two flaming shafts, one past a crumbling bridge), plus a secret gem room |
 | 79 | Edge of the Void | Everything together: watchers, shadow flames, flame jets, a double flaming shaft, a portal to a crumbling ledge, a flaming tunnel and rides over the void |
-| 80 | William the Warp Demon | **Boss**: hop through William's **warp gates** (portals over the goo, a shadow flame, a ride and crumbling stones under a watcher), then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON |
+| 80 | William the Warp Demon | **Boss**: hop through William's **warp gates** (portals over the goo, a shadow flame, a ride and crumbling stones under a watcher), then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON. Beat him and you face a choice: the way out, or a strange portal... (World 2 opens) |
+| 81 | Into the Shadows | **World 2: the Shadow Realm**. It's so dark you only see a little way round the skull. **Shadow lamps**: touch one to light up the dark round it. Glowing gems show the way over pits, steps, ledges, a crumbling bridge |
+| 82 | Red Eyes | **Shades**: red eyes in the dark that float after you through walls. They hate lamplight, and one stomp pops them. Hills, ledges, a low tunnel with spikes, a crumbling bridge, a wall-jump shaft |
+| 83 | Lamplight Leaps | Big leaps between lamp-lit pillars, shadow flames (fire lights up the dark when it shoots), a watcher over a pit, crumbling steps, a flaming shaft |
+| 84 | The Phantom's Road | The Phantom Rider's soldiers: skeleton riders with flaming swords in the dark, shades over steps, shadow flames, watchers over pillars, a long climb |
+| 85 | The Phantom Rider | **Boss**: **the Phantom Rider**, a red rider on a ghost horse with a glowing green lightsaber. Jump his saber waves, dodge his thrown saber and his vanishing strike, double jump over his charge. When his horse throws him off at the wall, jump on him! 6 hits, furious at 3 (ghost horses too) |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -276,6 +281,28 @@ on it (or slam it) to crack it before he grabs it back. Six cracks, and every tw
 After the sixth crack: **EVENT HORIZON**. In a dark room William kneels over his broken effigy and
 whispers "no, ... it's not over yet"... then he becomes a black hole that pulls you in for 10
 seconds while bits of the arena fly at you. Dying there only restarts the black hole.
+
+### Worlds, and the Shadow Realm (levels 81–85)
+
+The levels are split into **worlds**: the level menu has a tab for each one. Levels 1–80 are World 1.
+When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
+strange dark portal. Everything goes black ("You are faced with a choice...") and you're back on the
+title screen: **WORLD 2 UNLOCKED: SHADOW REALM**.
+
+The Shadow Realm is all purple and black, and **so dark** you only see about two blocks round the
+skull. Glowing things shine through the dark: gems (follow them!), lanterns, portals, fire and enemies'
+eyes. **Shadow lamps** start as a tiny ember: touch one and it lights up the dark round it for the
+rest of the level. **Shades** are little shadows with red eyes that float after you through walls,
+but they won't come into lamplight. Stomp them to pop them.
+
+At the end waits **the Phantom Rider** (an idea from elias): a red rider on a black ghost horse with
+a burning mane, holding a glowing green lightsaber. His saber lights up his arena a bit while he fights.
+He slashes **saber waves** along the floor (jump them), **throws his saber** (it comes back high, so
+don't jump into it), **vanishes** into the dark and strikes down on a red mark under you (move!), and
+**charges** across the arena (double jump over him). When his horse crashes into the wall it throws
+him off: he sits dazed on the floor, and that's the only time jumping on him hurts him. 6 hits; at 3
+he gets **furious**: faster, two waves become three (the middle one high: stay down), two vanishing
+strikes, a charge back and forth, and **ghost horses** galloping across (a flying one to stay under).
 
 ### THE HORDE (GAMEMODE on the title screen)
 
