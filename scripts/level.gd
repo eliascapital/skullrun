@@ -65,6 +65,8 @@ const Spider = preload("res://scripts/objects/spider.gd")
 const SwitchBlocks = preload("res://scripts/objects/switch_blocks.gd")
 const Lever = preload("res://scripts/objects/lever.gd")
 const Cog = preload("res://scripts/objects/cog.gd")
+const Watcher = preload("res://scripts/objects/watcher.gd")
+const William = preload("res://scripts/objects/william.gd")
 const Horde = preload("res://scripts/horde.gd")
 const Pet = preload("res://scripts/objects/pet.gd")
 const Race = preload("res://scripts/race.gd")
@@ -84,7 +86,7 @@ var height := 0
 
 var player: Player
 var hud: Hud
-var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra, Ben or King Goliath
+var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra, Ben, King Goliath or William
 var boss_name := ""
 var reaper: Reaper
 var reaper_boss: ReaperBoss  # the Reaper fighting you himself, before Jett
@@ -94,6 +96,7 @@ var wraiths: Array = []
 var spitters: Array = []
 var flame_jets: Array = []
 var witches: Array = []
+var watchers: Array = []  # watchers `"` from the map (they come back when the skull respawns)
 var magma: Array = []
 var guards: Array = []
 var critters: Array = []  # snakes, olives and horse riders (they need to know where the player is)
@@ -466,7 +469,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n", "j":
+				"K", "L", "A", "O", "u", "n", "j", "p":
 					if c == "K":
 						boss = BoneKing.new()
 						boss.position = center + Vector2(0, -28)
@@ -483,6 +486,10 @@ func _build_objects() -> Vector2:
 						boss = Alexandra.new()
 						boss.position = center + Vector2(0, 16.0 - Alexandra.FEET)
 						boss_name = Alexandra.BOSS_NAME
+					elif c == "p":
+						boss = William.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = William.BOSS_NAME
 					elif c == "j":
 						boss = KingGoliath.new()
 						boss.position = center + Vector2(0, 16.0)
@@ -515,6 +522,22 @@ func _build_objects() -> Vector2:
 					fj.position = corner
 					objects.add_child(fj)
 					flame_jets.append(fj)
+				"|":
+					# a sideways shadow flame: fires away from the wall it's on
+					var sj := FlameJet.new()
+					var side := 1.0 if is_solid_at(center + Vector2(-T, 0)) or not is_solid_at(center + Vector2(T, 0)) else -1.0
+					sj.length_tiles = _side_flame_length(x, y, side)
+					sj.color = colors["liquid"]
+					sj.rotation = side * PI * 0.5  # the jet is drawn firing "up", turned on its side
+					sj.position = corner + (Vector2(T, 0) if side > 0.0 else Vector2(0, T))
+					objects.add_child(sj)
+					flame_jets.append(sj)
+				"\"":
+					var wa := Watcher.new()
+					wa.position = center
+					wa.is_solid = is_solid_at
+					objects.add_child(wa)
+					watchers.append(wa)
 				"Y":
 					chase_from = center.x
 				"Z":
@@ -807,6 +830,16 @@ func _flame_length(x: int, y: int, run: int, dir: float) -> int:
 	return n
 
 
+## How far a sideways flame `|` reaches before something solid (at most FlameJet.MAX_TILES).
+func _side_flame_length(x: int, y: int, side: float) -> int:
+	var n := 1
+	while n < FlameJet.MAX_TILES:
+		if is_solid_at(Vector2((x + side * n) * T + T * 0.5, y * T + T * 0.5)):
+			return n
+		n += 1
+	return n
+
+
 func _build_player(start: Vector2) -> void:
 	player = Player.new()
 	player.add_to_group("player")
@@ -835,6 +868,9 @@ func _build_player(start: Vector2) -> void:
 	for wi in witches:
 		wi.player = player
 		player.respawned.connect(wi.reset)
+	for wa in watchers:
+		wa.player = player
+		player.respawned.connect(wa.reset)
 	for mb in magma:
 		mb.player = player
 	for sg in guards:
@@ -1217,7 +1253,7 @@ func ram_near(pos: Vector2, r: float) -> void:
 ## the train. True if it hit.
 const TRAIN_GAP := 1.0
 const TRAIN_SKIP := ["WAIT", "HALL", "SCENE", "SLEEP", "INTRO", "HURT", "RAGE", "NEST", "CAGE", "FRIEND",
-	"DROP_IN", "DEAD"]
+	"DROP_IN", "DEAD", "RISE", "SHIFT", "FALL", "HORIZON", "HOLE"]
 var _train_hit_ms := -100000
 
 

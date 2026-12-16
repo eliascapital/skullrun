@@ -67,6 +67,12 @@ func _ready() -> void:
 	_streams["bark"] = _make([[520, 300, 0.07, "saw", 0.28], [600, 340, 0.09, "saw", 0.26]])
 	_streams["fizz"] = _make([[3000, 2200, 0.2, "noise", 0.14], [2600, 1800, 0.2, "noise", 0.12]])
 	_streams["toot"] = _make([[587, 587, 0.14, "square", 0.18], [740, 740, 0.22, "square", 0.18]])
+	# William the Warp Demon (levels 76-80)
+	_streams["blink"] = _make([[600, 1200, 0.12, "triangle", 0.18]])
+	_streams["clap"] = _make([[2000, 400, 0.06, "noise", 0.45], [1200, 300, 0.08, "noise", 0.3]])
+	_streams["snap"] = _make([[3000, 1500, 0.03, "noise", 0.4], [900, 900, 0.05, "square", 0.12]])
+	_streams["void"] = _make([[90, 50, 0.8, "saw", 0.3], [60, 40, 0.6, "noise", 0.3]])
+	_streams["whisper"] = _make([[2500, 2200, 0.5, "noise", 0.08], [2200, 1800, 0.6, "noise", 0.06]])
 	_streams["beam"] = _make([[220, 220, 0.08, "saw", 0.16], [240, 200, 0.12, "saw", 0.2], [200, 260, 0.12, "saw", 0.2], [260, 140, 0.18, "saw", 0.18]])
 
 

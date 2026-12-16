@@ -484,6 +484,34 @@ func _draw() -> void:
 					draw_line(Vector2(x, -10), bob, pc, 3.0)
 					draw_circle(bob, 18.0, pc)
 					draw_circle(bob, 8.0, Color(Color("e0a050"), 0.18))
+		"void":
+			# the Warp Demon's void: stars, shadow portals and broken rocks
+			# drifting far off; jagged floating islands up close
+			if depth < 0.5:
+				for i in 60:
+					var sp := Vector2(rng.randf_range(0, SEGMENT), rng.randf_range(-100, h * 0.8))
+					var sz := rng.randf_range(1.0, 2.5)
+					draw_rect(Rect2(sp, Vector2(sz, sz)), Color(Color("d9c4ff"), rng.randf_range(0.25, 0.7)))
+				for i in 3:
+					# a swirling shadow portal
+					var c := Vector2((i + 0.5) * SEGMENT / 3.0 + rng.randf_range(-80, 80), rng.randf_range(h * 0.15, h * 0.5))
+					var r := rng.randf_range(40, 80)
+					for k in 4:
+						draw_arc(c, r * (1.0 - k * 0.2), k * 0.8, k * 0.8 + 4.6, 24, Color(Color("9a4cff"), 0.10 + k * 0.05), 5.0)
+					draw_circle(c, r * 0.3, Color(0, 0, 0, 0.5))
+				for i in 6:
+					_rock(Vector2(rng.randf_range(0, SEGMENT), rng.randf_range(h * 0.2, h * 0.7)), rng.randf_range(16, 40), rng)
+			else:
+				for i in 3:
+					var c := Vector2(rng.randf_range(60, SEGMENT - 60), rng.randf_range(h * 0.25, h * 0.6))
+					var w := rng.randf_range(70, 140)
+					# a floating island: a flat top, a jagged point underneath
+					draw_colored_polygon(PackedVector2Array([c + Vector2(-w, 0), c + Vector2(w, 0), c + Vector2(w * 0.6, w * 0.35),
+						c + Vector2(w * 0.15, w * 0.9), c + Vector2(-w * 0.3, w * 0.5), c + Vector2(-w * 0.8, w * 0.25)]), color)
+					draw_rect(Rect2(c + Vector2(-w, -3), Vector2(w * 2, 3)), Color(Color("c38cff"), 0.2))
+					# a chain hanging off it into the dark
+					for k in 6:
+						draw_rect(Rect2(c + Vector2(w * 0.5 - 3, w * 0.25 + k * 12.0), Vector2(6, 8)), color.lightened(0.08))
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)
@@ -492,6 +520,14 @@ func _draw() -> void:
 				draw_rect(Rect2(x, ground - sh, sw, sh + 20), color)
 				draw_colored_polygon(PackedVector2Array([Vector2(x - 6, ground - sh), Vector2(x + sw * 0.5, ground - sh - sw * 1.6), Vector2(x + sw + 6, ground - sh)]), color)
 				draw_rect(Rect2(x + sw * 0.5 - 4, ground - sh + 30, 8, 14), Color(Config.COLOR_ACCENT, 0.25))
+
+
+## A broken lump of rock floating in the void.
+func _rock(c: Vector2, r: float, rng: RandomNumberGenerator) -> void:
+	var pts := PackedVector2Array()
+	for k in 7:
+		pts.append(c + Vector2.from_angle(TAU * k / 7.0) * r * rng.randf_range(0.6, 1.0))
+	draw_colored_polygon(pts, color.lightened(0.05))
 
 
 ## A rocky cave roof along the top with stalactites hanging from it.

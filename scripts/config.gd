@@ -244,6 +244,16 @@ const THEMES := {
 		"hazard": Color("e8e0d4"), "liquid": Color("ff8a2a"),
 		"moon": false, "scenery": "clockwork", "style": "metal",
 	},
+	# The Warp Demon's void under the clockworks: shadow flames, watchers and
+	# William the Warp Demon himself (levels 76-80)
+	"void": {
+		"sky_top": Color("04020a"), "sky_bottom": Color("1e1036"),
+		"far": Color("130a24"), "near": Color("1a1030"),
+		"tile": Color("2e2640"), "tile_dark": Color("1c1728"), "tile_light": Color("4c4064"),
+		"tile_top": Color("c38cff"), "platform": Color("5e4c80"),
+		"hazard": Color("ecdcff"), "liquid": Color("9a4cff"),
+		"moon": false, "scenery": "void", "style": "void",
+	},
 }
 
 const DEFAULT_THEME := "crypt"

@@ -17,7 +17,7 @@ theme: graveyard                 <- crypt, graveyard, bonecaves, forge, tower,
                                     frost, wells, ossuary, throne, abyss, keep,
                                     bog, cauldron, circus, serpent, olive,
                                     cave, hollow, plains, castle, dungeon,
-                                    sewer, nest or clockwork
+                                    sewer, nest, clockwork or void
 about: Double jump, skeletons     <- short description for the website's level list
 abilities: jump double           <- any of: jump double dash wall slam (leave it out for all of them)
 s_time: 45.5                     <- seconds for an S rank (tools/s_times.py works it out: run it after changing the map)
@@ -108,6 +108,9 @@ that their bottoms line up.
 | `{`  | red block: solid at the start of the level. After a lever is touched it turns into a dotted outline you can pass through, until a lever is touched again |
 | `}`  | blue block: the other way round, just a dotted outline at the start and solid after a lever. A block that turns solid while the skull is inside it waits until the skull has moved out. When the skull respawns, the blocks go back to how they were when it touched the checkpoint. Bridges of red/blue blocks are best flush with the floor (lava `~` one row lower), so you walk onto them without hopping over the lever before them |
 | `l`  | cog: a spinning cog with teeth that rolls clockwise round and round the edge of the solid block it's next to (along the top, down the side, along the bottom, back up). Touching it kills; it can't be stomped, slammed or burned. Its track is the outline of all the ground joined to that block, so only put cogs next to small floating islands (a 3x1 island is a stepping stone you hop onto when the cog is underneath; a block hanging one tile over the floor is a gate you run under when the cog is up top). Draw it in the cell next to the island where it should start |
+| `"`  | watcher: a floating eye with bat wings. It hovers in its spot and its eye follows the skull; when the skull is within 9 tiles (and nothing solid is in the way) the eye glows and it fires a slow shadow orb straight at it. Jump on it (or slam close by) to pop it: like a witch, that bounces you up and gives back your double jump, so a watcher over a pit is a trampoline. Popped watchers come back when you respawn. Keep them 9+ tiles from checkpoints |
+| `\|`  | shadow flame: a flame jet on its side. Put it in the cell next to a wall (or post, or a column hanging from the ceiling): it shoots fire away from that wall, 9 tiles or until something solid. It fires on the same 3-second rhythm as `F`. A flame at floor level is a hurdle to jump (or wait on a post between two of them); in a shaft it's a gate to climb past when it stops |
+| `p`  | William the Warp Demon (one boss per level). Put him on the floor of an arena with a wall at each end, about 32 tiles wide, with the ceiling 12+ tiles up: he hovers about 7 tiles up, and his flames, moons and sheath use the walls and ceiling. He can't be hurt; every 5 attacks he drops his effigy on the floor, and jumping on it (or slamming it) cracks it. 6 cracks (he changes at 4 and 2), then EVENT HORIZON: a black hole for 10 seconds, with its own checkpoint. The exit `E` stays hidden until he's beaten |
 | `@`  | horde spot (only in `horde.txt`, THE HORDE's arena): skeletons and zombies climb out of the ground here. Put it in the cell right above ground or a wooden ledge |
 | `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead) |
 

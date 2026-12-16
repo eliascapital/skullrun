@@ -2,7 +2,7 @@
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
 escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 75 levels,
-collect soul gems, face seven bosses, fall upward through the Abyss, and find hidden keys in the
+collect soul gems, face eight bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
 Or press **GAMEMODE** and try **THE HORDE**: skeletons and zombies keep coming, and every wave you clear wins gems.
@@ -131,6 +131,11 @@ menu (it asks first).
 | 73 | Tick Tock Tower | Lever steps past a bat, a lever window, a cog gate over a red bridge, a cog island with a lever on top and a wall-jump up the clock tower |
 | 74 | Key to the Clock | Skeletons, a key carried through a lever and under a cog gate, lever bridges past ghosts, and a jump pad under a red trapdoor |
 | 75 | The Great Clock | Everything together: spider gates, lever steps past a bat, cog gates over a lever bridge, the lever tunnel and the great clock's cog islands |
+| 76 | Into the Void | Into **the Warp Demon's void**. **Watchers** (floating eyes) shoot shadow orbs: jump on them for a big bounce over goo and the void. A wall-jump shaft, stepping stones, a crumbling bridge, a low tunnel |
+| 77 | Shadow Flames | **Shadow flames** shoot sideways out of the walls every 3 seconds: hop them, climb a shaft between them, cross goo under one, wait on posts between three, ride platforms past them |
+| 78 | Warp Maze | Rooms with walls too tall to climb: find the portal to each next room (one is high up, one at the top of two flaming shafts, one past a crumbling bridge), plus a secret gem room |
+| 79 | Edge of the Void | Everything together: watchers, shadow flames, flame jets, a double flaming shaft, a portal to a crumbling ledge, a flaming tunnel and rides over the void |
+| 80 | William the Warp Demon | **Boss**: run from the Reaper, then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -247,6 +252,30 @@ just a dotted outline). Run into a **lever** and they swap! Every lever flips al
 before you touch one. **Cogs** with sharp teeth roll round and round the edge of their blocks:
 along the top, down the side, upside down along the bottom and back up. Don't touch them: wait
 until one rolls out of the way, then hop onto its island or run under it.
+
+### The Warp Demon's void (levels 76–80)
+
+Under the clockworks there's nothing at all: **the Warp Demon's void**, black glassy rock glowing
+with purple cracks, floating islands and swirling shadow portals. **Watchers** float here: big eyes
+with bat wings that follow you and shoot slow shadow orbs. Jump on one to pop it (it bounces you up
+and gives you your double jump back, so watchers over pits are trampolines). **Shadow flames** shoot
+sideways out of the walls on the same 3-second rhythm as flame jets.
+
+At the bottom waits **William the Warp Demon**, a giant shadow devil with two floating hands that turn
+into anything. He can't be hurt, but every five attacks he's worn out and drops his **effigy**: jump
+on it (or slam it) to crack it before he grabs it back. Six cracks, and every two he changes phase:
+- **Normal** (yellow eyes): Shadow Blade (a low sweep to jump, then a chop from above), Shadow
+  Hammer (it follows you and pounds the floor: shockwaves) and Shadow Flail (a ball on a chain).
+- **Maniacal** (red eyes): Shadow Flame (out of a portal on a wall), Shadow Clap (an orb), Watcher
+  Snap (five watchers, gone when he drops his effigy) and Shadow Warp (he dives out of a portal).
+- **Awakened** (white eyes, his face cracked with light): Devil's Trihorn (spike volleys), Gladius
+  Spin (a tornado that never goes near the walls, then the sheath falls where the floor glows),
+  Lunar Blast (two moons meet over you and blast down), Pentacle Squeeze (step out before it snaps)
+  and Gravity Well (a black hole pulls you for 2 seconds, then explodes).
+
+After the sixth crack: **EVENT HORIZON**. In a dark room William kneels over his broken effigy and
+whispers "no, ... it's not over yet"... then he becomes a black hole that pulls you in for 10
+seconds while bits of the arena fly at you. Dying there only restarts the black hole.
 
 ### THE HORDE (GAMEMODE on the title screen)
 

@@ -41,12 +41,14 @@ const KingGoliath = preload("res://scripts/objects/king_goliath.gd")
 const SwitchBlocks = preload("res://scripts/objects/switch_blocks.gd")
 const Lever = preload("res://scripts/objects/lever.gd")
 const Cog = preload("res://scripts/objects/cog.gd")
+const Watcher = preload("res://scripts/objects/watcher.gd")
+const William = preload("res://scripts/objects/william.gd")
 
 const TILE_CHARS := "#-I=m"
-const CELL_CHARS := "%?*:XH^v~FMVx{}"
-const BOSS_CHARS := "KLAOunj"
+const CELL_CHARS := "%?*:XH^v~FMVx{}|"
+const BOSS_CHARS := "KLAOunjp"
 ## Only one of each of these in a level (all the bosses count as one).
-const UNIQUE_CHARS := "PEYZKLAOunj"
+const UNIQUE_CHARS := "PEYZKLAOunjp"
 const SIGN := "1"  # the palette's sign: placing it picks the next free number
 
 ## The warp portal colours (the same as level.gd's WARP_COLORS).
@@ -78,6 +80,7 @@ const TABS := [
 		["~", "LAVA", "Deadly goo. Put ground under it."],
 		["m", "HIDDEN MAGMA", "Looks like ground until you get close."],
 		["F", "FLAME JET", "Blasts fire every 3 seconds."],
+		["|", "SHADOW FLAME", "Shoots fire sideways out of the wall next to it, every 3 seconds."],
 		["!", "STALACTITE", "Falls when you run under it. Hang it from a ceiling."],
 		["T", "SKULL SPITTER", "Spits fireballs along the ground."],
 		["x", "STICKY WEB", "Makes you slow, and you can't dash in it."],
@@ -99,6 +102,7 @@ const TABS := [
 		["i", "GREMLIN", "Hides until you're close, pops up under you. Jump on it!"],
 		["0", "SPIDER EGG", "Jump on it before it hatches a black widow!"],
 		["y", "BLACK WIDOW", "Runs after you, even up walls. Slam it twice!"],
+		["\"", "WATCHER", "A floating eye that shoots shadow orbs. Jump on it for a big bounce!"],
 	]],
 	["STUFF", [
 		["P", "START", "Where the skull starts. You can move it."],
@@ -133,6 +137,7 @@ const TABS := [
 		["u", "ALEXANDRA", "The unicorn! Needs a room 30 tiles wide."],
 		["n", "BEN THE ZOMBIE", "Stomp him when his head is off. Needs a room 30 wide."],
 		["j", "KING GOLIATH", "The spider king! Room 30 wide, ceiling 11 up. Jump on him when he refills."],
+		["p", "WILLIAM", "The Warp Demon! Room 32 wide, ceiling 12 up. Jump on his effigy when he drops it."],
 		["Y", "REAPER CHASE", "The Reaper starts chasing you here!"],
 		["Z", "CHASE END", "The Reaper stops chasing you here."],
 	]],
@@ -187,6 +192,8 @@ static func offset(ch: String) -> Vector2:
 			return Vector2(0, 16.0 - Ben.HALF_HEIGHT)
 		"j":
 			return Vector2(0, 16)  # his feet are on the floor
+		"p":
+			return Vector2(0, 16)  # the floor under him (he hovers high above it)
 		"0":
 			return Vector2(0, 16.0 - SpiderEgg.RADIUS)
 		"y":
@@ -220,6 +227,10 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-34, -106, 68, 122)
 		"j":
 			return Rect2(-140, -126, 280, 142)
+		"p":
+			return Rect2(-84, -170, 168, 186)
+		"\"":
+			return Rect2(-32, -22, 64, 40)
 		"0":
 			return Rect2(-14, -12, 28, 28)
 		"l":
@@ -324,6 +335,16 @@ static func draw_cell(ci: CanvasItem, g: Array, x: int, y: int, colors: Dictiona
 			ci.draw_rect(Rect2(p + Vector2(0, 12), Vector2(T, 20)), liquid.darkened(0.25))
 			ci.draw_rect(Rect2(p + Vector2(0, 11), Vector2(T, 3)), liquid.lightened(0.4))
 			ci.draw_rect(Rect2(p + Vector2(9, 20), Vector2(4, 4)), liquid.lightened(0.5))
+		"|":
+			# fires away from the wall next to it, so the grate sits on that side
+			var side := 1.0 if TileChunk.is_solid_cell(g, x - 1, y) or not TileChunk.is_solid_cell(g, x + 1, y) else -1.0
+			var gx := p.x if side > 0.0 else p.x + T - 8.0
+			ci.draw_rect(Rect2(gx, p.y, 8, T), Color("2f2a3a"))
+			var bx := p.x + 8.0 if side > 0.0 else p.x + T - 8.0
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(bx, p.y + 8), Vector2(bx + side * 22.0, p.y + 16),
+				Vector2(bx, p.y + 24)]), Color(liquid, 0.6))
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(bx, p.y + 12), Vector2(bx + side * 12.0, p.y + 16),
+				Vector2(bx, p.y + 20)]), Color(1, 0.95, 1, 0.75))
 		"F":
 			var iron := Color("2f2a3a")
 			ci.draw_rect(Rect2(p + Vector2(0, 22), Vector2(T, 10)), iron)
@@ -452,6 +473,14 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 			Ben.draw_ben(ci, -1.0, 0.0, 0, true, false)
 		"j":
 			KingGoliath.draw_goliath(ci, -1.0, 0.0, 0.0)
+		"p":
+			ci.draw_set_transform(Vector2(0, -78), 0.0, Vector2(0.62, 0.62))
+			William.draw_william(ci, 0.0, William.YELLOW)
+			William.draw_hand(ci, Vector2(-104, 36), PI * 0.5 - 0.35, "hand", 0.0)
+			William.draw_hand(ci, Vector2(104, 36), PI * 0.5 + 0.35, "hand", 0.0)
+			ci.draw_set_transform(Vector2.ZERO)
+		"\"":
+			Watcher.draw_watcher(ci, Vector2.ZERO, Vector2(-1, 0.3), 0.0, 0.0)
 		"0":
 			SpiderEgg.draw_egg(ci, Vector2.ZERO)
 		"y":

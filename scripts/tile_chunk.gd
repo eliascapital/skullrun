@@ -93,6 +93,9 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 	if colors.get("style", "") == "metal":
 		_draw_metal_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		return
+	if colors.get("style", "") == "void":
+		_draw_void_block(ci, g, x, y, p, colors, exposed_top, alpha)
+		return
 	if colors.get("style", "") == "web":
 		_draw_stone_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		_draw_webbing(ci, g, x, y, p, colors, exposed_top, alpha)
@@ -302,6 +305,64 @@ static func _draw_metal_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vecto
 			for k in 4:
 				ci.draw_colored_polygon(PackedVector2Array([p + Vector2(k * 8, 6), p + Vector2(k * 8 + 4, 6),
 					p + Vector2(k * 8 + 6, 9), p + Vector2(k * 8 + 2, 9)]), Color(0.1, 0.08, 0.06, 0.6 * alpha))
+
+
+## The Warp Demon's void: black glassy obsidian with faint facets and violet
+## light glowing out of cracks near the edges, and a glowing rim on top. Deep
+## rock is plain (rects and small polygons only, no circles).
+static func _draw_void_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,
+		exposed_top: bool, alpha: float) -> void:
+	var tile: Color = colors["tile"]
+	var dark: Color = colors["tile_dark"]
+	var light: Color = colors["tile_light"]
+	var top: Color = colors["tile_top"]
+	var glow: Color = colors["liquid"]
+	var h := cell_hash(x, y)
+	var open_l := not is_solid_cell(g, x - 1, y)
+	var open_r := not is_solid_cell(g, x + 1, y)
+	var open_b := not is_solid_cell(g, x, y + 1)
+	var near := exposed_top or open_l or open_r or open_b or not is_solid_cell(g, x, y - 2) \
+		or not is_solid_cell(g, x - 2, y) or not is_solid_cell(g, x + 2, y)
+	if not near:
+		ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark, alpha))
+		if h % 7 == 0:
+			ci.draw_rect(Rect2(p + Vector2(4 + h % 20, 6 + (h / 5) % 18), Vector2(2, 2)), Color(glow, 0.25 * alpha))
+		return
+	ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark.darkened(0.2), alpha))
+	ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, T - 2)), Color(tile, alpha))
+	# glassy facets: two slanted shades
+	var k := float(h % 12)
+	ci.draw_colored_polygon(PackedVector2Array([p + Vector2(1, 1), p + Vector2(14 + k, 1), p + Vector2(4, 18 + k * 0.5),
+		p + Vector2(1, 14)]), Color(light, 0.35 * alpha))
+	ci.draw_colored_polygon(PackedVector2Array([p + Vector2(T - 1, T - 1), p + Vector2(16 - k * 0.5, T - 1),
+		p + Vector2(T - 1, 12 + k)]), Color(dark, 0.7 * alpha))
+	# a crack with light seeping out
+	if h % 3 == 0:
+		var a := p + Vector2(6 + h % 14, 8 + (h / 3) % 10)
+		var b := a + Vector2(6, 5)
+		var c := b + Vector2(-2, 7)
+		ci.draw_line(a, b, Color(glow, 0.8 * alpha), 2.0)
+		ci.draw_line(b, c, Color(glow, 0.8 * alpha), 2.0)
+		ci.draw_line(a, b, Color(1, 0.9, 1, 0.6 * alpha), 1.0)
+	# edges
+	if open_l:
+		ci.draw_rect(Rect2(p, Vector2(3, T)), Color(light, alpha))
+	if open_r:
+		ci.draw_rect(Rect2(p + Vector2(T - 3, 0), Vector2(3, T)), Color(dark.darkened(0.35), alpha))
+	if open_b:
+		ci.draw_rect(Rect2(p + Vector2(0, T - 3), Vector2(T, 3)), Color(dark.darkened(0.35), alpha))
+		if h % 4 == 0:
+			# a drip of light under a ceiling
+			ci.draw_rect(Rect2(p + Vector2(8 + h % 16, T), Vector2(2, 3 + h % 5)), Color(glow, 0.5 * alpha))
+	# a glowing violet rim on top, with little shards sticking up
+	if exposed_top:
+		ci.draw_rect(Rect2(p, Vector2(T, 5)), Color(top.darkened(0.35), alpha))
+		ci.draw_rect(Rect2(p, Vector2(T, 3)), Color(top, alpha))
+		ci.draw_rect(Rect2(p, Vector2(T, 1)), Color(top.lightened(0.4), alpha))
+		if h % 3 == 1:
+			var sx := p.x + 5.0 + h % 20
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(sx, p.y), Vector2(sx + 2, p.y - 4 - h % 3),
+				Vector2(sx + 4, p.y)]), Color(top, alpha))
 
 
 ## The spiders' nest: rock (drawn by _draw_stone_block) wrapped in silk.

@@ -155,6 +155,9 @@ var unseen := false
 var webbed := 0.0
 ## King Goliath's hyperbeam: seconds left with LEFT and RIGHT swapped.
 var confused := 0.0
+## A sideways pull for this frame (William's black holes set it every frame;
+## it's added to the skull's own speed for the move, then cleared).
+var drift := Vector2.ZERO
 ## Risaan: the power he got from the last enemy he ate ("" = none, see
 ## Abilities.STOLEN), and seconds until he spits that enemy back out.
 var stolen := ""
@@ -465,7 +468,12 @@ func _physics_process(delta: float) -> void:
 	elif not is_zero_approx(dir):
 		facing = signf(dir)
 
+	var pulled := drift.x
+	drift = Vector2.ZERO
+	velocity.x += pulled
 	move_and_slide()
+	if not is_on_wall():
+		velocity.x -= pulled
 
 	if _slamming and is_on_floor():
 		_land_slam(g)
