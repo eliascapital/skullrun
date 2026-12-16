@@ -199,6 +199,8 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   **a new boss's map character goes there too**. Gems are one-off: all of them together are ~7,000 (keep
   new ones in line: 25-100 small, 150-350 medium, 500-750 for the biggest). New features (a new mode,
   pack or world) can get a branch: add `LIST` entries hanging off `first_level` in a free row.
+- CREDITS (title screen, top right under DAILY SPIN; `CREDITS` in `scripts/ui/title_screen.gd`): the team by
+  department, as elias gave it (keep the spellings), with "Made with the help of Claude" at the bottom.
 - DAILY SPIN (title screen, top right; `scripts/ui/daily_wheel.gd`, wheel drawn in code): once a day by
   the player's clock (`Game.last_spin` = `Game.today()`). Slices are `Game.WHEEL` (gems or `"pack"`, a
   `"weight"` out of 100); `roll_wheel()` picks, `claim_spin()` gives the prize and saves *before* the wheel
