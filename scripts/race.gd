@@ -319,6 +319,13 @@ func _on_race_over(winner: int) -> void:
 	player.frozen = true
 	level.running = false
 	var won := winner == Net.my_id() or _coop
+	# for ACHIEVEMENTS
+	Game.add_stat("races")
+	if _coop:
+		Game.add_stat("coop")
+	elif won:
+		Game.add_stat("race_wins")
+	Game.save_progress()
 	Sfx.play("win" if won else "death", 1.0 if won else 0.7)
 	_over_layer = ColorRect.new()
 	(_over_layer as ColorRect).color = Color(0, 0, 0, 0.7)

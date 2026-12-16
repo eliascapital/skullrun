@@ -1019,6 +1019,8 @@ func confuse(seconds: float) -> void:
 
 ## Called when the skull lands on an enemy's head.
 func bounce() -> void:
+	if Game.mode != "custom":
+		Game.add_stat("stomps")  # for ACHIEVEMENTS (saved with the next save)
 	velocity.y = STOMP_BOUNCE * gravity_dir * (1.3 if Input.is_action_pressed("jump") else 1.0)
 	_launched = true
 	_slamming = false

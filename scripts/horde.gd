@@ -110,6 +110,7 @@ func _start_wave() -> void:
 func _wave_clear() -> void:
 	var gems := Game.horde_wave_gems(wave)
 	gems_earned += gems
+	Game.best_stat("horde_wave", wave)  # for ACHIEVEMENTS
 	Game.add_horde_gems(gems)  # also saves
 	_pops.append([player.global_position + Vector2(0, -30), 0.0, gems])
 	var text := "WAVE %d CLEAR!\n+%d GEMS" % [wave, gems]
