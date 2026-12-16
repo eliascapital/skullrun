@@ -14,6 +14,10 @@ extends Node2D
 ##   shifter  turns into an enemy and hypnotizes it: it joins your army
 ##            (Game.pet_army, scripts/objects/pet_ally.gd), which comes with you
 ##            to every level. Can't be beaten.
+##   cats     MJ and Moon: two cats, one node each (`cat` = which one). They
+##            wander round the skull on their own, run at enemies and swipe
+##            them; DOWN on the ground calls them back for CALL_TIME seconds.
+##            Can't be beaten.
 ##   angel    floats over you in THE HORDE (the lives are in scripts/horde.gd).
 ##   the rest just follow you around (their buffs are in Game.pet_buff).
 ## Pets with "scared" run off when a boss fight starts. The dinosaur, the
@@ -35,10 +39,15 @@ const WOOL_MAX := 3
 const EAT_WAIT := 5.0  # the sheep's wait between meals
 const OVERHEAT := 0.35  # the robot's chance to overheat on each shot
 const BABY_MAX := 4
+const CAT_ROAM := 9 * T  # how far from the skull the cats wander
+const CAT_SEE := 7 * T  # how far a cat spots an enemy
+const CALL_TIME := 4.0  # seconds the cats stay by you after you call them
 
 var level: Node2D
 var player: Node2D
 var id := ""
+var cat := ""  # a "pair" pet's animal (its PetArt id), or ""
+var art := ""  # the picture: `cat`, or the pet's own id
 var data := {}
 var hp := 0
 var max_hp := 0
@@ -64,10 +73,15 @@ var _say_t := 0.0
 var _babies: Array = []
 var _walk := 0.0
 var _size := 1.5
+var _called := 0.0
+var _roam := Vector2.INF
+var _roam_t := 0.0
+var _swipe_t := 0.0
 
 
 func _ready() -> void:
 	data = Pets.find(id)
+	art = cat if cat != "" else id
 	_size = float(data.get("size", 1.5))
 	max_hp = int(data.get("hp", 0))
 	hp = max_hp
@@ -99,7 +113,9 @@ func flying() -> bool:
 func _target() -> Vector2:
 	var feet: Vector2 = player.global_position + Vector2(0, 13)
 	var back := -float(player.facing)
-	var gap := 30.0 + PetArt.bounds(id).size.x * _size * 0.5
+	var gap := 30.0 + PetArt.bounds(art).size.x * _size * 0.5
+	if cat != "" and cat == data.get("pair", [""])[-1]:
+		gap += 34.0  # the second cat walks behind the first
 	if id == "angel":
 		return feet + Vector2(back * 8.0, -52.0 + sin(_t * 2.4) * 4.0)
 	if flying():
@@ -123,7 +139,7 @@ func _ground_below(pos: Vector2, tiles: int) -> float:
 
 
 func center() -> Vector2:
-	var b := PetArt.bounds(id)
+	var b := PetArt.bounds(art)
 	return global_position + (b.position + b.size * 0.5) * _size
 
 
@@ -136,6 +152,9 @@ func _physics_process(delta: float) -> void:
 	_hurt_t -= delta
 	_hot -= delta
 	_say_t -= delta
+	_called -= delta
+	_roam_t -= delta
+	_swipe_t -= delta
 	for b in _beams:
 		b[2] += delta
 	_beams = _beams.filter(func(b): return b[2] < 0.18)
@@ -177,12 +196,13 @@ func _physics_process(delta: float) -> void:
 		"robot": _robot()
 		"dino": _dino()
 		"shifter": _shifter()
+		"cats": _cats()
 	if max_hp > 0:
 		_take_hits()
 
 
 func _move(delta: float) -> void:
-	var goal := _target()
+	var goal := _target() if id != "cats" else _cat_spot()
 	if _state == "hunt":
 		if not is_instance_valid(_hunt) or _hunt.is_queued_for_deletion() or _state_t > 2.5:
 			_state = "follow"
@@ -235,7 +255,7 @@ func _touching(o: Node2D, r: float) -> bool:
 func _take_hits() -> void:
 	if _grace > 0.0:
 		return
-	var r := PetArt.bounds(id).size.x * _size * 0.35
+	var r := PetArt.bounds(art).size.x * _size * 0.35
 	for o in level.mobs():
 		if _touching(o, r) and o != _hunt:
 			hp -= MOB_HIT
@@ -381,6 +401,70 @@ func _lightning() -> void:
 
 
 # ---------------------------------------------------------------------
+#  MJ and Moon: two cats that go where they like and swipe at enemies
+# ---------------------------------------------------------------------
+## Where a cat is heading when it isn't chasing anything: by the skull if it
+## was called back, otherwise a spot of its own somewhere near the skull.
+func _cat_spot() -> Vector2:
+	if _called > 0.0:
+		return _target()
+	var boss := fight_boss()
+	if boss:
+		var at: Vector2 = boss.global_position + Vector2((-1.0 if cat == data["pair"][0] else 1.0) * 20.0, 0)
+		var g := _ground_below(at + Vector2(0, -8), 6)
+		if g != INF:
+			at.y = g
+		return at
+	var feet: Vector2 = player.global_position + Vector2(0, 13)
+	if _roam == Vector2.INF or _roam_t <= 0.0 or _roam.distance_to(feet) > CAT_ROAM * 1.3:
+		var x := feet.x + randf_range(-CAT_ROAM, CAT_ROAM)
+		var g := _ground_below(Vector2(x, feet.y - 3 * T), 7)
+		_roam_t = randf_range(1.5, 4.0)
+		_roam = Vector2(x, g) if g != INF else Vector2.INF
+		if g == INF:
+			_roam_t = 0.2  # no floor there: try again soon
+	return _roam if _roam != Vector2.INF else _target()
+
+
+func _cats() -> void:
+	# DOWN on the ground calls them back (one MEOW for the pair)
+	if player.is_on_floor() and Input.is_action_just_pressed("move_down"):
+		if _called <= 0.0 and cat == data["pair"][0]:
+			_speak("MEOW!")
+			Sfx.play("meow", 1.0)
+		_called = CALL_TIME
+		_hunt = null
+		_state = "follow"
+		_roam = Vector2.INF
+	if _state == "hunt" and is_instance_valid(_hunt) and _touching(_hunt, 12.0):
+		_swipe(_hunt.global_position)
+		level.smite(_hunt)
+		_hunt = null
+		_state = "follow"
+		_cool = 0.7
+		return
+	var boss := fight_boss()
+	if boss and _cool <= 0.0 and _called <= 0.0 and boss.global_position.distance_to(center()) < 46.0:
+		_swipe(boss.global_position)
+		level.pet_hit_boss()
+		_cool = 1.2
+		return
+	if _state == "follow" and _called <= 0.0 and _cool <= 0.0:
+		var target := _nearest(CAT_SEE)
+		if target and target.global_position.distance_to(player.global_position) < CAT_ROAM + 3 * T:
+			_hunt = target
+			_state = "hunt"
+			_state_t = 0.0
+
+
+func _swipe(at: Vector2) -> void:
+	face = signf(at.x - global_position.x + 0.01)
+	_swipe_t = 0.3
+	Sfx.play("hiss" if randf() < 0.5 else "meow", randf_range(1.1, 1.4))
+	_speak(["SWIPE!", "HISS!", "MEOW!"][randi() % 3])
+
+
+# ---------------------------------------------------------------------
 #  Giant Dinosaur: gobbling and eggs
 # ---------------------------------------------------------------------
 func _mouth() -> Vector2:
@@ -517,9 +601,17 @@ func _draw() -> void:
 	if id == "shifter" and form != "":
 		_draw_form(at)
 	else:
-		PetArt.draw(self, id, at, _size, face, frame, wool, tint)
+		PetArt.draw(self, art, at, _size, face, frame, wool, tint)
 	if _state == "dying" and id == "robot":
 		_draw_fire(at)
+	if _swipe_t > 0.0:
+		# claw marks slashing in front of the cat
+		var k := 1.0 - _swipe_t / 0.3
+		var o := at + Vector2(face * 18.0, -12.0)
+		for i in 3:
+			var y := -6.0 + i * 5.0
+			draw_line(o + Vector2(-face * 6.0, y - 6.0 + k * 4.0), o + Vector2(face * 8.0, y + 4.0 + k * 4.0),
+				Color(1, 1, 1, 1.0 - k), 2.0)
 	if tilt != 0.0:
 		draw_set_transform(Vector2.ZERO)
 	if _hot > 0.0 and _state != "dying":
@@ -535,12 +627,12 @@ func _draw() -> void:
 		draw_polyline(b[0], Color(0.6, 0.85, 1.0, a * 0.5), 6.0)
 		draw_polyline(b[0], Color(1, 1, 1, a), 2.0)
 	if max_hp > 0 and hp < max_hp and _state != "dying":
-		var top := PetArt.bounds(id).position.y * _size - 8.0
+		var top := PetArt.bounds(art).position.y * _size - 8.0
 		var w := 28.0
 		draw_rect(Rect2(-w * 0.5 - 1, top - 1, w + 2, 5), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(-w * 0.5, top, w * float(hp) / max_hp, 3), Color("7cff6b") if hp * 2 > max_hp else Color("ff5a4a"))
 	if _say_t > 0.0 and _say != "":
-		var top := PetArt.bounds(id).position.y * _size - 16.0
+		var top := PetArt.bounds(art).position.y * _size - 16.0
 		var size := FONT.get_string_size(_say, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 		draw_rect(Rect2(-size.x * 0.5 - 4, top - 14, size.x + 8, 18), Color(0, 0, 0, 0.6 * minf(1.0, _say_t * 3.0)))
 		draw_string(FONT, Vector2(-size.x * 0.5, top), _say, HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
@@ -569,5 +661,5 @@ func _draw_fire(at: Vector2) -> void:
 ## own glowing eyes on top).
 func _draw_form(at: Vector2) -> void:
 	PetAlly.draw_kind(self, form, at, 0.85, face, level.colors)
-	var b := PetArt.bounds(id)
+	var b := PetArt.bounds(art)
 	draw_circle(at + Vector2(0, (b.position.y + 4.0) * _size), 5.0, Color(PetArt.MYTHIC, 0.35 + 0.2 * sin(_t * 5.0)))
