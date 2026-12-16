@@ -4,7 +4,7 @@ extends RefCounted
 
 const MIN_HEIGHT := 20  # levels shorter than this get empty sky added on top
 
-const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*$+[]z@inswjxy0123456789/{}l "
+const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*$+[]z@inswjxy0123456789/{}l|p\" "
 
 
 static func list_level_files() -> PackedStringArray:

@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 75 levels, seven bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 80 levels, eight bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n` and `j`).
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j` and `p`).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
   controls section and the in-game How to Play panel (`scripts/ui/title_screen.gd`) if it has a key.
@@ -27,7 +27,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, and Alexandra the Unicorn, Ben the Zombie and King Goliath as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, and Alexandra the Unicorn, Ben the Zombie, King Goliath and William the Warp Demon as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -481,6 +481,31 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   block, so only put cogs by floating islands (3×1 stepping stones, or blocks hanging one row over a
   floor = gates). In `Abilities.MOBS`; `s_times.py` adds `COG_TIME` per cog.
 
+### Levels 76–80 (theme `void`: the Warp Demon's void under the clockworks)
+- Theme `void`: black glassy rock with violet cracks (`"style": "void"`, `TileChunk._draw_void_block`, rects and small
+  polygons only), violet tops, purple goo `~`, no moon, scenery `void` (stars, shadow portals, rocks far off; floating
+  islands with chains near). Like the clockworks: 2-row ceiling, floor at row 18.
+- `"` watcher (`watcher.gd`, `draw_watcher`, an `Area2D` like the witch, `level.watchers`): hovers, eye follows the
+  skull; within `RANGE` (9 tiles) with a clear line → glows `WINDUP` 0.7 s → a `ShadowOrb` (170 px/s) → `COOLDOWN`
+  2.4 s; not at a skull within `CLOSE`. Stomp/slam → `defeat()` + `bounce()` (a trampoline, like witches); `reset()`
+  on respawn. `summoned` ones (William's Watcher Snap) are `boss_projectile`s and `poof()` when he drops his effigy.
+  In `Abilities.MOBS`.
+- `|` shadow flame: a `FlameJet` turned on its side (`rotation` ±90°, see `level.gd`), firing away from the solid
+  cell left or right of it, `_side_flame_length` (9 max), the same 3 s rhythm as `F`. The editor draws it in `draw_cell`.
+- `shadow_orb.gd`: a straight shot that hurts and pops on solids; looks `orb`, `spike`, `bolt` (`max_dist`).
+- `p` William the Warp Demon (`william.gd`; `draw_william`, `draw_hand`, `draw_effigy`, `draw_sheath`). The design is
+  elias's. `position` = his body centre (he hovers `HOVER` 7.2 tiles over the floor); hands are separate points
+  (`_hands`, `_form`: hand/fist/blade/hammer/flail/gladius, `_hot` = hurts). He can't be hurt (landing on his head
+  bounces you off): every `ATTACKS_PER_EFFIGY` (5) attacks → OFFER → the effigy falls → WEAK (`WEAK_TIME` 5 s): a stomp
+  or slam on it → `_take_hit` (6 HP; phase changes at 4 and 2 = SHIFT). Attacks per phase in `ATTACKS`, 5 shuffled per
+  round by `_make_queue` (no repeats, one Watcher Snap at most, never Pentacle then Gravity Well), a MOVE before each.
+  Spells (flame lane, lunar blast, pentacle, gravity well, sheath, debris, portals) are dictionaries in `_spells`,
+  updated in `_update_spells` and drawn by the `_fx` child (`top_level`, world coordinates). Black holes pull with
+  `player.drift` (a sideways speed added for one frame's move). At 0 HP: FALL → HORIZON (a `CanvasLayer` dark room,
+  `level.cutscene`, `player.frozen`) → HOLE (`HOLE_TIME` 10 s, elias agreed to 10 instead of 20): `respawn_point` moves
+  into the arena, and `reset()` after that only restarts the hole. Thomas's train doesn't reach him (he's 7 tiles up);
+  pets' chips crack the effigy like other bosses' hearts. Level 80 has a Reaper chase before his arena.
+
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
   builds `levels/horde.txt` (`Game.HORDE_ARENA`, not a `level_XX` file, so it's on no level list)
@@ -553,7 +578,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BUILD paints the brush, a press on a placed object drags it (dropping it on the palette deletes it,
   a tap on a sign edits its words), ERASE, MOVE pans (right/middle drag, arrows/WASD, wheel zoom too).
   Every stroke is one undo step (a snapshot of the grid and settings) and saves the file. Rules kept by
-  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j`), one `Y`/`Z`, two
+  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p`), one `Y`/`Z`, two
   portals per letter, signs numbered 1-9. Building near the right end adds 20 columns; SETTINGS
   changes name, theme, abilities, height (20-40, rows added at the top) and the start banner.
 - PLAY saves, keeps the camera in `Game.editor_view`, and calls `Game.play_custom()`: `Game.mode` is
