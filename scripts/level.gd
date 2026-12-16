@@ -118,6 +118,7 @@ var eggs: Array = []  # spider eggs `0` (they come back when the skull respawns)
 var widows: Array = []  # black widows `y` from the map (they go home when the skull respawns)
 var objects: Node2D
 var pet: Pet  # the pet that came with you (scripts/objects/pet.gd), or null
+var pet2: Pet  # a "pair" pet's second animal (MJ and Moon), or null
 var _pet_chip := 0  # pet hits on the boss since its last lost heart
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
@@ -239,11 +240,18 @@ func _add_pet() -> void:
 	var pet_data := Game.pet_for_level()
 	if pet_data.is_empty():
 		return
-	pet = Pet.new()
-	pet.id = pet_data["id"]
-	pet.level = self
-	pet.player = player
-	objects.add_child(pet)
+	var pair: Array = pet_data.get("pair", [""])
+	for i in pair.size():
+		var p := Pet.new()
+		p.id = pet_data["id"]
+		p.cat = pair[i]
+		p.level = self
+		p.player = player
+		objects.add_child(p)
+		if i == 0:
+			pet = p
+		else:
+			pet2 = p
 
 
 func _start_horde() -> void:

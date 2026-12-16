@@ -201,7 +201,7 @@ const SKINS := [
 	# ground (just for show); "trail": "gold" = Aiden's golden trail.
 	{"id": "team_skull", "name": "Skull", "team": true, "abilities": ["rain", "jumps", "morph"],
 		"morph": ["team_risaan", "team_jett", "team_aiden", "team_william", "team_cole",
-			"team_joey", "team_calvin", "team_sam", "team_rosie", "team_tim"],
+			"team_joey", "team_calvin", "team_sam", "team_rosie", "team_tim", "team_jhon"],
 		"speed": 2.0, "air_dash": true, "no_slow": true,
 		"bone": Color("ece4d0"), "eye": Color("ffd166"), "hat": "", "fx": ""},
 	{"id": "team_risaan", "name": "Risaan the Goat", "team": true, "abilities": ["eat", "bleat"],
@@ -234,6 +234,12 @@ const SKINS := [
 	{"id": "team_tucker", "name": "Thomas the Train", "team": true, "abilities": ["train"],
 		"air_dash": true, "dash_len": 2.5, "dash_kill": true,
 		"look": "tank_engine", "bone": Color("2e9e5b"), "eye": Color("ffd166"), "hat": "", "fx": ""},
+	# Jhon the Sniper Guy: a skull in camo with a sniper rifle on his back.
+	# Perk "sniper": the rifle fires by itself at the nearest enemy he can see
+	# (even a bit off the screen), then reloads for 5 seconds (player.gd,
+	# "Jhon's sniper"). Ability: Camo Cloak (invisible but slower).
+	{"id": "team_jhon", "name": "Jhon the Sniper Guy", "team": true, "abilities": ["invis"], "sniper": true,
+		"look": "sniper", "bone": Color("e4dcc0"), "eye": Color("9cff5a"), "hat": "", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
 ## When a season is over, set "on sale" to false (never delete its skins:
