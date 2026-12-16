@@ -36,12 +36,13 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   heading (`SEASONS`: Thanksgiving and Christmas, 3 each, side by side; keep the tab 6 wide).
   When a season is over, set its "on sale" flag in `SEASONS` to false; never delete its skins
   (owners keep them on the BOUGHT tab, which lists every skin you own).
-- **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack, The Skullsons and the Meme Pack) can't be
+- **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack, The Skullsons, Meme, Space, Robot and Dino Packs) can't be
   bought alone; opening the pack picks one by its `"chance"` (%, the owner gives these) and
   `"rarity"` (`RARITIES`, colours from the owner's slides). They're pixel art: an `"art"` painter
   in `scripts/pixel_skins.gd` (a small grid, head radius 8 px, shaded and outlined, cached as runs).
   Re-render `website/img/packs.webp` (every pack, names and chances, transparent, 900 wide; the
-  Meme Pack is a 4×2 block under the other two). The shop shows packs two to a row.
+  Meme, Space, Robot and Dino Packs are 4×2 blocks stacked under the first two; 900×1401 now). The shop
+  shows packs two to a row.
 - **Legendary powers** (a skin's `"power"`, `Skins.POWERS`, `POWER_COOLDOWN` 15 s, in `player.gd`
   under "Legendary skin powers"): `fire` (Dragon): C / gamepad Y / a touch fire button shoots
   `dragon_fire.gd`, which calls `slam_hit()` on the first enemy it touches (so it only beats what a
@@ -49,7 +50,14 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   `roll` (donut): holding `move_up` (W/UP, also jump; joystick up) while pushing into a non-icy wall
   rolls up it at 430 px/s for up to 1.6 s (≈21 tiles), then hops onto the ledge. The cooldown starts
   when the roll ends. `triple` (Pepe the Frog, Meme Pack): no key, no cooldown; `player._max_air_jumps()`
-  gives 2 air jumps instead of 1, only on levels that have the double jump. The HUD shows a power badge with the seconds left.
+  gives 2 air jumps instead of 1, only on levels that have the double jump.
+  `ufo` (Ultimate Alien, Space Pack): `ufo_blast.gd` swoops over the skull and `level.smite`s every enemy in
+  `level.mobs()` within `RADIUS` (10 tiles) of it (never bosses). `jet` (Gigatron, Robot Pack): 3 s; holding
+  jump/UP climbs at `JET_LIFT`, letting go floats down at most `JET_FALL` (`player._jet`). `claws`
+  (Velociraptor, Dino Pack): 8 s of `player.reveals_hidden()`, which `magma_block.gd` (full glow),
+  `vanish_block.gd` (fully shown) and `fake_wall.gd` (see-through with an orange outline) check. `spin`
+  (the Dino Pack's epic T. Rex, the only epic with a power; 0.5 s, 6 s cooldown): `level.slam_near` within
+  `SPIN_REACH` every frame. The HUD shows a power badge with the seconds left.
 - **Pets** (shop → PETS; `scripts/pets.gd` `PETS`, `PACK` 300 gems; art `scripts/pet_art.gd`, pixel art on
   `PixelSkins.Canvas`, feet at (0, 0), facing right; in levels `scripts/objects/pet.gd`, added by `level._add_pet()`):
   open the pack (`Game.open_pet_pack`, `"chance"` %) → `got_pets`; pay `"cost"` to activate (`activate_pet`) →

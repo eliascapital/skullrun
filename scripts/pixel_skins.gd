@@ -282,6 +282,30 @@ static func paint(skin: Dictionary, step: int, face: int, eye_in: Color) -> Canv
 		"squid": _squid(cv, bone, eye, step)
 		"pika": _pika(cv, bone, eye, step)
 		"pepe": _pepe(cv, bone, eye, step)
+		"astronaut": _astronaut(cv, bone, eye, step, face)
+		"moon_rock": _moon_rock(cv, bone, eye, step)
+		"green_alien": _green_alien(cv, bone, eye, step)
+		"rocket": _rocket(cv, bone, eye, step)
+		"saturn": _saturn(cv, bone, eye, step)
+		"comet": _comet(cv, bone, eye, step, face)
+		"galaxy": _galaxy(cv, bone, eye, step)
+		"ultimate_alien": _ultimate_alien(cv, bone, eye, step)
+		"tin_can": _tin_can(cv, bone, eye, step)
+		"toaster": _toaster(cv, bone, eye, step)
+		"retro_bot": _retro_bot(cv, bone, eye, step)
+		"cyborg": _cyborg(cv, bone, eye, step)
+		"wind_up": _wind_up(cv, bone, eye, step, face)
+		"mech_pilot": _mech_pilot(cv, bone, eye, step, face)
+		"mega_bot": _mega_bot(cv, bone, eye, step)
+		"gigatron": _gigatron(cv, bone, eye, step)
+		"dino_egg": _dino_egg(cv, bone, eye, step)
+		"stegosaurus": _stegosaurus(cv, bone, eye, step)
+		"triceratops": _triceratops(cv, bone, eye, step)
+		"pterodactyl": _pterodactyl(cv, bone, eye, step, face)
+		"ankylosaurus": _ankylosaurus(cv, bone, eye, step)
+		"spinosaurus": _spinosaurus(cv, bone, eye, step)
+		"t_rex": _t_rex(cv, bone, eye, step)
+		"velociraptor": _velociraptor(cv, bone, eye, step, face)
 		_:
 			_skull(cv, bone)
 			_face(cv, eye, step)
@@ -897,3 +921,473 @@ static func _pepe(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
 	cv.poly([Vector2(-7.5, 2.5), Vector2(7.5, 2.5), Vector2(5.5, 5.5), Vector2(-5.5, 5.5)], lips, true)
 	for x in range(-6, 7):
 		cv.put(x, 4, lips.darkened(0.4))
+
+
+# --- The Space Pack --------------------------------------------------
+static func _astronaut(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# a little antenna on the helmet
+	cv.line(_flip([Vector2(-6, -9), Vector2(-8, -14)], m), Color("8a94a8"))
+	cv.put(-8 * m, -15, Color("ff4040"))
+	# a round white helmet
+	var white := Color("eef2f8")
+	cv.ellipse(0, -1, 10.5, 10.5, white, true, 0.1)
+	cv.box(-6, 8, 6, 10, white.darkened(0.12), true)
+	cv.box(-6, 8, 6, 8, Color("ff8c2a"), false)
+	# the skull behind the glass, tinted blue
+	_skull(cv, bone, 0.2)
+	_face(cv, eye, step)
+	for y in range(-10, 9):
+		for x in range(-9, 10):
+			var q := Vector2(x, (y + 1.0) * 1.05)
+			if q.length() < 8.3 and cv.has_px(x, y):
+				cv.put(x, y, cv.get_px(x, y).lerp(Color("7ab8ff"), 0.22))
+	# the rim of the visor, and a shine on the glass
+	for k in 40:
+		var a := TAU * k / 40.0
+		cv.put(roundi(cos(a) * 8.6), roundi(sin(a) * 8.6 - 1.0), Color("b0b8c8"))
+	cv.line([Vector2(-5, -6), Vector2(-3, -8)], Color(1, 1, 1, 0.85))
+	cv.line([Vector2(-6, -4), Vector2(-6, -4)], Color(1, 1, 1, 0.85))
+
+
+static func _moon_rock(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.6)
+	# craters, dark in the middle with a bright rim at the bottom right
+	for q in [Vector3(-5, -6, 2.0), Vector3(3, -8, 1.4), Vector3(6, -4, 1.6), Vector3(-7, 0, 1.2), Vector3(0, -5, 1.0)]:
+		cv.ellipse(q.x, q.y, q.z, q.z, bone.darkened(0.28), false)
+		cv.put(int(q.x + q.z * 0.7), int(q.y + q.z * 0.7), bone.lightened(0.25))
+	_face(cv, eye, step)
+	# a little flag stuck in the top
+	cv.line([Vector2(2, -9), Vector2(2, -15)], Color("c8ccd8"))
+	cv.box(3, -15, 6, -13, Color("e8402a"), false)
+	cv.box(3, -14, 6, -14, Color("f4f0ea"), false)
+
+
+static func _green_alien(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# two wobbly antennae with glowing balls
+	for side in [-1, 1]:
+		cv.line(_flip([Vector2(-3, -8), Vector2(-5, -12), Vector2(-4, -15)], side), bone.darkened(0.25))
+		cv.ellipse(-4.0 * side, -16.5, 1.6, 1.6, Color("ffe14d"), true)
+	_skull(cv, bone, 0.25)
+	# spots on the head
+	for q in [Vector2i(-5, -6), Vector2i(4, -7), Vector2i(6, -2), Vector2i(-7, -2)]:
+		cv.put(q.x, q.y, bone.darkened(0.2))
+		cv.put(q.x + 1, q.y, bone.darkened(0.15))
+	_face(cv, eye, step, "big", 2.4, bone)
+	# a silly grin
+	cv.line([Vector2(-3, 5), Vector2(-2, 6), Vector2(2, 6), Vector2(3, 5)], DARK)
+
+
+static func _rocket(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	var red := Color("e8402a")
+	# fins on each side
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-7, 1), Vector2(-12, 5), Vector2(-12, 9), Vector2(-6, 6)], side), red, true)
+	_skull(cv, bone, 0.2)
+	# a pointy nose cone with a white band and a round window
+	cv.poly([Vector2(-7.5, -6), Vector2(7.5, -6), Vector2(4.5, -12), Vector2(0, -17), Vector2(-4.5, -12)], red, true, 0.1)
+	for x in range(-6, 7):
+		cv.put(x, -8, Color("f4f0ea"))
+	cv.ellipse(0, -12, 1.6, 1.6, Color("6ec8ff"), true)
+	for x in range(-7, 8):
+		cv.put(x, -5, bone.darkened(0.35))
+	_face(cv, eye, step)
+	# a puff of fire under the chin
+	for q in [Vector2i(-2, 9), Vector2i(0, 9), Vector2i(2, 9), Vector2i(-1, 10), Vector2i(1, 10), Vector2i(0, 11)]:
+		cv.put(q.x, q.y, Color("ffb020") if q.y < 10 else Color("ffe14d"))
+
+
+static func _saturn_ring(cv: Canvas, front: bool) -> void:
+	for k in 90:
+		var t := TAU * k / 90.0
+		if (sin(t) > 0.0) != front:
+			continue
+		var q := Vector2(cos(t) * 14.0, sin(t) * 3.4).rotated(-0.22) + Vector2(0, 0)
+		var col := Color("e8c88a") if fmod(k, 6.0) < 4.0 else Color("c89a5a")
+		cv.put(roundi(q.x), roundi(q.y), col)
+		cv.put(roundi(q.x), roundi(q.y) + 1, col.darkened(0.25))
+
+
+static func _saturn(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_saturn_ring(cv, false)
+	_skull(cv, bone, 0.15)
+	# bands round the planet
+	for y in [-7, -4, -1]:
+		for x in range(-8, 9):
+			cv.darken(x, y, 0.15)
+	_face(cv, eye, step)
+	_saturn_ring(cv, true)
+
+
+static func _comet(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# a blazing tail streaming out behind
+	cv.poly(_flip([Vector2(-4, -9), Vector2(-13, -10), Vector2(-17, -6), Vector2(-14, -3), Vector2(-18, 0),
+		Vector2(-13, 3), Vector2(-15, 7), Vector2(-5, 6)], m), Color("ff8c2a"), false)
+	cv.poly(_flip([Vector2(-5, -6), Vector2(-13, -6), Vector2(-15, -2), Vector2(-12, 1), Vector2(-14, 4),
+		Vector2(-5, 3)], m), Color("ffd040"), false)
+	cv.poly(_flip([Vector2(-6, -3), Vector2(-11, -2), Vector2(-9, 1), Vector2(-6, 1)], m), Color("fff4c0"), false)
+	_skull(cv, bone, 0.4)
+	# icy sparkles
+	for q in [Vector2i(3, -7), Vector2i(-2, -8), Vector2i(6, -3)]:
+		cv.put(q.x, q.y, Color("ffffff"))
+	_face(cv, eye, step)
+
+
+static func _galaxy(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.1)
+	# a swirl of pink and blue clouds
+	for y in range(-10, 8):
+		for x in range(-9, 10):
+			if not cv.has_px(x, y):
+				continue
+			var q := Vector2(x, y + 1.5)
+			var swirl := sin(q.angle() * 2.0 + q.length() * 0.55)
+			if swirl > 0.55:
+				cv.put(x, y, cv.get_px(x, y).lerp(Color("e04ce8"), 0.45))
+			elif swirl < -0.7:
+				cv.put(x, y, cv.get_px(x, y).lerp(Color("3a8aff"), 0.4))
+	# stars
+	for q in [Vector2i(-6, -6), Vector2i(4, -8), Vector2i(7, -3), Vector2i(-3, -3), Vector2i(1, -6),
+			Vector2i(-7, 2), Vector2i(6, 3), Vector2i(-1, -9)]:
+		cv.put(q.x, q.y, Color("ffffff") if (q.x + q.y) % 2 == 0 else Color("ffe9a0"))
+	_face(cv, eye, step)
+
+
+static func _ultimate_alien(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a silver collar
+	cv.box(-7, 7, 7, 9, Color("c8ccd8"), true)
+	for x in range(-6, 7, 3):
+		cv.put(x, 8, Color("39e6ff"))
+	# a huge head, with a brain showing through the top
+	cv.ellipse(0, -3.5, 9.5, 10.0, bone, true, 0.15)
+	cv.ellipse(0, 3.5, 5.5, 4.5, bone, true, 0.15)
+	var brain := Color("c8a0ff")
+	cv.ellipse(0, -9, 6.5, 4.0, brain, true, 0.2, -6)
+	for q in [Vector2i(-4, -10), Vector2i(-1, -11), Vector2i(2, -10), Vector2i(4, -8), Vector2i(-2, -8), Vector2i(1, -12)]:
+		cv.put(q.x, q.y, brain.darkened(0.3))
+		cv.put(q.x + 1, q.y, brain.darkened(0.3))
+	for x in range(-6, 7):
+		cv.put(x, -5, bone.lightened(0.25))
+	# big slanted black eyes with a glow
+	for side in [-1, 1]:
+		var sx: float = side * 3.8 + step
+		cv.poly([Vector2(sx - side * 3.0, -2.5), Vector2(sx + side * 2.5, -3), Vector2(sx + side * 2.0, 1.5),
+			Vector2(sx - side * 1.5, 1.0)], Color("0b0a14"), false)
+		cv.put(int(sx) - side, -1, eye)
+		cv.put(int(sx), -1, eye.lightened(0.4))
+	# a tiny mouth
+	cv.line([Vector2(step - 1, 5), Vector2(step + 1, 5)], DARK)
+
+
+# --- The Robot Pack --------------------------------------------------
+static func _bot_head(cv: Canvas, col: Color, x0: int, y0: int, x1: int, y1: int, rough: float = 0.1) -> void:
+	cv.box(x0, y0, x1, y1, col, true, rough)
+	# rounded corners
+	for q in [Vector2i(x0, y0), Vector2i(x1, y0), Vector2i(x0, y1), Vector2i(x1, y1)]:
+		cv.cells.erase(q)
+
+
+static func _tin_can(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_bot_head(cv, bone, -8, -9, 8, 7, 0.15)
+	for x in range(-8, 9):
+		cv.put(x, -9, bone.lightened(0.2))
+		cv.put(x, -6, bone.darkened(0.2))
+		cv.put(x, 4, bone.darkened(0.2))
+	for x in [-6, -2, 2, 6]:
+		cv.put(x, -7, Color("5a606e"))  # rivets
+	# square eyes and a grille mouth
+	for side in [-1, 1]:
+		var sx: int = side * 4 + step
+		cv.box(sx - 2, -4, sx + 1, -1, DARK, false)
+		cv.box(sx - 1, -3, sx, -2, eye, false)
+		cv.put(sx - 1, -3, eye.lightened(0.5))
+	for x in range(-4, 5):
+		cv.put(x + step, 1, DARK if posmod(x, 2) == 0 else bone.darkened(0.3))
+		cv.put(x + step, 2, DARK if posmod(x, 2) == 0 else bone.darkened(0.3))
+
+
+static func _toaster(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# two slices of toast popping out
+	var toast := Color("d89a50")
+	for x0 in [-6, 1]:
+		cv.box(x0, -14, x0 + 4, -8, toast, true, 0.4)
+		for x in range(x0, x0 + 5):
+			cv.put(x, -14, Color("8a5a2a"))
+	_bot_head(cv, bone, -9, -8, 9, 7, 0.05)
+	for x0 in [-7, 0]:
+		cv.box(x0, -8, x0 + 6, -8, DARK, false)
+	# a shine down the chrome and a lever on the side
+	for y in range(-6, 5):
+		cv.put(-7, y, bone.lightened(0.35))
+	cv.box(9, -2, 10, -1, Color("2a2a30"), false)
+	_face(cv, eye, step)
+
+
+static func _retro_bot(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# an antenna with a red ball
+	cv.line([Vector2(0, -9), Vector2(0, -13)], Color("8a94a8"))
+	cv.ellipse(0, -14.5, 1.7, 1.7, Color("ff4040"), true)
+	# ear bolts
+	for side in [-1, 1]:
+		cv.box(side * 10 - 1, -3, side * 10, 1, Color("8a94a8"), true)
+	_bot_head(cv, bone, -9, -9, 9, 7, 0.1)
+	# round eyes and a grid mouth
+	for side in [-1, 1]:
+		var sx: int = side * 4 + step
+		cv.ellipse(sx, -3, 2.6, 2.6, Color("f4f0ea"), false)
+		cv.ellipse(sx, -3, 1.4, 1.4, eye, false)
+		cv.put(sx, -3, DARK)
+	cv.box(-4 + step, 2, 4 + step, 4, Color("2a2a30"), false)
+	for x in range(-3, 4, 2):
+		cv.put(x + step, 3, Color("7cff6b"))
+
+
+static func _cyborg(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.25)
+	_face(cv, eye, step)
+	# a metal plate over the right half, with a red laser eye
+	var steel := Color("8a92a2")
+	for y in range(-10, 8):
+		for x in range(1, 10):
+			if cv.has_px(x, y) and cv.get_px(x, y) != DARK:
+				cv.put(x, y, cv.lit(steel, Vector2(x / 8.0, (y + 1.5) / 8.0), x, y, 0.05))
+	for y in range(-9, 8):
+		cv.put(1, y, Color("5a606e"))
+	for q in [Vector2i(3, -7), Vector2i(7, -5), Vector2i(7, 3)]:
+		cv.put(q.x, q.y, Color("4a4e5a"))
+	var sx := 3 + step
+	cv.box(sx - 1, 0, sx + 1, 2, Color("ff2a2a"), false)
+	cv.put(sx, 1, Color("ffd0d0"))
+	cv.line([Vector2(sx + 2, 1), Vector2(sx + 4, 1)], Color(1, 0.2, 0.2, 0.6))
+
+
+static func _wind_up(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# a wind-up key in the back of the head
+	var gold := Color("ffc928")
+	cv.line(_flip([Vector2(-9, -2), Vector2(-12, -2)], m), gold.darkened(0.3))
+	cv.ellipse(-13.5 * m, -4.5, 1.6, 2.4, gold, true)
+	cv.ellipse(-13.5 * m, 0.5, 1.6, 2.4, gold, true)
+	_bot_head(cv, bone, -9, -9, 9, 7, 0.1)
+	for x in range(-9, 10):
+		cv.put(x, -9, bone.lightened(0.2))
+	for y in range(-8, 7, 3):
+		cv.put(-9, y, bone.darkened(0.3))
+		cv.put(9, y, bone.darkened(0.3))
+	# button eyes, rosy cheeks and a happy smile
+	for side in [-1, 1]:
+		var sx: int = side * 4 + step
+		cv.ellipse(sx, -3, 2.0, 2.0, DARK, false)
+		cv.put(sx, -3, eye)
+		cv.put(sx - 1, -4, Color(1, 1, 1, 0.8))
+		cv.box(side * 6 - 1, 1, side * 6, 1, Color("ff7a8a"), false)
+	cv.line([Vector2(step - 3, 2), Vector2(step - 2, 3), Vector2(step + 2, 3), Vector2(step + 3, 2)], DARK)
+
+
+static func _mech_pilot(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	_skull(cv, bone, 0.2)
+	# a red pilot helmet with a white stripe
+	var red := Color("d03030")
+	cv.ellipse(0, -2.5, 9.2, 8.6, red, true, 0.1, -2)
+	cv.box(-10, -3, -8, 3, red.darkened(0.15), true)
+	cv.box(8, -3, 10, 3, red.darkened(0.15), true)
+	for y in range(-11, -2):
+		cv.put(0, y, Color("f4f0ea"))
+	# goggles pushed up on the helmet
+	for side in [-1, 1]:
+		cv.ellipse(side * 3.5, -6, 2.2, 1.8, Color("39e6ff"), true)
+	cv.line([Vector2(-8, -6), Vector2(8, -6)], Color("2a2a30"))
+	for side in [-1, 1]:
+		cv.ellipse(side * 3.5, -6, 2.0, 1.6, Color("39e6ff"), true)
+	_face(cv, eye, step)
+	# a microphone on the headset
+	cv.line(_flip([Vector2(9, 2), Vector2(7, 6), Vector2(4, 7)], m), Color("2a2a30"))
+	cv.put(3 * m, 7, Color("5a606e"))
+
+
+static func _mega_bot(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	var gold := Color("ffc928")
+	# a golden V crest
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-1, -9), Vector2(-9, -17), Vector2(-7, -18), Vector2(1, -11)], side), gold, true)
+	# a big armoured head with cheek guards
+	_bot_head(cv, bone, -9, -10, 9, 3, 0.1)
+	cv.poly([Vector2(-8, 3), Vector2(8, 3), Vector2(5, 9), Vector2(-5, 9)], bone.darkened(0.1), true)
+	cv.box(-2, -10, 2, -8, Color("e8402a"), true)
+	# a glowing visor strip
+	cv.box(-8, -4, 8, -1, DARK, false)
+	for x in range(-7, 8):
+		cv.put(x, -3, eye)
+		cv.put(x, -2, eye.darkened(0.3))
+	cv.put(-5 + step * 2, -3, eye.lightened(0.6))
+	cv.put(-4 + step * 2, -3, eye.lightened(0.6))
+	# a mouth plate with vents
+	for x in [-3, -1, 1, 3]:
+		cv.box(x, 4, x, 6, Color("2a2a30"), false)
+
+
+static func _gigatron(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# jets on both sides, with flames
+	var steel := Color("8a92a2")
+	for side in [-1, 1]:
+		cv.box(side * 11 - 2, -5, side * 11 + 2, 5, steel, true, 0.1)
+		cv.box(side * 11 - 2, 5, side * 11 + 2, 6, Color("3a3e48"), false)
+		cv.box(side * 11 - 1, 7, side * 11 + 1, 8, Color("ff8c2a"), false)
+		cv.put(side * 11, 9, Color("ffe14d"))
+		cv.put(side * 11, 10, Color("ffe14d"))
+	# a tall chrome head with a blue faceplate
+	_bot_head(cv, bone, -8, -11, 8, 8, 0.05)
+	for y in range(-10, 7):
+		cv.put(-6, y, bone.lightened(0.35))
+	var blue := Color("2a5ad8")
+	cv.box(-6, -5, 6, 5, blue, true)
+	# antenna fins
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-5, -11), Vector2(-7, -16), Vector2(-3, -11)], side), Color("ffc928"), true)
+	# a mean visor, and a light in the forehead
+	cv.box(-5 + step, -3, 5 + step, -1, DARK, false)
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		cv.box(sx - 1, -2, sx + 1, -2, eye, false)
+		cv.put(sx, -2, eye.lightened(0.5))
+	cv.ellipse(0, -8, 1.3, 1.3, Color("39e6ff"), true)
+	for x in range(-4, 5):
+		cv.put(x + step, 2, Color("9ab8ff") if posmod(x, 2) == 0 else blue.darkened(0.4))
+
+
+# --- The Dino Pack ---------------------------------------------------
+static func _dino_egg(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.2)
+	_face(cv, eye, step)
+	var shell := Color("f4ecd4")
+	var spot := Color("8ac860")
+	# the top of the shell, on like a hat
+	cv.ellipse(0, -8, 8.2, 4.6, shell, true, 0.1, -6)
+	for x in range(-8, 9):
+		cv.put(x, -6 + int(posmod(x, 4) == 1) - int(posmod(x, 4) == 3), shell.darkened(0.1))
+	# the bottom of the shell, round the jaw, with a zigzag edge
+	cv.ellipse(0, 5, 9.5, 5.5, shell, true, 0.1, 99, 3)
+	for x in range(-9, 10):
+		if posmod(x, 2) == 0:
+			cv.put(x, 2, shell)
+	for q in [Vector2i(-6, -9), Vector2i(3, -10), Vector2i(-6, 6), Vector2i(1, 8), Vector2i(6, 5)]:
+		cv.put(q.x, q.y, spot)
+		cv.put(q.x + 1, q.y, spot.darkened(0.15))
+
+
+static func _stegosaurus(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	var plate := Color("f08a30")
+	# a row of plates over the top
+	for q in [Vector3(-7, -8, 3), Vector3(-3.5, -11, 4), Vector3(0.5, -12, 4.5), Vector3(4.5, -11, 4), Vector3(7.5, -8, 3)]:
+		cv.poly([Vector2(q.x - 2, q.y + 3), Vector2(q.x, q.y - q.z + 2), Vector2(q.x + 2, q.y + 3)], plate, true)
+	_skull(cv, bone, 0.3)
+	for q in [Vector2i(-5, -5), Vector2i(4, -6), Vector2i(6, -1), Vector2i(-7, -1)]:
+		cv.put(q.x, q.y, bone.darkened(0.2))
+	_face(cv, eye, step)
+
+
+static func _triceratops(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a big frill behind the head
+	var frill := Color("d8743a")
+	cv.ellipse(0, -4, 12.0, 9.0, frill, true, 0.2, 2)
+	for k in 9:
+		var a := PI + PI * k / 8.0
+		cv.put(roundi(cos(a) * 11.5), roundi(sin(a) * 8.5 - 4.0), Color("ffd040"))
+	_skull(cv, bone, 0.25)
+	_face(cv, eye, step)
+	# two long horns over the eyes and a little one on the nose
+	var horn := Color("f4ecd4")
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-5, -4), Vector2(-2, -4), Vector2(-5, -13)], side), horn, true)
+	cv.poly([Vector2(step - 1.5, 2.5), Vector2(step + 1.5, 2.5), Vector2(step, -0.5)], horn, true)
+
+
+static func _pterodactyl(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# a long crest sweeping back
+	cv.poly(_flip([Vector2(-2, -8), Vector2(-16, -13), Vector2(-15, -11), Vector2(-5, -5)], m), bone.darkened(0.15), true)
+	# little wings at the sides
+	var wing := Color("c86a5a")
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-7, 2), Vector2(-14, 0), Vector2(-15, 4), Vector2(-12, 3), Vector2(-12, 7), Vector2(-8, 6)], side), wing, true)
+	_skull(cv, bone, 0.25)
+	_face(cv, eye, step)
+	# a long yellow beak pointing ahead
+	cv.poly(_flip([Vector2(6, 0.5), Vector2(15, 3), Vector2(6, 5.5)], m), Color("ffc928"), true)
+	cv.line(_flip([Vector2(7, 3), Vector2(13, 3)], m), Color("c88a18"))
+
+
+static func _ankylosaurus(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	_skull(cv, bone, 0.3)
+	# armour plates over the top, with spikes all round
+	var armour := Color("8a6a40")
+	cv.ellipse(0, -3, 9.0, 7.0, armour, true, 0.35, -3)
+	for x in range(-8, 9, 4):
+		for y in range(-9, -3, 3):
+			cv.darken(x, y, 0.3)
+	var spike := Color("f4ecd4")
+	for k in 7:
+		var a := PI + PI * (k + 0.5) / 7.0
+		var b := Vector2(cos(a) * 8.5, sin(a) * 6.5 - 3.0)
+		var tip := Vector2(cos(a) * 11.5, sin(a) * 9.5 - 3.0)
+		cv.line([b, tip], spike)
+	_face(cv, eye, step)
+
+
+static func _spinosaurus(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a tall sail with ribs
+	var sail := Color("e8402a")
+	cv.poly([Vector2(-8, -6), Vector2(-6, -13), Vector2(-2, -18), Vector2(3, -18), Vector2(7, -14), Vector2(8, -6)], sail, true, 0.1)
+	for x in range(-6, 8, 3):
+		cv.line([Vector2(x, -7), Vector2(x * 0.7, -16)], Color("ffb020"))
+	_skull(cv, bone, 0.3)
+	_face(cv, eye, step)
+	for q in [Vector2i(-6, -3), Vector2i(5, -4), Vector2i(-4, -6)]:
+		cv.put(q.x, q.y, bone.darkened(0.25))
+
+
+static func _t_rex(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a huge head with a wide jaw
+	cv.ellipse(0, -2.5, 9.0, 7.5, bone, true, 0.3)
+	cv.box(-9, 1, 9, 7, bone.darkened(0.08), true, 0.3)
+	# tiny arms
+	for side in [-1, 1]:
+		cv.line(_flip([Vector2(-4, 8), Vector2(-5, 10), Vector2(-4, 11)], side), bone.darkened(0.2))
+	# a big toothy mouth
+	cv.box(-8, 2, 8, 5, Color("5a1018"), false)
+	for x in range(-7, 8, 2):
+		cv.put(x, 2, Color("fbfaf4"))
+		cv.put(x + 1, 5, Color("fbfaf4"))
+	# small mean eyes under a heavy brow
+	for side in [-1, 1]:
+		var sx: int = side * 4 + step
+		cv.line([Vector2(sx - 2, -5 + int(side > 0)), Vector2(sx + 2, -5 + int(side < 0))], bone.darkened(0.45))
+		cv.box(sx - 1, -3, sx, -2, DARK, false)
+		cv.put(sx, -3, eye)
+	cv.put(step - 1, -0, DARK)
+	cv.put(step + 1, -0, DARK)
+	for q in [Vector2i(-6, -7), Vector2i(-2, -8), Vector2i(3, -8), Vector2i(7, -5)]:
+		cv.put(q.x, q.y, bone.darkened(0.25))
+
+
+static func _velociraptor(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# a crest of feathers down the back of the head
+	var feather := Color("3aa0e8")
+	for q in [Vector2(-2, -9), Vector2(-5, -8), Vector2(-7.5, -6), Vector2(-9, -3)]:
+		cv.poly(_flip([q, q + Vector2(-4, -3), q + Vector2(-1, 1)], m), feather, true)
+	_skull(cv, bone, 0.25)
+	# dark tiger stripes down the sides
+	var stripe := bone.darkened(0.4)
+	for side in [-1, 1]:
+		for y0 in [-7, -3, 1]:
+			cv.line([Vector2(side * 8, y0), Vector2(side * 5, y0 + 1)], stripe)
+	_face(cv, eye, step)
+	# a big curved claw held up in front
+	var claw := Color("f4ecd4")
+	cv.box(9 * m - 1, 6, 9 * m + 1, 9, bone.darkened(0.15), true)
+	cv.poly(_flip([Vector2(8.5, 6), Vector2(12, 6), Vector2(14, 2), Vector2(14, -2), Vector2(12, -6),
+		Vector2(12, -2), Vector2(10.5, 2)], m), claw, true)
+	cv.put(12 * m, -6, Color("ffffff"))

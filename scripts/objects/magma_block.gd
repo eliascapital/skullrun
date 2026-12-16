@@ -37,6 +37,8 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	# each block glows on its own, so a long strip only shows the part near you
 	var any := false
+	# the Velociraptor's Claw Click shows every block
+	var claws: bool = player != null and player.has_method("reveals_hidden") and player.reveals_hidden()
 	for i in width_tiles:
 		var target := 0.0
 		if player:
@@ -45,6 +47,8 @@ func _physics_process(delta: float) -> void:
 			var nearest := Vector2(clampf(p.x, box.position.x, box.end.x), clampf(p.y, box.position.y, box.end.y))
 			var d := p.distance_to(nearest)
 			target = clampf((HIDE_DIST - d) / (HIDE_DIST - SHOW_DIST), 0.0, 1.0)
+			if claws:
+				target = 1.0
 		# fade in quickly, fade out slowly
 		var r: float = _reveal[i]
 		if r > 0.0 or target > 0.0:

@@ -250,7 +250,7 @@ func _build_help() -> void:
 		["Ground slam", "S / Down arrow in mid-air  (from level 12)"],
 		["Pause", "ESC / P"],
 		["Restart level", "R"],
-		["Legendary skins", "Dragon: C to breathe fire.  Donut: UP at a wall to roll up it.  Pepe: triple jump"],
+		["Legendary skins", "C: fire, UFO, jetpack, claws, tail spin.  Donut: UP at a wall.  Pepe: triple jump"],
 		["Touch screen", "Joystick to move (down in mid-air to slam), buttons to\njump and dash (and fire). Move them: pause, MOVE TOUCH BUTTONS"],
 	]
 	var grid := GridContainer.new()
