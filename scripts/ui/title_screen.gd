@@ -9,6 +9,7 @@ const DailyWheel = preload("res://scripts/ui/daily_wheel.gd")
 
 var _title: Label
 var _help_layer: Control
+var _credits_layer: Control  # CREDITS: who made the game
 var _mode_layer: Control  # GAMEMODE: CLASSIC or THE HORDE
 var _mode_first: Button
 var _code_layer: Control
@@ -109,9 +110,11 @@ func _ready() -> void:
 
 	_build_spin_button()
 	_build_trophy_button()
+	_build_credits_button()
 	if str(Game.current_skin().get("id", "")) == "team_calvin":
 		_build_studio_button()
 	_build_help()
+	_build_credits()
 	_build_code()
 	_build_modes()
 	_wheel_layer = DailyWheel.new()
@@ -142,6 +145,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _mode_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
 		_show_modes(false)
+		get_viewport().set_input_as_handled()
+	elif _credits_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+		_show_credits(false)
 		get_viewport().set_input_as_handled()
 	elif _help_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
 		_show_help(false)
@@ -216,6 +222,74 @@ func _build_studio_button() -> void:
 	b.offset_bottom = 120
 	b.pressed.connect(Game.goto_pixel_studio)
 	add_child(b)
+
+
+## CREDITS, top right under DAILY SPIN: opens the credits panel.
+func _build_credits_button() -> void:
+	var b := UI.make_button("CREDITS", false, 200)
+	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_ACCENT, 0.4)))
+	b.add_theme_font_size_override("font_size", 18)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	b.offset_left = -216
+	b.offset_right = -16
+	b.offset_top = 72
+	b.offset_bottom = 120
+	b.pressed.connect(_show_credits.bind(true))
+	add_child(b)
+
+
+## The team, by department (elias's list; keep the names spelled as he gave them).
+const CREDITS := [
+	["CO-CEOS", ["Elias", "Ben", "Thomas", "Rishaan"]],
+	["ADVERTISING", ["In person: Noah, Chance", "Online: Jett"]],
+	["IDEAS", ["Head: Rishaan", "Aiden, Cole, Tim", "and the people on 2061"]],
+	["GRAPHIC DESIGN", ["Ben", "Thomas", "Elias"]],
+	["TESTING", ["Head: Ben", "Mateo", "Jhon Ransom"]],
+	["SOUNDS", ["Head: William", "Mateo"]],
+]
+
+
+func _build_credits() -> void:
+	_credits_layer = ColorRect.new()
+	(_credits_layer as ColorRect).color = Color(0, 0, 0, 0.7)
+	_credits_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_credits_layer.visible = false
+	add_child(_credits_layer)
+	var center := UI.make_center()
+	_credits_layer.add_child(center)
+	var panel := UI.make_panel(760)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	box.add_child(UI.make_title("CREDITS", 46))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 14)
+	for section in CREDITS:
+		var col := VBoxContainer.new()
+		col.custom_minimum_size = Vector2(230, 0)
+		col.add_theme_constant_override("separation", 2)
+		col.add_child(UI.make_label(section[0], 18, Config.COLOR_ACCENT))
+		for who in section[1]:
+			col.add_child(UI.make_label(who, 16, Config.COLOR_BONE))
+		grid.add_child(col)
+	box.add_child(_centered(grid))
+	box.add_child(_spacer(4))
+	box.add_child(UI.make_label("Made with the help of Claude", 15, Config.COLOR_MUTED))
+	box.add_child(_spacer(4))
+	var back := UI.make_button("BACK", true, 180)
+	back.pressed.connect(_show_credits.bind(false))
+	box.add_child(_centered(back))
+
+
+func _show_credits(show: bool) -> void:
+	_credits_layer.visible = show
+	if show:
+		(_credits_layer.find_children("*", "Button", true, false)[0] as Button).grab_focus()
+	else:
+		_play_button.grab_focus()
 
 
 func _open_wheel() -> void:
