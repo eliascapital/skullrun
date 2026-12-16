@@ -113,6 +113,57 @@ const SKINS := [
 		"art": "pika", "bone": Color("f8d838"), "eye": Color("1a1410"), "hat": "", "fx": ""},
 	{"id": "pepe", "name": "Pepe the Frog", "pack": "meme", "rarity": "legendary", "chance": 0.3,
 		"art": "pepe", "power": "triple", "bone": Color("5aa83a"), "eye": Color("2a1a10"), "hat": "", "fx": ""},
+	# The Space Pack (rarities and chances like the Meme Pack)
+	{"id": "astronaut", "name": "Astronaut", "pack": "space", "rarity": "common", "chance": 20.0,
+		"art": "astronaut", "bone": Color("ece4d0"), "eye": Color("2ec4ff"), "hat": "", "fx": ""},
+	{"id": "moon_rock", "name": "Moon Rock", "pack": "space", "rarity": "common", "chance": 20.0,
+		"art": "moon_rock", "bone": Color("b8b8c4"), "eye": Color("ffe14d"), "hat": "", "fx": ""},
+	{"id": "little_alien", "name": "Little Green Alien", "pack": "space", "rarity": "common", "chance": 20.0,
+		"art": "green_alien", "bone": Color("8ae070"), "eye": Color("1a1410"), "hat": "", "fx": ""},
+	{"id": "rocket", "name": "Rocket Head", "pack": "space", "rarity": "uncommon", "chance": 12.5,
+		"art": "rocket", "bone": Color("ece4d0"), "eye": Color("ff8c2a"), "hat": "", "fx": ""},
+	{"id": "saturn", "name": "Saturn", "pack": "space", "rarity": "uncommon", "chance": 12.5,
+		"art": "saturn", "bone": Color("e8b070"), "eye": Color("5a2a10"), "hat": "", "fx": ""},
+	{"id": "comet", "name": "Comet", "pack": "space", "rarity": "rare", "chance": 12.0,
+		"art": "comet", "bone": Color("bfe4ff"), "eye": Color("2e6bff"), "hat": "", "fx": ""},
+	{"id": "galaxy", "name": "Galaxy Skull", "pack": "space", "rarity": "epic", "chance": 2.7,
+		"art": "galaxy", "bone": Color("3a2a78"), "eye": Color("ffe14d"), "hat": "", "fx": ""},
+	{"id": "ultimate_alien", "name": "Ultimate Alien", "pack": "space", "rarity": "legendary", "chance": 0.3,
+		"art": "ultimate_alien", "power": "ufo", "bone": Color("9ad8b0"), "eye": Color("7cff6b"), "hat": "", "fx": ""},
+	# The Robot Pack
+	{"id": "tin_can", "name": "Tin Can", "pack": "robot", "rarity": "common", "chance": 20.0,
+		"art": "tin_can", "bone": Color("a8b0bc"), "eye": Color("ff4040"), "hat": "", "fx": ""},
+	{"id": "toaster", "name": "Toaster", "pack": "robot", "rarity": "common", "chance": 20.0,
+		"art": "toaster", "bone": Color("d0d6e0"), "eye": Color("2ec4ff"), "hat": "", "fx": ""},
+	{"id": "retro_bot", "name": "Retro Bot", "pack": "robot", "rarity": "common", "chance": 20.0,
+		"art": "retro_bot", "bone": Color("5ac8c0"), "eye": Color("1a1410"), "hat": "", "fx": ""},
+	{"id": "cyborg", "name": "Cyborg", "pack": "robot", "rarity": "uncommon", "chance": 12.5,
+		"art": "cyborg", "bone": Color("ece4d0"), "eye": Color("1e9bff"), "hat": "", "fx": ""},
+	{"id": "wind_up", "name": "Wind-Up Bot", "pack": "robot", "rarity": "uncommon", "chance": 12.5,
+		"art": "wind_up", "bone": Color("f08a40"), "eye": Color("1a1410"), "hat": "", "fx": ""},
+	{"id": "mech_pilot", "name": "Mech Pilot", "pack": "robot", "rarity": "rare", "chance": 12.0,
+		"art": "mech_pilot", "bone": Color("ece4d0"), "eye": Color("2aa860"), "hat": "", "fx": ""},
+	{"id": "mega_bot", "name": "Mega Bot", "pack": "robot", "rarity": "epic", "chance": 2.7,
+		"art": "mega_bot", "bone": Color("3a6ad8"), "eye": Color("ff3b4a"), "hat": "", "fx": ""},
+	{"id": "gigatron", "name": "Gigatron", "pack": "robot", "rarity": "legendary", "chance": 0.3,
+		"art": "gigatron", "power": "jet", "bone": Color("d8dee8"), "eye": Color("ff3b4a"), "hat": "", "fx": ""},
+	# The Dino Pack (the T. Rex is the only epic with a power)
+	{"id": "dino_egg", "name": "Dino Egg", "pack": "dino", "rarity": "common", "chance": 20.0,
+		"art": "dino_egg", "bone": Color("ece4d0"), "eye": Color("2aa860"), "hat": "", "fx": ""},
+	{"id": "stegosaurus", "name": "Stegosaurus", "pack": "dino", "rarity": "common", "chance": 20.0,
+		"art": "stegosaurus", "bone": Color("7ac860"), "eye": Color("ffe14d"), "hat": "", "fx": ""},
+	{"id": "triceratops", "name": "Triceratops", "pack": "dino", "rarity": "common", "chance": 20.0,
+		"art": "triceratops", "bone": Color("c8a070"), "eye": Color("1e9bff"), "hat": "", "fx": ""},
+	{"id": "pterodactyl", "name": "Pterodactyl", "pack": "dino", "rarity": "uncommon", "chance": 12.5,
+		"art": "pterodactyl", "bone": Color("b88a6a"), "eye": Color("ff8c2a"), "hat": "", "fx": ""},
+	{"id": "ankylosaurus", "name": "Ankylosaurus", "pack": "dino", "rarity": "uncommon", "chance": 12.5,
+		"art": "ankylosaurus", "bone": Color("a8a070"), "eye": Color("e8402a"), "hat": "", "fx": ""},
+	{"id": "spinosaurus", "name": "Spinosaurus", "pack": "dino", "rarity": "rare", "chance": 12.0,
+		"art": "spinosaurus", "bone": Color("4aa8a0"), "eye": Color("ffe14d"), "hat": "", "fx": ""},
+	{"id": "t_rex", "name": "T. Rex", "pack": "dino", "rarity": "epic", "chance": 2.7,
+		"art": "t_rex", "power": "spin", "bone": Color("5aa850"), "eye": Color("ffb020"), "hat": "", "fx": ""},
+	{"id": "velociraptor", "name": "Velociraptor", "pack": "dino", "rarity": "legendary", "chance": 0.3,
+		"art": "velociraptor", "power": "claws", "bone": Color("d89a50"), "eye": Color("ffe14d"), "hat": "", "fx": ""},
 	# Hallow Heads collab: heads from a friend's game, redrawn as skulls. Not in
 	# the shop: only the collab code gives them (Game.COLLAB_CODES), and then
 	# they're on the BOUGHT tab.
@@ -199,9 +250,13 @@ const PACKS := [
 	{"id": "medieval", "name": "Medieval Pack", "price": 500, "color": Color("d9a441")},
 	{"id": "skullsons", "name": "The Skullsons", "price": 500, "color": Color("f2e47e")},
 	{"id": "meme", "name": "Meme Pack", "price": 500, "color": Color("5ad8a0")},
+	{"id": "space", "name": "Space Pack", "price": 500, "color": Color("8a7bff")},
+	{"id": "robot", "name": "Robot Pack", "price": 500, "color": Color("8ab4d0")},
+	{"id": "dino", "name": "Dino Pack", "price": 500, "color": Color("8ad050")},
 ]
 ## Legendary skins have a power (the skin's "power", an ability in
-## scripts/abilities.gd: "fire", "roll" or "triple").
+## scripts/abilities.gd: "fire", "roll", "triple", "ufo", "jet" or "claws");
+## so does the Dino Pack's epic T. Rex ("spin").
 
 ## Rarity id -> [name, colour] (the colours from the owner's slides).
 const RARITIES := {

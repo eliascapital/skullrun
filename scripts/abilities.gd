@@ -19,6 +19,7 @@ extends RefCounted
 
 const PoopBomb = preload("res://scripts/objects/poop_bomb.gd")
 const TrainShot = preload("res://scripts/objects/train_shot.gd")
+const UfoBlast = preload("res://scripts/objects/ufo_blast.gd")
 
 const LIST := {
 	"fire": {"name": "Dragon fire", "how": "Press C to breathe fire!", "cooldown": 15.0},
@@ -26,6 +27,14 @@ const LIST := {
 		"key": false, "hint": "UP"},
 	"triple": {"name": "Triple Jump", "how": "Jump three times before you land!",
 		"key": false, "hint": "JUMP"},
+	"ufo": {"name": "UFO Blast", "how": "Press C to call your UFO. ZAP! It blasts away the enemies all around you!",
+		"cooldown": 15.0},
+	"jet": {"name": "Jetpack", "how": "Press C, then hold JUMP to fly up for 3 seconds!",
+		"cooldown": 15.0, "time": 3.0},
+	"claws": {"name": "Claw Click", "how": "Press C to click your claws: hidden magma, fake walls and vanishing blocks show up for 8 seconds!",
+		"cooldown": 15.0, "time": 8.0},
+	"spin": {"name": "Tail Spin", "how": "Press C to spin round and whack enemies next to you with your tail!",
+		"cooldown": 6.0, "time": 0.5},
 	"morph": {"name": "Translutional Morph", "how": "Turn into any of the team (and back)!",
 		"cooldown": 1.0, "slot": 2},
 	"rain": {"name": "Skull Rain", "how": "Can't be hurt for 1 minute, and everything you touch is beaten. Even bosses!",
@@ -249,6 +258,28 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 			draw_slime(ci, c, s, a)
 		"train":
 			TrainShot.draw_train(ci, c + Vector2(0, 9) * s, 0.62 * s, 0.0, a)
+		"ufo":
+			UfoBlast.draw_ufo(ci, c + Vector2(0, -1) * s, 0.42 * s, 0.0, a)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-2, 2) * s, c + Vector2(2, 2) * s,
+				c + Vector2(6, 10) * s, c + Vector2(-6, 10) * s]), Color(Color("7cff6b"), 0.5 * a))
+		"jet":
+			ci.draw_rect(Rect2(c + Vector2(-7, -8) * s, Vector2(5, 11) * s), Color(Color("a8b0bc"), a))
+			ci.draw_rect(Rect2(c + Vector2(2, -8) * s, Vector2(5, 11) * s), Color(Color("a8b0bc"), a))
+			for x in [-4.5, 4.5]:
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(x - 2.5, 3) * s, c + Vector2(x + 2.5, 3) * s,
+					c + Vector2(x, 10) * s]), Color(Color("ff8c2a"), a))
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(x - 1.2, 3) * s, c + Vector2(x + 1.2, 3) * s,
+					c + Vector2(x, 7) * s]), Color(Color("ffe14d"), a))
+		"claws":
+			for i in 3:
+				var x := -5.0 + i * 5.0
+				ci.draw_polyline(PackedVector2Array([c + Vector2(x - 1, 8) * s, c + Vector2(x, 0) * s,
+					c + Vector2(x + 2.5, -6) * s, c + Vector2(x + 4, -8) * s]), Color(Color("f4ecd4"), a), 2.2 * s, true)
+			ci.draw_arc(c, 10.0 * s, -2.4, -0.7, 10, Color(Color("ffb23e"), a), 1.5 * s, true)
+		"spin":
+			ci.draw_arc(c, 7.0 * s, 0.0, 4.8, 16, Color(Color("5aa850"), a), 3.5 * s, true)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(7, -5) * s, c + Vector2(10, 1) * s,
+				c + Vector2(4, 0) * s]), Color(Color("5aa850"), a))
 		_:
 			ci.draw_circle(c, 5.0 * s, Color(Config.COLOR_GOLD, a))
 

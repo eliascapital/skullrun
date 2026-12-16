@@ -20,6 +20,7 @@ const SoundWave = preload("res://scripts/objects/sound_wave.gd")
 const Condiment = preload("res://scripts/objects/condiment.gd")
 const PoopBomb = preload("res://scripts/objects/poop_bomb.gd")
 const TrainShot = preload("res://scripts/objects/train_shot.gd")
+const UfoBlast = preload("res://scripts/objects/ufo_blast.gd")
 const SkullArt = preload("res://scripts/skull_art.gd")
 const LookArt = preload("res://scripts/look_art.gd")
 
@@ -69,6 +70,10 @@ const CHARGE_TIME := 0.35  # William's Bass Rush: hangs in the air charging up..
 const RUSH_SPEED := 1150.0  # ...then rushes straight ahead (about 15 tiles)
 const RUSH_TIME := 0.42
 const WAVES := 8  # William's Sound Wave: how many bursts march out in front
+const JET_LIFT := 330.0  # Gigatron's jetpack: climbs at this speed...
+const JET_ACCEL := 2200.0
+const JET_FALL := 140.0  # ...and floats down no faster than this
+const SPIN_REACH := 30.0  # the T. Rex's tail spin hits enemies this close
 const CAW_RADIUS := 6.0 * 32.0  # Jett's crows stun enemies this close...
 const CAW_STUN := 3.0  # ...for this long
 
@@ -165,6 +170,7 @@ var _roll_time := 0.0
 var _roll_side := 0.0
 var _roll_spin := 0.0
 var _charge_time := 0.0
+var _jet_on := false  # the jetpack is firing
 var _rush_time := 0.0
 var _rush_dir := 1.0
 var _caw_time := 0.0
@@ -416,6 +422,8 @@ func _physics_process(delta: float) -> void:
 			_wind_time -= delta
 			var lift_accel := 7000.0 if velocity.y > 0.0 else 2600.0
 			velocity.y = move_toward(velocity.y, WIND_LIFT, lift_accel * delta)
+		elif active.has("jet"):
+			_jet(delta, g)
 		else:
 			_fall(delta, g)
 		if side != 0.0 and signf(dir) == side and velocity.y * g > WALL_SLIDE_SPEED:
@@ -552,6 +560,8 @@ func _update_abilities(delta: float, dir: float, g: float) -> void:
 			_spit()
 	if "roll" in abilities:
 		_update_roll(delta, dir, g)
+	if active.has("spin"):
+		_level_call("slam_near", [global_position, SPIN_REACH])  # the T. Rex's tail
 	for id in slots:
 		if Input.is_action_just_pressed(Abilities.ACTIONS[slots[id]]) and ability_wait(id) <= 0.0:
 			_use_ability(id)
@@ -617,6 +627,22 @@ func _use_ability(id: String) -> void:
 			Sfx.play("stomp", 0.7)
 		"train":
 			_send_train()
+		"ufo":
+			_call_ufo()
+		"jet":
+			Sfx.play("dash", 0.6)
+			_burst(Color("ff8c2a"), 12)
+		"claws":
+			# click click: hidden things show up (magma_block.gd, fake_wall.gd and
+			# vanish_block.gd ask `reveals_hidden()`)
+			Sfx.play("click", 0.6)
+			Sfx.play("lever", 1.4)
+			_squash = Vector2(1.2, 0.85)
+			_burst(Color("ffb23e"), 14)
+			_banner("CLICK CLICK!")
+		"spin":
+			Sfx.play("dash", 0.8)
+			_squash = Vector2(1.3, 0.8)
 		"sixseven":
 			six_seven = true
 			_level_call("set_six_seven", [true])
@@ -741,6 +767,38 @@ func _send_train() -> void:
 	t.reset_physics_interpolation()
 	_squash = Vector2(1.2, 0.85)
 	Sfx.play("toot", 1.0)
+
+
+## The Ultimate Alien's UFO Blast: a UFO flies in over the skull and zaps
+## every enemy within UfoBlast.RADIUS (never bosses).
+func _call_ufo() -> void:
+	var u := UfoBlast.new()
+	u.level = get_parent()
+	u.player = self
+	get_parent().add_child(u)
+	u.global_position = global_position + Vector2(0, -UfoBlast.HOVER)
+	u.reset_physics_interpolation()
+	Sfx.play("cast", 1.4)
+	_banner("UFO BLAST!")
+
+
+## Gigatron's jetpack: holding JUMP (or UP) flies up; letting go floats down slowly.
+func _jet(delta: float, g: float) -> void:
+	if Input.is_action_pressed("jump") or Input.is_action_pressed("move_up"):
+		velocity.y = move_toward(velocity.y, -JET_LIFT * g, JET_ACCEL * delta)
+		_launched = true  # (letting go of JUMP doesn't cut the climb short)
+		_jet_on = true
+	else:
+		_fall(delta, g)
+		if velocity.y * g > JET_FALL:
+			velocity.y = JET_FALL * g
+		_jet_on = false
+
+
+## True while the Velociraptor's Claw Click is showing hidden magma, fake
+## walls and vanishing blocks.
+func reveals_hidden() -> bool:
+	return active.has("claws")
 
 
 ## Throws a dragon_fire.gd shot that looks like `look` the way the skull faces.
@@ -1319,6 +1377,8 @@ func _draw() -> void:
 			draw_line(Vector2(x, -18.0 * g), Vector2(x, -40.0 * g), Color(_bone(), 0.35), 2.0)
 	var lean := clampf(velocity.x / (RUN_SPEED * _speed), -1.0, 1.0) * 0.12 * g + (1.0 - _warp_scale) * TAU + tumble \
 		- _roll_side * _roll_spin
+	if active.has("spin"):
+		lean += (1.0 - active["spin"] / Abilities.info("spin")["time"]) * TAU * 2.0 * facing
 	var bob := 0.0
 	if is_on_floor() and absf(velocity.x) > 20.0:
 		bob = absf(sin(_time * 16.0)) * -2.5
@@ -1391,6 +1451,28 @@ static func draw_web_wrap(ci: CanvasItem, c: Vector2, t: float, a: float) -> voi
 
 ## Skull Rain, sword swings, thumps and web lines (drawn around the skull).
 func _draw_ability_fx() -> void:
+	if active.has("jet"):
+		# Gigatron's jetpack: two jets on the back, firing while you climb
+		var g := gravity_dir
+		var left: float = active["jet"]
+		var blink := 1.0 if left > 0.8 else 0.5 + 0.5 * sin(_time * 24.0)
+		for x in [-14.0, 14.0]:
+			draw_rect(Rect2(Vector2(x - 2.5, -1.0 * g - (0.0 if g > 0.0 else 10.0)), Vector2(5, 10)), Color("8a92a2"))
+			var flame := (14.0 if _jet_on else 6.0) + 3.0 * sin(_time * 40.0 + x)
+			var base := Vector2(x, 9.0 * g)
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-3, 0), base + Vector2(3, 0),
+				base + Vector2(0, flame * g)]), Color(Color("ff8c2a"), blink))
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-1.5, 0), base + Vector2(1.5, 0),
+				base + Vector2(0, flame * 0.55 * g)]), Color(Color("ffe14d"), blink))
+	if active.has("spin"):
+		# the T. Rex's tail whooshing round
+		var k: float = 1.0 - active["spin"] / Abilities.info("spin")["time"]
+		var a0: float = k * TAU * 2.5
+		draw_arc(Vector2.ZERO, SPIN_REACH, a0, a0 + 2.6, 16, Color(Color("5aa850"), 0.85), 6.0, true)
+		draw_arc(Vector2.ZERO, SPIN_REACH + 5.0, a0 + 0.4, a0 + 2.2, 12, Color(1, 1, 1, 0.35), 2.0, true)
+	if active.has("claws"):
+		# a faint orange glow while hidden things are showing
+		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 24, Color(Color("ffb23e"), 0.25 + 0.15 * sin(_time * 5.0)), 2.0, true)
 	if is_invincible():
 		var left: float = active["rain"]
 		var a := 1.0 if left > 3.0 else 0.5 + 0.5 * sin(_time * 20.0)  # blinks as it runs out

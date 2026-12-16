@@ -38,9 +38,13 @@ func _process(delta: float) -> void:
 		return
 	var p := player.global_position
 	var changed := false
+	# the Velociraptor's Claw Click keeps them all showing
+	var claws: bool = player.has_method("reveals_hidden") and player.reveals_hidden()
 	for i in _cells.size():
 		var centre := (Vector2(_cells[i]) + Vector2(0.5, 0.5)) * T
 		var target := clampf((p.distance_to(centre) - HIDE_DIST) / (SHOW_DIST - HIDE_DIST), 0.0, 1.0)
+		if claws:
+			target = 1.0
 		# fade out quickly as you come close, back in slowly
 		var a := move_toward(_alpha[i], target, delta * (2.5 if target < _alpha[i] else 1.2))
 		if a != _alpha[i]:
