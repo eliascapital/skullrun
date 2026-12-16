@@ -9,7 +9,10 @@ const DailyWheel = preload("res://scripts/ui/daily_wheel.gd")
 
 var _title: Label
 var _help_layer: Control
-var _credits_layer: Control  # CREDITS: who made the game
+var _credits_layer: Control  # CREDITS: who made the game, rolling up the screen
+var _credits_view: Control
+var _credits_roll: VBoxContainer
+var _credits_y := 0.0
 var _mode_layer: Control  # GAMEMODE: CLASSIC or THE HORDE
 var _mode_first: Button
 var _code_layer: Control
@@ -125,6 +128,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _credits_layer.visible:
+		_roll_credits(delta)
 	# gentle pulse on the title
 	var pulse := 0.5 + 0.5 * sin(_time * 2.0)
 	_title.add_theme_color_override("font_shadow_color", Config.COLOR_ACCENT_DARK.lerp(Config.COLOR_ACCENT, pulse * 0.6))
@@ -249,44 +254,62 @@ const CREDITS := [
 ]
 
 
+const CREDITS_SPEED := 55.0  # px/s the credits roll up (holding DOWN rolls faster)
+
+
 func _build_credits() -> void:
 	_credits_layer = ColorRect.new()
-	(_credits_layer as ColorRect).color = Color(0, 0, 0, 0.7)
+	(_credits_layer as ColorRect).color = Color(0, 0, 0, 0.95)
 	_credits_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_credits_layer.visible = false
 	add_child(_credits_layer)
-	var center := UI.make_center()
-	_credits_layer.add_child(center)
-	var panel := UI.make_panel(760)
-	center.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	panel.add_child(box)
-	box.add_child(UI.make_title("CREDITS", 46))
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 20)
-	grid.add_theme_constant_override("v_separation", 14)
+	# the window the credits roll through (everything outside it is cut off)
+	_credits_view = Control.new()
+	_credits_view.clip_contents = true
+	_credits_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_credits_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_credits_view.offset_bottom = -84
+	_credits_layer.add_child(_credits_view)
+	_credits_roll = VBoxContainer.new()
+	_credits_roll.add_theme_constant_override("separation", 4)
+	_credits_roll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_credits_view.add_child(_credits_roll)
+	_credits_roll.add_child(UI.make_title("CREDITS", 64))
 	for section in CREDITS:
-		var col := VBoxContainer.new()
-		col.custom_minimum_size = Vector2(230, 0)
-		col.add_theme_constant_override("separation", 2)
-		col.add_child(UI.make_label(section[0], 18, Config.COLOR_ACCENT))
+		_credits_roll.add_child(_spacer(26))
+		_credits_roll.add_child(UI.make_label(section[0], 24, Config.COLOR_ACCENT))
 		for who in section[1]:
-			col.add_child(UI.make_label(who, 16, Config.COLOR_BONE))
-		grid.add_child(col)
-	box.add_child(_centered(grid))
-	box.add_child(_spacer(4))
-	box.add_child(UI.make_label("Made with the help of Claude", 15, Config.COLOR_MUTED))
-	box.add_child(_spacer(4))
+			_credits_roll.add_child(UI.make_label(who, 20, Config.COLOR_BONE))
+	_credits_roll.add_child(_spacer(60))
+	_credits_roll.add_child(UI.make_label("Made with the help of Claude", 18, Config.COLOR_MUTED))
+	_credits_roll.add_child(UI.make_label("Thanks for playing SKULLRUN!", 20, Config.COLOR_GOLD))
 	var back := UI.make_button("BACK", true, 180)
+	back.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	back.offset_left = -90
+	back.offset_right = 90
+	back.offset_top = -70
+	back.offset_bottom = -18
 	back.pressed.connect(_show_credits.bind(false))
-	box.add_child(_centered(back))
+	_credits_layer.add_child(back)
+
+
+## Rolls the credits up the screen; once they're all gone, they start again from the bottom.
+func _roll_credits(delta: float) -> void:
+	var view := _credits_view.size
+	var roll_size := _credits_roll.get_combined_minimum_size()
+	_credits_roll.size = Vector2(view.x, roll_size.y)
+	var fast := Input.is_action_pressed("ui_down")
+	_credits_y -= delta * CREDITS_SPEED * (4.0 if fast else 1.0)
+	if _credits_y < -roll_size.y:
+		_credits_y = view.y
+	_credits_roll.position = Vector2(0, _credits_y)
 
 
 func _show_credits(show: bool) -> void:
 	_credits_layer.visible = show
 	if show:
+		_credits_y = _credits_view.size.y  # start just under the bottom
+		_roll_credits(0.0)
 		(_credits_layer.find_children("*", "Button", true, false)[0] as Button).grab_focus()
 	else:
 		_play_button.grab_focus()
