@@ -135,7 +135,7 @@ menu (it asks first).
 | 77 | Shadow Flames | **Shadow flames** shoot sideways out of the walls every 3 seconds: hop them, climb a shaft between them, cross goo under one, wait on posts between three, ride platforms past them |
 | 78 | Warp Maze | Rooms with walls too tall to climb: find the portal to each next room (one is high up, one at the top of two flaming shafts, one past a crumbling bridge), plus a secret gem room |
 | 79 | Edge of the Void | Everything together: watchers, shadow flames, flame jets, a double flaming shaft, a portal to a crumbling ledge, a flaming tunnel and rides over the void |
-| 80 | William the Warp Demon | **Boss**: run from the Reaper, then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON |
+| 80 | William the Warp Demon | **Boss**: hop through William's **warp gates** (portals over the goo, a shadow flame, a ride and crumbling stones under a watcher), then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -261,7 +261,7 @@ with bat wings that follow you and shoot slow shadow orbs. Jump on one to pop it
 and gives you your double jump back, so watchers over pits are trampolines). **Shadow flames** shoot
 sideways out of the walls on the same 3-second rhythm as flame jets.
 
-At the bottom waits **William the Warp Demon**, a giant shadow devil with two floating hands that turn
+On the way down to him you hop through his **warp gates**. At the bottom waits **William the Warp Demon**, a giant shadow devil with two floating hands that turn
 into anything. He can't be hurt, but every five attacks he's worn out and drops his **effigy**: jump
 on it (or slam it) to crack it before he grabs it back. Six cracks, and every two he changes phase:
 - **Normal** (yellow eyes): Shadow Blade (a low sweep to jump, then a chop from above), Shadow

@@ -525,7 +525,8 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   `player.drift` (a sideways speed added for one frame's move). At 0 HP: FALL → HORIZON (a `CanvasLayer` dark room,
   `level.cutscene`, `player.frozen`) → HOLE (`HOLE_TIME` 10 s, elias agreed to 10 instead of 20): `respawn_point` moves
   into the arena, and `reset()` after that only restarts the hole. Thomas's train doesn't reach him (he's 7 tiles up);
-  pets' chips crack the effigy like other bosses' hearts. Level 80 has a Reaper chase before his arena.
+  pets' chips crack the effigy like other bosses' hearts. Level 80 has warp gates (portals `a`, `b`) before his arena,
+  not a Reaper chase (elias: the chase is level 20's, keep it there only).
 
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
