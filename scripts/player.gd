@@ -203,6 +203,19 @@ var _frog_t := 0.0
 var _frog_pose := 0.0
 ## Joey's 67 Mode is on.
 var six_seven := false
+## Jhon the Sniper Guy. His sniper rifle (the skin's "sniper" perk) fires by
+## itself at the nearest enemy he can see, even SNIPER_PAST off the screen's
+## edge, then reloads for SNIPER_RELOAD seconds. Camo Cloak ("invis") makes him
+## unseen (like Jett's scarecrow) and slower.
+const SNIPER_RELOAD := 5.0
+const SNIPER_PAST := 3 * 32.0
+const SNIPER_AIM := 0.45  # seconds he holds the rifle up after a shot
+const CLOAK_SLOW := 0.6  # run speed while cloaked
+var _sniper := false
+var _reload := 0.0
+var _aim_t := 0.0
+var _aim_dir := Vector2.RIGHT
+var _shot: Array = []  # the bullet's trail: [from, to, age] in world coordinates
 
 var camera: Camera2D
 var _particles: CPUParticles2D
@@ -284,6 +297,8 @@ func _physics_process(delta: float) -> void:
 
 	_heart_grace -= delta
 	_since_pop += delta
+	# Jhon's Camo Cloak: almost see-through, with a little shimmer
+	self_modulate.a = 0.22 + 0.08 * sin(_time * 7.0) if active.has("invis") else 1.0
 	if dead:
 		return
 	if held:
@@ -416,7 +431,8 @@ func _physics_process(delta: float) -> void:
 			var accel := GROUND_ACCEL if on_floor else AIR_ACCEL
 			if is_zero_approx(dir) and on_floor:
 				accel = GROUND_FRICTION
-			var top := RUN_SPEED * _speed * (WEB_SLOW if webbed > 0.0 else 1.0)
+			var top := RUN_SPEED * _speed * (WEB_SLOW if webbed > 0.0 else 1.0) \
+				* (CLOAK_SLOW if active.has("invis") else 1.0)
 			velocity.x = move_toward(velocity.x, dir * top, accel * _speed * delta)
 			if webbed > 0.0:
 				velocity.x = clampf(velocity.x, -top, top)
@@ -507,6 +523,9 @@ func _set_abilities() -> void:
 	slots = Abilities.slots(abilities)
 	if not "scarecrow" in abilities and active.has("scarecrow"):
 		_end_ability("scarecrow")
+	if not "invis" in abilities and active.has("invis"):
+		_end_ability("invis")
+	_sniper = _skin.get("sniper", false)
 	if not "eat" in abilities:
 		stolen = ""
 		_mouth = 0.0
@@ -571,9 +590,15 @@ func _update_abilities(delta: float, dir: float, g: float) -> void:
 	if active.has("spin"):
 		_level_call("slam_near", [global_position, SPIN_REACH])  # the T. Rex's tail
 	for id in slots:
-		if Input.is_action_just_pressed(Abilities.ACTIONS[slots[id]]) and ability_wait(id) <= 0.0:
+		if not Input.is_action_just_pressed(Abilities.ACTIONS[slots[id]]):
+			continue
+		if id == "invis" and active.has("invis"):
+			_end_ability("invis")  # Jhon drops his cloak early
+			break
+		if ability_wait(id) <= 0.0:
 			_use_ability(id)
 			break  # (a morph changes `slots`)
+	_update_sniper(delta)
 
 
 func _use_ability(id: String) -> void:
@@ -635,6 +660,10 @@ func _use_ability(id: String) -> void:
 			Sfx.play("stomp", 0.7)
 		"train":
 			_send_train()
+		"invis":
+			unseen = true
+			Sfx.play("vanish", 1.2)
+			_burst(Color("7a9a4a"), 14)
 		"ufo":
 			_call_ufo()
 		"jet":
@@ -676,6 +705,10 @@ func _end_ability(id: String) -> void:
 	if id == "scarecrow":
 		unseen = false
 		_burst(Color("e0be62"), 12)
+	if id == "invis":
+		unseen = false
+		Sfx.play("blink", 1.0)
+		_burst(Color("7a9a4a"), 10)
 
 
 ## Translutional Morph: the next skin in the base skin's "morph" list, then back.
@@ -1411,6 +1444,9 @@ func _draw() -> void:
 		# Jett the Scarecrow, small enough to fit the skull's body
 		draw_set_transform(body_offset + Vector2(0, -5.0 * g), lean, body_scale * 0.36)
 		Jett.draw_jett(self, facing, _time, 0.0, false, 0, true)
+	elif _skin.get("look", "") == "sniper":
+		LookArt.draw_sniper(self, Vector2(0, 0.5), 12.5, Skins.bone_color(_skin, _time),
+			eye if eye.a > 0.0 else Skins.eye_color(_skin, _time), facing, not _rifle_out())
 	elif _skin.get("look", "") == "frog":
 		LookArt.draw_frog(self, Vector2(0, 0.5), 12.5, Skins.bone_color(_skin, _time),
 			eye if eye.a > 0.0 else Skins.eye_color(_skin, _time), _time, facing, _frog_leg_pose())
@@ -1422,6 +1458,7 @@ func _draw() -> void:
 				draw_circle(Vector2(side * 10.0 + facing * 2.0, 6.0), 5.5, _bone().darkened(0.08))
 	draw_set_transform(Vector2.ZERO)
 	_draw_ability_fx()
+	_draw_sniper_fx()
 	if webbed > 0.0:
 		draw_web_wrap(self, Vector2.ZERO, _time, minf(webbed / 0.4, 1.0))
 	if confused > 0.0:
@@ -1527,3 +1564,117 @@ func _draw_ability_fx() -> void:
 			var col := Color(0.08, 0.06, 0.1, 1.0 - k * 0.7)
 			draw_line(p, p + Vector2(-7, -3 + flap), col, 2.5)
 			draw_line(p, p + Vector2(7, -3 + flap), col, 2.5)
+
+
+# ---------------------------------------------------------------------
+#  Jhon's sniper
+# ---------------------------------------------------------------------
+## Fires at the nearest enemy in sight (on the screen or up to SNIPER_PAST
+## past its edge) whenever the rifle is loaded, then reloads.
+func _update_sniper(delta: float) -> void:
+	_aim_t -= delta
+	if not _shot.is_empty():
+		_shot[2] += delta
+		if _shot[2] > 0.3:
+			_shot = []
+	if not _sniper or not has_moved:
+		return  # (not before the player starts: the level's banner is still up)
+	if _reload > 0.0:
+		var was := _reload
+		_reload = maxf(0.0, _reload - delta)
+		# the reload's sounds: bolt back, four rounds in, bolt forward
+		for at: float in [4.5, 3.6, 3.0, 2.4, 1.8, 0.5]:
+			if was > at and _reload <= at:
+				Sfx.play("lever" if at == 0.5 else "click", 0.8 if at == 4.5 else 1.3)
+		return
+	var lv := get_parent()
+	if lv == null or not lv.has_method("mobs") or camera == null:
+		return
+	var view := _view_rect().grow(SNIPER_PAST)
+	var from := global_position + Vector2(0, 2)
+	var seen: Array = []
+	for o in lv.mobs():
+		if view.has_point((o as Node2D).global_position):
+			seen.append(o)
+	seen.sort_custom(func(a, b): return from.distance_squared_to(a.global_position) < from.distance_squared_to(b.global_position))
+	for o in seen:
+		var to: Vector2 = (o as Node2D).global_position
+		if _clear_shot(lv, from, to):
+			_aim_dir = (to - from).normalized()
+			_shot = [from + _aim_dir * 36.0, to, 0.0]
+			lv.smite(o)
+			_reload = SNIPER_RELOAD
+			_aim_t = SNIPER_AIM
+			Sfx.play("snipe")
+			return
+
+
+## What the camera shows right now, in world coordinates.
+func _view_rect() -> Rect2:
+	var size := get_viewport_rect().size / camera.zoom
+	return Rect2(camera.get_screen_center_position() - size * 0.5, size)
+
+
+## Nothing solid between the rifle and the enemy (the last bit is skipped: an
+## enemy's middle can sit low, near the ground it stands on).
+func _clear_shot(lv: Node, from: Vector2, to: Vector2) -> bool:
+	var dist := from.distance_to(to) - 14.0
+	var step := 12.0
+	var k := step
+	while k < dist:
+		if lv.is_solid_at(from.move_toward(to, k)):
+			return false
+		k += step
+	return true
+
+
+## The rifle is in his hands (aiming or reloading), not on his back.
+func _rifle_out() -> bool:
+	return _sniper and (_aim_t > 0.0 or _reload > 0.0)
+
+
+func _draw_sniper_fx() -> void:
+	if not _shot.is_empty():
+		var a: float = 1.0 - _shot[2] / 0.3
+		var p0 := to_local(_shot[0])
+		var p1 := to_local(_shot[1])
+		draw_line(p0, p1, Color(1.0, 0.9, 0.5, 0.35 * a), 4.0)
+		draw_line(p0, p1, Color(1, 1, 1, 0.9 * a), 1.5)
+		draw_circle(p1, 10.0 * a + 2.0, Color(1.0, 0.85, 0.4, 0.6 * a))
+	if not _rifle_out() or dead:
+		return
+	var dir := _aim_dir
+	var bolt := 0.0
+	var kick := 0.0
+	if _aim_t > 0.0:
+		kick = maxf(0.0, _aim_t - (SNIPER_AIM - 0.12)) / 0.12  # recoil right after the shot
+	else:
+		# reloading: rifle held low in front, working the bolt
+		dir = Vector2(facing, -0.25).normalized()
+		var t := SNIPER_RELOAD - _reload
+		if t < 0.5:
+			bolt = t / 0.5
+		elif _reload > 0.5:
+			bolt = 1.0
+		else:
+			bolt = _reload / 0.5
+	var left := dir.x < 0.0
+	var grip := Vector2(signf(dir.x + 0.001) * 5.0, 5.0) - dir * kick * 5.0
+	var a := 1.0  # (self_modulate already fades him while cloaked)
+	LookArt.draw_rifle(self, Transform2D(dir.angle(), Vector2(1.0, -1.0 if left else 1.0), 0.0, grip), bolt, a)
+	if _aim_t > 0.0 and _aim_t > SNIPER_AIM - 0.08:
+		var m := grip + dir * 38.0
+		draw_circle(m, 6.0, Color(1.0, 0.8, 0.3, 0.9))
+		draw_circle(m, 3.0, Color(1, 1, 0.9))
+	if _reload > 0.0 and _aim_t <= 0.0:
+		var t := SNIPER_RELOAD - _reload
+		if t > 0.9 and _reload > 1.4:
+			# a round dropping into the rifle
+			var k := fmod(t - 0.9, 0.6) / 0.6
+			var at := grip + dir * 8.0 + Vector2(0, -16.0 * (1.0 - k) - 4.0)
+			draw_rect(Rect2(at - Vector2(1.5, 3.5), Vector2(3, 7)), Color(Color("e0b040"), a))
+			draw_rect(Rect2(at - Vector2(1.5, 3.5), Vector2(3, 2)), Color(Color("b06a30"), a))
+		# how long until it's loaded again
+		var c := Vector2(0, -30.0 * gravity_dir)
+		draw_arc(c, 6.0, 0.0, TAU, 16, Color(0, 0, 0, 0.45 * a), 3.5, true)
+		draw_arc(c, 6.0, -PI * 0.5, -PI * 0.5 + TAU * (t / SNIPER_RELOAD), 16, Color(Config.COLOR_GOLD, a), 2.5, true)

@@ -82,6 +82,11 @@ static func paint(cv: Canvas, id: String, frame: int, wool: int) -> void:
 		"robot": _robot(cv, frame)
 		"dino": _dino(cv, frame)
 		"shifter": _shifter(cv, frame)
+		"cat_mj": _cat(cv, frame, MJ_FUR, Color("7ce07a"), 0, true)
+		"cat_moon": _cat(cv, frame, MOON_FUR, Color("ffd23a"), 0, false)
+		"cats":  # the shop's picture: both of them
+			_cat(cv, frame, MOON_FUR, Color("ffd23a"), 7, false)
+			_cat(cv, 1 - frame, MJ_FUR, Color("7ce07a"), -8, true)
 		_: cv.ellipse(0, -4, 4, 4, Color("ece4d0"))
 
 
@@ -335,3 +340,36 @@ static func _shifter(cv: Canvas, frame: int) -> void:
 		Color("c890ff"))
 	cv.put(-6, -7, Color("c890ff"))
 	cv.put(6, -7, Color("c890ff"))
+
+
+# --- MJ and Moon (mythic): a grey tabby and a black cat --------------------
+const MJ_FUR := Color("9c9aa8")
+const MOON_FUR := Color("2c2836")
+
+
+static func _cat(cv: Canvas, frame: int, fur: Color, eye: Color, ox: int, stripes: bool) -> void:
+	var dark := fur.darkened(0.3) if fur.v > 0.4 else fur.lightened(0.12)
+	# tail curling up behind
+	var flick := frame
+	cv.line([Vector2(ox - 6, -5), Vector2(ox - 8, -7), Vector2(ox - 9, -10), Vector2(ox - 8 - flick, -13)], fur)
+	cv.line([Vector2(ox - 7, -5), Vector2(ox - 9, -8)], fur)
+	_legs(cv, [ox - 5, ox - 3, ox + 2, ox + 4], -3, dark, frame)
+	cv.ellipse(ox - 0.5, -5, 6.0, 3.2, fur, true, 0.2)
+	# head and ears
+	cv.ellipse(ox + 6, -9, 3.6, 3.2, fur, true, 0.2)
+	cv.poly([Vector2(ox + 3, -11), Vector2(ox + 4, -15), Vector2(ox + 6, -12)], fur, true)
+	cv.poly([Vector2(ox + 7, -12), Vector2(ox + 9, -15), Vector2(ox + 9.5, -10)], fur, true)
+	cv.put(ox + 4, -13, Color("f2a6b8"))
+	cv.put(ox + 8, -13, Color("f2a6b8"))
+	if stripes:
+		for x in [-4, -1, 2]:
+			cv.darken(ox + x, -7, 0.3)
+			cv.darken(ox + x, -6, 0.3)
+		cv.darken(ox + 5, -11, 0.3)
+		cv.darken(ox + 6, -11, 0.3)
+	# eyes, nose and whiskers
+	cv.put(ox + 6, -10, eye)
+	cv.put(ox + 8, -10, eye)
+	cv.put(ox + 9, -8, Color("f27a9a"))
+	cv.put(ox + 10, -9, Color("d8d8e0"))
+	cv.put(ox + 10, -7, Color("d8d8e0"))

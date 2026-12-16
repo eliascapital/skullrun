@@ -35,6 +35,8 @@ static func draw(ci: CanvasItem, c: Vector2, r: float, look_id: String, bone: Co
 			draw_frog(ci, c, r, bone, eye, time, look, 0.0)
 		"tank_engine":
 			_draw_tank_engine(ci, c, r, bone, eye, time, look)
+		"sniper":
+			draw_sniper(ci, c, r, bone, eye, look, true)
 		_:
 			SkullArt.draw_skull(ci, c, r, bone, eye, look)
 
@@ -550,3 +552,76 @@ static func _draw_tank_engine(ci: CanvasItem, c: Vector2, r: float, body: Color,
 		ci.draw_circle(e, r * 0.12, dark)
 		ci.draw_circle(e + Vector2(d * r * 0.03, 0), r * 0.05, eye)
 	ci.draw_arc(face + Vector2(d * r * 0.04, r * 0.12), r * 0.18, 0.3, PI - 0.3, 8, dark, maxf(1.0, r * 0.07))
+
+
+## Jhon the Sniper Guy: a skull with camo face paint and a camo boonie hat.
+## `slung` = his sniper rifle is on his back (the player draws it in his
+## hands while he aims and reloads).
+static func draw_sniper(ci: CanvasItem, c: Vector2, r: float, bone: Color, eye: Color, look: float,
+		slung: bool) -> void:
+	var d := -1.0 if look < -0.05 else 1.0
+	if slung:
+		# barrel up over the shoulder behind him, stock down by his jaw
+		var ang := atan2(-1.0, -d * 0.6)
+		var grip := c + Vector2(d * r * 0.5, r * 0.9)
+		draw_rifle(ci, Transform2D(ang, Vector2(1.0, -d) * (r / 12.5) * 0.95, 0.0, grip), 0.0, 1.0)
+	SkullArt.draw_skull(ci, c, r, bone, eye, look)
+	# face paint: a green and a dark stripe across each cheek
+	var ex := look * r * 0.14
+	for side: float in [-1.0, 1.0]:
+		var x := c.x + side * r * 0.42 + ex
+		ci.draw_rect(Rect2(x - r * 0.3, c.y + r * 0.36, r * 0.6, r * 0.1), Color("4f6b2a"))
+		ci.draw_rect(Rect2(x - r * 0.26, c.y + r * 0.5, r * 0.52, r * 0.08), Color("2a2a1e"))
+	# boonie hat: a floppy brim and a camo crown
+	var green := Color("5a7034")
+	var top := c + Vector2(0, -r * 0.62)
+	ci.draw_colored_polygon(PackedVector2Array([top + Vector2(-r * 1.35, r * 0.2), top + Vector2(-r * 1.1, -r * 0.08),
+		top + Vector2(r * 1.1, -r * 0.08), top + Vector2(r * 1.35, r * 0.2), top + Vector2(r * 0.9, r * 0.26),
+		top + Vector2(-r * 0.9, r * 0.26)]), green.darkened(0.3))
+	ci.draw_colored_polygon(PackedVector2Array([top + Vector2(-r * 0.86, 0), top + Vector2(-r * 0.74, -r * 0.62),
+		top + Vector2(-r * 0.3, -r * 0.8), top + Vector2(r * 0.3, -r * 0.8), top + Vector2(r * 0.74, -r * 0.62),
+		top + Vector2(r * 0.86, 0)]), green)
+	# camo blotches
+	var blots := [[Vector2(-0.5, -0.45), Color("7a5c34")], [Vector2(0.15, -0.6), Color("2f3d1c")],
+		[Vector2(0.5, -0.25), Color("7a5c34")], [Vector2(-0.15, -0.2), Color("b0a070")],
+		[Vector2(0.55, -0.6), Color("b0a070")], [Vector2(-0.65, -0.12), Color("2f3d1c")]]
+	for b in blots:
+		var q: Vector2 = top + (b[0] as Vector2) * r
+		ci.draw_colored_polygon(PackedVector2Array([q + Vector2(-0.16, -0.06) * r, q + Vector2(0.02, -0.13) * r,
+			q + Vector2(0.17, -0.02) * r, q + Vector2(0.05, 0.1) * r, q + Vector2(-0.12, 0.08) * r]), b[1])
+	ci.draw_rect(Rect2(top + Vector2(-r * 0.86, -r * 0.1), Vector2(r * 1.72, r * 0.1)), Color("3a2a1a"))  # band
+
+
+## Jhon's sniper rifle, pointing along +x from its grip (0, 0), about 50 px
+## long, mapped through `xf`. `bolt` 0 = closed, 1 = pulled back (reloading).
+static func draw_rifle(ci: CanvasItem, xf: Transform2D, bolt: float, a: float) -> void:
+	var poly := func(pts: Array, col: Color) -> void:
+		var out := PackedVector2Array()
+		for q in pts:
+			out.append(xf * (q as Vector2))
+		ci.draw_colored_polygon(out, Color(col, col.a * a))
+	var box := func(x: float, y: float, w: float, h: float, col: Color) -> void:
+		poly.call([Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h)], col)
+	# stock (camo)
+	poly.call([Vector2(-16, -2), Vector2(-3, -3), Vector2(-3, 3), Vector2(-15, 5), Vector2(-17, 4)], Color("6b5a3a"))
+	box.call(-12, -1, 3, 2, Color("4f6b2a"))
+	box.call(-8, 0, 3, 2, Color("2f3d1c"))
+	# grip and magazine
+	poly.call([Vector2(1, 2), Vector2(5, 2), Vector2(3, 8), Vector2(-1, 8)], Color("4a3c28"))
+	box.call(7, 2, 4, 4, Color("23251e"))
+	# body and long barrel with a muzzle brake
+	box.call(-3, -3, 17, 5, Color("2e3128"))
+	box.call(13, -2, 21, 2.5, Color("1e2018"))
+	box.call(33, -2.8, 4, 4, Color("2e3128"))
+	# scope
+	box.call(3, -5, 1.5, 2, Color("1a1c16"))
+	box.call(10, -5, 1.5, 2, Color("1a1c16"))
+	box.call(1, -8.5, 13, 3.5, Color("1a1c16"))
+	box.call(0, -9, 2, 4.5, Color("2e3128"))
+	box.call(13, -9, 2, 4.5, Color("2e3128"))
+	box.call(14.2, -8.3, 0.8, 3, Color("6ad8ff"))
+	# bolt handle (slides back while reloading)
+	var bx := 9.0 - bolt * 7.0
+	box.call(bx, -4, 3, 1.6, Color("8a8e80"))
+	poly.call([Vector2(bx + 1, -3), Vector2(bx + 2.4, -3), Vector2(bx + 3, 3), Vector2(bx + 1.6, 3)], Color("8a8e80"))
+	box.call(bx + 1.2, 2.6, 2.6, 2.2, Color("5a5e52"))

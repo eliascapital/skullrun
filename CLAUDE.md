@@ -69,14 +69,19 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   projectiles, eggs hatch `baby_dino.gd`), Shapeshifter (mythic, 50,000: starts as a hooded wraith, hypnotizes an
   enemy into `Game.pet_army` (max 8, saved) = `pet_ally.gd`, drawn with the editor's enemy pictures in purple).
   Mythic = `"admin"`: only `Game.is_admin()` (owns a team skin) can activate them; they're not in the pack.
+  MJ and Moon (mythic, 0.1% in the pack, 10,000, NOT admin-only: elias's cats, one pet with `"pair"`: `level._add_pet`
+  makes a `pet.gd` node per cat (`cat` = `cat_mj` grey tabby / `cat_moon` black; `level.pet`, `level.pet2`)): they
+  wander up to `CAT_ROAM` (9 tiles) round the skull, run at enemies within `CAT_SEE` and `smite` them with a swipe,
+  swipe at a fighting boss (`pet_hit_boss`), and DOWN on the ground calls them back for `CALL_TIME` (4 s). Can't be beaten.
   Common/uncommon/rare pets (500/750/1,500) only have a tiny `"buff"` (`Game.pet_buff`: gems per level, speed, jump).
   `"scared"` pets run off near a boss / in a boss fight ("afraid of bosses"). Enemies' touches take `MOB_HIT` (5)
   from pets with `"hp"`; a beaten pet is in `dead_pets` until revived. The brave pets chip at bosses through
   `level.pet_hit_boss()` (`PET_CHIP` 10 hits = 1 heart, never the last one; `PetStandIn` takes the boss's
-  bounce/knockback). Website: `website/img/pets.webp` (the pack's pets; mythics stay off the website).
+  bounce/knockback). Website: `website/img/pets.webp` (the pack's pets, one slot each across 900 px; the admin-only mythics stay off the website).
 - **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
   William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham, Rosie the Golden Retriever (Ben's),
-  Thomas the Train (named after elias's friend Thomas; an original green engine, id `team_tucker` kept so saves still own it), Tim the Frog; heads of departments get 2 abilities, everyone else 1): never
+  Thomas the Train (named after elias's friend Thomas; an original green engine, id `team_tucker` kept so saves still own it), Tim the Frog,
+  Jhon the Sniper Guy (Jhon Ransom, testing team); heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
   SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
@@ -117,6 +122,12 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   smites enemies it runs into, crashes at walls, and `level.train_hit_boss()` takes a heart off a fighting boss,
   at most once a second, never while it's asleep/talking/hurt). His `"look": "tank_engine"` is a green engine
   with a skull on the smokebox.
+  Jhon the Sniper Guy (`"look": "sniper"`, `LookArt.draw_sniper` + `draw_rifle`): perk `"sniper"` (read from the worn
+  skin, `player._update_sniper` under "Jhon's sniper"): once the player has moved, the rifle fires by itself at the
+  nearest enemy in `level.mobs()` that's on screen or up to `SNIPER_PAST` (3 tiles) past its edge with nothing solid
+  in between (`level.smite`, never bosses), then reloads for `SNIPER_RELOAD` (5 s: bolt back, rounds in, bolt
+  forward, a ring over his head). 1 ability `invis` (Camo Cloak, 15 s, 5 s cooldown, press again to end early):
+  `player.unseen` like Jett's scarecrow, run speed × `CLOAK_SLOW` (0.6), drawn see-through with `self_modulate`.
   Jett's bread is a boomerang (`dragon_fire.gd` `boomerang`: out 0.5 s, back to him, through every
   enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,
