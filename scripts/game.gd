@@ -16,6 +16,7 @@ const MY_LEVELS_SCENE := "res://scenes/my_levels.tscn"
 const MULTIPLAYER_SCENE := "res://scenes/multiplayer.tscn"
 const PIXEL_STUDIO_SCENE := "res://scenes/pixel_studio.tscn"
 const ACHIEVEMENTS_SCENE := "res://scenes/achievements.tscn"
+const BANNED_SCENE := "res://scenes/banned.tscn"
 const Achievements = preload("res://scripts/achievements.gd")
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
@@ -87,6 +88,7 @@ var last_spin := ""  # the day (YYYY-MM-DD, the player's own clock) of the last 
 ## list of level indices for "flawless" (finished without dying) and "all_gems".
 var stats := {}
 var claimed_achievements: Array = []  # ids of the achievements whose gems you took
+var banned := false  # the ban code was used: only the BANNED screen, for good
 
 
 func _ready() -> void:
@@ -98,6 +100,18 @@ func _ready() -> void:
 	load_progress()
 	get_tree().root.size_changed.connect(_fit_to_screen)
 	_fit_to_screen()
+
+
+## A banned save only ever shows the BANNED screen: whatever scene opens, it's
+## swapped for that one (so no menu, level, shop or editor can be reached).
+func _process(_delta: float) -> void:
+	if not banned:
+		return
+	var scene := get_tree().current_scene
+	if scene != null and scene.scene_file_path != BANNED_SCENE:
+		get_tree().paused = false
+		Net.leave()
+		get_tree().change_scene_to_file(BANNED_SCENE)
 
 
 func level_count() -> int:
@@ -925,6 +939,12 @@ const SKIN_CODES := {
 }
 
 
+## The ban code (salted SHA-256 hash only): bans this save for good. It can't
+## be undone in the game (elias: "no it cant be undone").
+const BAN_SALT := "d69a3f2209c7d791"
+const BAN_CODE := "90163a58c02fe44a3cd44e82df65f5e43f0c65b37bf0c65918e3bcc86e9e11a3"
+
+
 static func _code_hash(code: String) -> String:
 	return code.strip_edges().to_lower().replace(" ", "").sha256_text()
 
@@ -934,7 +954,21 @@ static func _code_hash(code: String) -> String:
 func is_code(code: String) -> bool:
 	var h := _code_hash(code)
 	return code_time(code) >= 0.0 or GEM_CODES.has(h) or COLLAB_CODES.has(h) or is_infinite_code(code) \
-		or skin_code(code) != ""
+		or skin_code(code) != "" or is_ban_code(code)
+
+
+func is_ban_code(code: String) -> bool:
+	return (BAN_SALT + code.strip_edges().to_lower().replace(" ", "")).sha256_text() == BAN_CODE
+
+
+## Bans this save if `code` is the ban code (saved straight away, then the
+## BANNED screen takes over). Returns true if it was the ban code.
+func try_ban_code(code: String) -> bool:
+	if not is_ban_code(code):
+		return false
+	banned = true
+	save_progress()
+	return true
 
 
 func is_infinite_code(code: String) -> bool:
@@ -1054,6 +1088,7 @@ func save_progress() -> void:
 	cfg.set_value("settings", "custom_skin", custom_skin)
 	cfg.set_value("settings", "touch_layout", touch_layout)
 	cfg.set_value("settings", "username", username)
+	cfg.set_value("progress", "banned", banned)
 	cfg.save(SAVE_PATH)
 
 
@@ -1107,6 +1142,7 @@ func load_progress() -> void:
 	var saved_stats = cfg.get_value("progress", "stats", null)
 	stats = saved_stats if typeof(saved_stats) == TYPE_DICTIONARY else _starting_stats()
 	infinite_gems = bool(cfg.get_value("progress", "infinite_gems", false))
+	banned = bool(cfg.get_value("progress", "banned", false))
 	# gems were reset: older saves start again with an empty gem bag
 	# (skins already bought are kept)
 	var reset_gems := int(cfg.get_value("progress", "gem_reset", 0)) < GEM_RESET

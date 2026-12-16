@@ -476,6 +476,8 @@ func _show_code(show: bool) -> void:
 
 
 func _submit_code(code: String) -> void:
+	if Game.try_ban_code(code):
+		return  # the BANNED screen takes over (Game._process)
 	var infinite := Game.try_infinite_code(code)
 	if infinite >= 0:
 		_code_message.text = "INFINITE GEMS!\nBuy anything in the SHOP." if infinite > 0 \
