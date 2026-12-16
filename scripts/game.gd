@@ -17,6 +17,7 @@ const MULTIPLAYER_SCENE := "res://scenes/multiplayer.tscn"
 const PIXEL_STUDIO_SCENE := "res://scenes/pixel_studio.tscn"
 const ACHIEVEMENTS_SCENE := "res://scenes/achievements.tscn"
 const BANNED_SCENE := "res://scenes/banned.tscn"
+const FRIENDS_SCENE := "res://scenes/friends.tscn"
 const Achievements = preload("res://scripts/achievements.gd")
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
@@ -339,6 +340,12 @@ func goto_title() -> void:
 func goto_pixel_studio() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(PIXEL_STUDIO_SCENE)
+
+
+## FRIENDS: your friend code, friends, chat (scripts/ui/friends_menu.gd, scripts/chat.gd).
+func goto_friends() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(FRIENDS_SCENE)
 
 
 func goto_achievements() -> void:
@@ -954,7 +961,7 @@ static func _code_hash(code: String) -> String:
 func is_code(code: String) -> bool:
 	var h := _code_hash(code)
 	return code_time(code) >= 0.0 or GEM_CODES.has(h) or COLLAB_CODES.has(h) or is_infinite_code(code) \
-		or skin_code(code) != "" or is_ban_code(code)
+		or skin_code(code) != "" or is_ban_code(code) or Chat.is_owner_code(code)
 
 
 func is_ban_code(code: String) -> bool:

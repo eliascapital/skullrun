@@ -26,6 +26,7 @@ Config="*res://scripts/config.gd"
 Game="*res://scripts/game.gd"
 Sfx="*res://scripts/sfx.gd"
 Net="*res://scripts/net.gd"
+Chat="*res://scripts/chat.gd"
 
 [display]
 

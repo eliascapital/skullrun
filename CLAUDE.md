@@ -143,7 +143,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 
 Everything is drawn in code with `_draw()` (no sprite art), and sounds are generated in
 code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Autoloads: `Config` (colours, themes,
-title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Net` (multiplayer).
+title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Net` (multiplayer), `Chat` (FRIENDS chat).
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
   are placed left to right, bottom-aligned, min height 20), `tile_chunk.gd` draws tiles in
@@ -590,6 +590,25 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
 - Text boxes on phones/iPads: the web export shows no keyboard, so `UI.phone_typing(edit, question)`
   makes a tap open the browser's `window.prompt` (LineEdit gets text_changed + text_submitted). Use it
   on every new LineEdit/TextEdit.
+
+### FRIENDS chat (title screen, top right under CREDITS)
+- `Chat` autoload (`scripts/chat.gd`), screen `scenes/friends.tscn` (`scripts/ui/friends_menu.gd`), banner
+  `scripts/ui/chat_banner.gd` (a CanvasLayer at layer 120 that slides down like a phone's text banner; a tap
+  outside levels opens that chat via `Chat.open_with` + `Game.goto_friends()`). Saved in its own file,
+  `user://skullrun_chat.cfg` (friend code, friends, requests, blocked, history, owner key), not the main save.
+- Same public MQTT servers as MULTIPLAYER, both at once (`Chat.Client`, a tiny MQTT client with retained
+  publishes and reconnects). Topic `skullrun/chat/v1/u/<to>/<from>` holds one retained JSON "envelope" per
+  pair (state `req`/`ok`/`bye`, `at`, the last `KEEP_SENT` messages), so offline friends get messages later;
+  `.../all` holds the latest owner message (retained, shown for `NEWS_DAYS`). Friends only: a stranger's
+  envelope can only be a request (name only); MUTE (no banners), BLOCK (ignore everything, sends `bye`),
+  declined requests stay hidden until a newer one (`declined` keeps its `at`).
+- Owner: messages are RSA-signed (`scripts/owner_key.gd`: `PUBLIC_KEY`, and the private key AES-locked with
+  the owner code, `CHECK` = its salted hash). Typing the owner code in CODE (`Chat.try_owner_code`) unlocks it
+  on that device. The owner gets EVERYONE (`Chat.send_news`) and their DMs carry `sig` (shown gold "OWNER" only
+  if it checks out). The owner code, like every code, is never written on GitHub. Friend codes are the only
+  identity for normal players (no per-player keys), so knowing two codes would let someone fake a normal DM.
+- Tests: `Chat.brokers = ["ws://127.0.0.1:8083/mqtt"]; Chat.restart()`, and give each Godot instance its own
+  `XDG_DATA_HOME` so they have different saves/friend codes.
 
 ### The level editor (title screen → CREATE)
 - `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /
