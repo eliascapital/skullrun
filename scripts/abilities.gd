@@ -69,6 +69,8 @@ const LIST := {
 		"cooldown": 0.8},
 	"train": {"name": "Little Train", "how": "TOOT TOOT! A little train chugs along the floor and crashes into enemies. It even hurts bosses!",
 		"cooldown": 1.5},
+	"invis": {"name": "Camo Cloak", "how": "Go invisible for 15 seconds! Enemies can't see you, but you're slower. Press it again to come back.",
+		"cooldown": 5.0, "time": 15.0},
 }
 
 ## The input action for each key slot, and what the HUD calls it.
@@ -278,6 +280,14 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 				ci.draw_polyline(PackedVector2Array([c + Vector2(x - 1, 8) * s, c + Vector2(x, 0) * s,
 					c + Vector2(x + 2.5, -6) * s, c + Vector2(x + 4, -8) * s]), Color(Color("f4ecd4"), a), 2.2 * s, true)
 			ci.draw_arc(c, 10.0 * s, -2.4, -0.7, 10, Color(Color("ffb23e"), a), 1.5 * s, true)
+		"invis":
+			# a see-through skull with a dotted outline
+			ci.draw_circle(c + Vector2(0, -1) * s, 7.5 * s, Color(Color("7a9a4a"), 0.35 * a))
+			for i in 10:
+				var ang := TAU * i / 10.0
+				ci.draw_arc(c + Vector2(0, -1) * s, 8.0 * s, ang, ang + 0.35, 3, Color(Color("b8e07a"), a), 1.8 * s, true)
+			for x in [-3.0, 3.0]:
+				ci.draw_circle(c + Vector2(x, -1) * s, 1.8 * s, Color(Color("9cff5a"), a))
 		"spin":
 			ci.draw_arc(c, 7.0 * s, 0.0, 4.8, 16, Color(Color("5aa850"), a), 3.5 * s, true)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(7, -5) * s, c + Vector2(10, 1) * s,

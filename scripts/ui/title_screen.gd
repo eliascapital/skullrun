@@ -114,6 +114,7 @@ func _ready() -> void:
 	_build_spin_button()
 	_build_trophy_button()
 	_build_credits_button()
+	_build_friends_button()
 	if str(Game.current_skin().get("id", "")) == "team_calvin":
 		_build_studio_button()
 	_build_help()
@@ -278,6 +279,24 @@ func _build_credits_button() -> void:
 	b.offset_top = 72
 	b.offset_bottom = 120
 	b.pressed.connect(_show_credits.bind(true))
+	add_child(b)
+
+
+## FRIENDS, top right under CREDITS: friend codes and chat (scripts/ui/friends_menu.gd),
+## with how many new messages and requests are waiting.
+func _build_friends_button() -> void:
+	var waiting := Chat.unread_total()
+	var b := UI.make_button("FRIENDS" if waiting == 0 else "FRIENDS (%d)" % waiting, false, 200)
+	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_GEM, 0.7 if waiting > 0 else 0.4)))
+	if waiting > 0:
+		b.add_theme_color_override("font_color", Config.COLOR_GEM)
+	b.add_theme_font_size_override("font_size", 18)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	b.offset_left = -216
+	b.offset_right = -16
+	b.offset_top = 128
+	b.offset_bottom = 176
+	b.pressed.connect(Game.goto_friends)
 	add_child(b)
 
 
@@ -514,6 +533,15 @@ func _show_code(show: bool) -> void:
 
 
 func _submit_code(code: String) -> void:
+	if Game.try_ban_code(code):
+		return  # the BANNED screen takes over (Game._process)
+	var owner := Chat.try_owner_code(code)
+	if owner >= 0:
+		_code_message.text = "OWNER MODE ON!\nSend OWNER MESSAGES to everyone in FRIENDS." if owner > 0 \
+			else "Owner mode is already on."
+		_code_message.add_theme_color_override("font_color", Config.COLOR_GOLD)
+		Sfx.play("win" if owner > 0 else "click")
+		return
 	var infinite := Game.try_infinite_code(code)
 	if infinite >= 0:
 		_code_message.text = "INFINITE GEMS!\nBuy anything in the SHOP." if infinite > 0 \

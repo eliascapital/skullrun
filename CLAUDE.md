@@ -69,14 +69,19 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   projectiles, eggs hatch `baby_dino.gd`), Shapeshifter (mythic, 50,000: starts as a hooded wraith, hypnotizes an
   enemy into `Game.pet_army` (max 8, saved) = `pet_ally.gd`, drawn with the editor's enemy pictures in purple).
   Mythic = `"admin"`: only `Game.is_admin()` (owns a team skin) can activate them; they're not in the pack.
+  MJ and Moon (mythic, 0.1% in the pack, 10,000, NOT admin-only: elias's cats, one pet with `"pair"`: `level._add_pet`
+  makes a `pet.gd` node per cat (`cat` = `cat_mj` grey tabby / `cat_moon` black; `level.pet`, `level.pet2`)): they
+  wander up to `CAT_ROAM` (9 tiles) round the skull, run at enemies within `CAT_SEE` and `smite` them with a swipe,
+  swipe at a fighting boss (`pet_hit_boss`), and DOWN on the ground calls them back for `CALL_TIME` (4 s). Can't be beaten.
   Common/uncommon/rare pets (500/750/1,500) only have a tiny `"buff"` (`Game.pet_buff`: gems per level, speed, jump).
   `"scared"` pets run off near a boss / in a boss fight ("afraid of bosses"). Enemies' touches take `MOB_HIT` (5)
   from pets with `"hp"`; a beaten pet is in `dead_pets` until revived. The brave pets chip at bosses through
   `level.pet_hit_boss()` (`PET_CHIP` 10 hits = 1 heart, never the last one; `PetStandIn` takes the boss's
-  bounce/knockback). Website: `website/img/pets.webp` (the pack's pets; mythics stay off the website).
+  bounce/knockback). Website: `website/img/pets.webp` (the pack's pets, one slot each across 900 px; the admin-only mythics stay off the website).
 - **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
   William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham, Rosie the Golden Retriever (Ben's),
-  Thomas the Train (named after elias's friend Thomas; an original green engine, id `team_tucker` kept so saves still own it), Tim the Frog; heads of departments get 2 abilities, everyone else 1): never
+  Thomas the Train (named after elias's friend Thomas; an original green engine, id `team_tucker` kept so saves still own it), Tim the Frog,
+  Jhon the Sniper Guy (Jhon Ransom, testing team); heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
   SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
@@ -117,6 +122,12 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   smites enemies it runs into, crashes at walls, and `level.train_hit_boss()` takes a heart off a fighting boss,
   at most once a second, never while it's asleep/talking/hurt). His `"look": "tank_engine"` is a green engine
   with a skull on the smokebox.
+  Jhon the Sniper Guy (`"look": "sniper"`, `LookArt.draw_sniper` + `draw_rifle`): perk `"sniper"` (read from the worn
+  skin, `player._update_sniper` under "Jhon's sniper"): once the player has moved, the rifle fires by itself at the
+  nearest enemy in `level.mobs()` that's on screen or up to `SNIPER_PAST` (3 tiles) past its edge with nothing solid
+  in between (`level.smite`, never bosses), then reloads for `SNIPER_RELOAD` (5 s: bolt back, rounds in, bolt
+  forward, a ring over his head). 1 ability `invis` (Camo Cloak, 15 s, 5 s cooldown, press again to end early):
+  `player.unseen` like Jett's scarecrow, run speed × `CLOAK_SLOW` (0.6), drawn see-through with `self_modulate`.
   Jett's bread is a boomerang (`dragon_fire.gd` `boomerang`: out 0.5 s, back to him, through every
   enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,
@@ -143,7 +154,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 
 Everything is drawn in code with `_draw()` (no sprite art), and sounds are generated in
 code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Autoloads: `Config` (colours, themes,
-title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Net` (multiplayer).
+title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Net` (multiplayer), `Chat` (FRIENDS chat).
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
   are placed left to right, bottom-aligned, min height 20), `tile_chunk.gd` draws tiles in
@@ -158,7 +169,9 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   `Game.try_code()`, which unlocks every level, sets `Game.code_best` (the code score shown on
   every level; real `best_times` are kept) and saves. `Game.GEM_CODES` (hash → gems, empty now) are codes that
   put gems in the gem bag instead, once per save (`used_gem_codes`); `Game.INFINITE_CODE` (a hash) turns
-  `Game.infinite_gems` on; `Game.is_code()` checks every kind. Bumping `Game.GEM_RESET` empties every
+  `Game.infinite_gems` on; `Game.is_code()` checks every kind. `Game.BAN_CODE` (salted hash, `BAN_SALT`) bans the save for good (`Game.banned`, saved in
+  `[progress]`): `Game._process` swaps any scene for `scenes/banned.tscn` (`banned_screen.gd`, no buttons).
+  elias: it can't be undone, so there's no unban code. Bumping `Game.GEM_RESET` empties every
   save's gem bag once (and turns infinite gems off; bought skins are kept). The level menu's SCORES: REAL / CODE button
   (only there once a code was used) flips `Game.show_code_scores`; `Game.shown_best(i)` picks. `Game.CODES` holds only SHA-256 hashes of the codes. **Never write a code itself
   anywhere on GitHub** (code, comments, docs, commit messages, PRs): the owner keeps them secret.
@@ -621,6 +634,25 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
 - Text boxes on phones/iPads: the web export shows no keyboard, so `UI.phone_typing(edit, question)`
   makes a tap open the browser's `window.prompt` (LineEdit gets text_changed + text_submitted). Use it
   on every new LineEdit/TextEdit.
+
+### FRIENDS chat (title screen, top right under CREDITS)
+- `Chat` autoload (`scripts/chat.gd`), screen `scenes/friends.tscn` (`scripts/ui/friends_menu.gd`), banner
+  `scripts/ui/chat_banner.gd` (a CanvasLayer at layer 120 that slides down like a phone's text banner; a tap
+  outside levels opens that chat via `Chat.open_with` + `Game.goto_friends()`). Saved in its own file,
+  `user://skullrun_chat.cfg` (friend code, friends, requests, blocked, history, owner key), not the main save.
+- Same public MQTT servers as MULTIPLAYER, both at once (`Chat.Client`, a tiny MQTT client with retained
+  publishes and reconnects). Topic `skullrun/chat/v1/u/<to>/<from>` holds one retained JSON "envelope" per
+  pair (state `req`/`ok`/`bye`, `at`, the last `KEEP_SENT` messages), so offline friends get messages later;
+  `.../all` holds the latest owner message (retained, shown for `NEWS_DAYS`). Friends only: a stranger's
+  envelope can only be a request (name only); MUTE (no banners), BLOCK (ignore everything, sends `bye`),
+  declined requests stay hidden until a newer one (`declined` keeps its `at`).
+- Owner: messages are RSA-signed (`scripts/owner_key.gd`: `PUBLIC_KEY`, and the private key AES-locked with
+  the owner code, `CHECK` = its salted hash). Typing the owner code in CODE (`Chat.try_owner_code`) unlocks it
+  on that device. The owner gets EVERYONE (`Chat.send_news`) and their DMs carry `sig` (shown gold "OWNER" only
+  if it checks out). The owner code, like every code, is never written on GitHub. Friend codes are the only
+  identity for normal players (no per-player keys), so knowing two codes would let someone fake a normal DM.
+- Tests: `Chat.brokers = ["ws://127.0.0.1:8083/mqtt"]; Chat.restart()`, and give each Godot instance its own
+  `XDG_DATA_HOME` so they have different saves/friend codes.
 
 ### The level editor (title screen → CREATE)
 - `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /

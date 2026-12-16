@@ -373,6 +373,11 @@ The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pi
 * **Daily spin**: the **DAILY SPIN** button (top right of the title screen) turns a prize wheel
   once a day (by the player's own clock): 10 to 100 gems, or (3% of spins) a free pack.
   The slices and chances are `Game.WHEEL`; on average it's about 45 gems a day.
+* **Friends**: the **FRIENDS** button (top right of the title screen) shows your friend code;
+  add friends by theirs, and chat once they say yes (friends only: strangers can only send a
+  request; MUTE and BLOCK). New messages slide down at the top of the screen like a phone's text
+  banner, even in levels. The owner's messages (gold, with OWNER) are signed, so nobody can fake them;
+  the owner can also send an **OWNER MESSAGE** to every player. `scripts/chat.gd`.
 * **Achievements**: the **ACHIEVEMENTS** button (top left of the title screen) opens a tree of
   achievements (first level, first boss, 5 bosses, S ranks, skins, packs, pets, spins, THE HORDE,
   multiplayer, making a level...). Each one's gems are claimed on that screen once it's done.
@@ -418,6 +423,7 @@ scripts/ui/            menus and the in-game HUD
 levels/                level_01.txt … level_75.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
+scripts/chat.gd        FRIENDS chat: friend codes, requests, messages, signed owner messages (MQTT)
 scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```
