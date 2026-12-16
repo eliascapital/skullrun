@@ -4,6 +4,11 @@ extends RefCounted
 
 const MIN_HEIGHT := 20  # levels shorter than this get empty sky added on top
 
+## Map characters that are a boss (a level with one is a boss level, for
+## ACHIEVEMENTS). Add a new boss here too. `r` is the Reaper's fight.
+const BOSS_CHARS := "KLAOunj"
+const REAPER_FIGHT := "r"
+
 const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*$+[]z@inswjxy0123456789/{}l "
 
 
@@ -21,15 +26,26 @@ static func list_level_files() -> PackedStringArray:
 	return paths
 
 
-## Only reads the settings at the top of the file (fast, for the level menu).
+## Reads the settings at the top of the file (fast, for the level menu), and
+## looks through the map for a boss: "boss" / "reaper" are true if there is one.
 static func read_header(path: String) -> Dictionary:
 	var info := {"name": path.get_file().get_basename(), "theme": Config.DEFAULT_THEME}
 	var text := FileAccess.get_file_as_string(path)
+	var in_map := false
 	for raw in text.split("\n"):
 		var line := raw.strip_edges()
-		if line == "---":
-			break
-		_parse_header_line(line, info)
+		if in_map:
+			if line.begins_with(";"):
+				continue
+			for ch in BOSS_CHARS:
+				if line.contains(ch):
+					info["boss"] = true
+			if line.contains(REAPER_FIGHT):
+				info["reaper"] = true
+		elif line == "---":
+			in_map = true
+		else:
+			_parse_header_line(line, info)
 	return info
 
 

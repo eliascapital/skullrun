@@ -15,7 +15,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n` and `j`).
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n` and `j`)
+  and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
   controls section and the in-game How to Play panel (`scripts/ui/title_screen.gd`) if it has a key.
@@ -187,13 +188,25 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   `BOSS_TIME` per boss, and gives back a little for people (`HUMAN_SLACK`: ×1.1 + 1 s). Parts the
   search can't get through (vents in pits, gravity zones, witch/troll bounces) are guessed at
   `FALLBACK_SPEED`. The owner can change any level's `s_time:` by hand.
+- ACHIEVEMENTS (title screen, top left; `scripts/ui/achievements_menu.gd`, a tree like a block game's
+  advancement screen but drawn in our style): `scripts/achievements.gd` `LIST` (id, parent, name, text,
+  icon, gems, `goal` [counter, number], `at` = column/row in the tree). Counters: `Game.achievement_value()`
+  works out levels/bosses/ranks from `best_times` (real runs only, so codes don't give gems), pets from the
+  pet lists; the rest are `Game.stats` (saved), bumped with `Game.add_stat()` where they happen (deaths and
+  stomps in levels, skins/packs in the shop, spins, horde waves, races, levels made; "flawless" and
+  "all_gems" are lists of level indices). Claiming (`claim_achievement`) puts the gems in the bag; claimed
+  ids are `Game.claimed_achievements`. Boss levels come from `LevelData.BOSS_CHARS` (read in `read_header`):
+  **a new boss's map character goes there too**. Gems are one-off: all of them together are ~7,000 (keep
+  new ones in line: 25-100 small, 150-350 medium, 500-750 for the biggest). New features (a new mode,
+  pack or world) can get a branch: add `LIST` entries hanging off `first_level` in a free row.
 - DAILY SPIN (title screen, top right; `scripts/ui/daily_wheel.gd`, wheel drawn in code): once a day by
   the player's clock (`Game.last_spin` = `Game.today()`). Slices are `Game.WHEEL` (gems or `"pack"`, a
   `"weight"` out of 100); `roll_wheel()` picks, `claim_spin()` gives the prize and saves *before* the wheel
   turns. The pack slice is `open_pack(id, true)` (free; a skin you own gives half back). The owner said
   "don't make it too OP": it averages ~45 gems a day (less than one S rank), so keep prizes small.
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
-  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin, got_pets, active_pets, dead_pets, pet_army) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username, pet). `Game.save_progress()` writes both.
+  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin, got_pets, active_pets, dead_pets, pet_army,
+  stats, achievements) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username, pet). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
 Jump ≈ 4 tiles (plan for 3), + double jump ≈ 7 (plan for 6), dash+double clears 9–10 tiles.
