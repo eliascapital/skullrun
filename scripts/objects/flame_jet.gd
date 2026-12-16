@@ -63,6 +63,18 @@ func _physics_process(delta: float) -> void:
 				body.hurt()
 
 
+## Light in the Shadow Realm's darkness (scripts/darkness.gd): the grate glows,
+## the fire lights up its whole length.
+func light() -> Vector3:
+	var w := width_tiles * 32.0
+	var base_y := 32.0 if dir > 0.0 else 0.0
+	if is_on():
+		var c := to_global(Vector2(w * 0.5, base_y - dir * _length() * 0.5))
+		return Vector3(c.x, c.y, maxf(w, _length() * 0.62))
+	var g := to_global(Vector2(w * 0.5, base_y))
+	return Vector3(g.x, g.y, (50.0 if _clock >= WARN_AT else 26.0) + w * 0.5)
+
+
 func _draw() -> void:
 	var w := width_tiles * 32.0
 	var base_y := 32.0 if dir > 0.0 else 0.0

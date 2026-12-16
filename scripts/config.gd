@@ -254,6 +254,17 @@ const THEMES := {
 		"hazard": Color("ecdcff"), "liquid": Color("9a4cff"),
 		"moon": false, "scenery": "void", "style": "void",
 	},
+	# World 2, the Shadow Realm (through the portal after William, levels 81+):
+	# all purple and black, and so dark you only see a little way round the
+	# skull ("dark": scripts/darkness.gd). Lamps `)` light the way.
+	"shadow": {
+		"sky_top": Color("020006"), "sky_bottom": Color("140722"),
+		"far": Color("0d0517"), "near": Color("12071f"),
+		"tile": Color("21122f"), "tile_dark": Color("12091c"), "tile_light": Color("3a1f55"),
+		"tile_top": Color("a855ff"), "platform": Color("4a2a6a"),
+		"hazard": Color("e0c0ff"), "liquid": Color("7a22d6"),
+		"moon": false, "scenery": "shadow", "style": "void", "dark": true,
+	},
 }
 
 const DEFAULT_THEME := "crypt"

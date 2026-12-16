@@ -125,6 +125,44 @@ func _ready() -> void:
 	_wheel_layer.closed.connect(_wheel_closed)
 	add_child(_wheel_layer)
 	_play_button.grab_focus()
+	if Game.world_news >= 0:
+		_show_world_news(Game.world_news)
+		Game.world_news = -1
+
+
+## "WORLD 2 UNLOCKED: SHADOW REALM", after the choice at the end of World 1.
+func _show_world_news(w: int) -> void:
+	var layer := ColorRect.new()
+	layer.color = Color(0, 0, 0, 0.82)
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	var center := UI.make_center()
+	layer.add_child(center)
+	var panel := UI.make_panel(560)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	box.add_child(UI.make_title("%s UNLOCKED!" % Game.WORLDS[w]["name"], 50))
+	var name := UI.make_title(str(Game.WORLDS[w]["title"]), 40)
+	name.add_theme_color_override("font_color", Color("c38cff"))
+	box.add_child(name)
+	var text := UI.make_label("A strange portal opened...\nIt's very dark in there. Stay close to the light!", 17, Config.COLOR_MUTED)
+	box.add_child(text)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var go := UI.make_button("GO IN", true, 170)
+	go.pressed.connect(Game.start_level.bind(Game.world_first(w)))
+	row.add_child(go)
+	var later := UI.make_button("LATER", false, 170)
+	later.pressed.connect(func():
+		layer.queue_free()
+		_play_button.grab_focus())
+	row.add_child(later)
+	Sfx.play("unlock")
+	go.grab_focus()
 
 
 func _process(delta: float) -> void:

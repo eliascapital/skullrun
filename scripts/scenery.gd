@@ -512,6 +512,29 @@ func _draw() -> void:
 					# a chain hanging off it into the dark
 					for k in 6:
 						draw_rect(Rect2(c + Vector2(w * 0.5 - 3, w * 0.25 + k * 12.0), Vector2(6, 8)), color.lightened(0.08))
+		"shadow":
+			# the Shadow Realm: purple mist, thorny black trees far off;
+			# thorn vines hanging down close by
+			if depth < 0.5:
+				for i in 5:
+					var y := rng.randf_range(h * 0.2, h * 0.8)
+					draw_rect(Rect2(0, y, SEGMENT, rng.randf_range(10, 30)), Color(Color("7a22d6"), 0.05))
+				for i in 6:
+					var x := rng.randf_range(0, SEGMENT)
+					var th := rng.randf_range(140, 260)
+					draw_rect(Rect2(x - 5, ground - th, 10, th + 20), color)
+					for k in 4:
+						var by := ground - th + k * th * 0.2
+						var s := -1.0 if k % 2 == 0 else 1.0
+						draw_line(Vector2(x, by + 20), Vector2(x + s * rng.randf_range(30, 60), by - 10), color, 4.0)
+			else:
+				for i in 7:
+					var x := rng.randf_range(0, SEGMENT)
+					var l := rng.randf_range(80, 220)
+					draw_line(Vector2(x, -10), Vector2(x + rng.randf_range(-12, 12), l), color, 3.0)
+					for k in int(l / 30.0):
+						var ty := 10.0 + k * 30.0
+						draw_colored_polygon(PackedVector2Array([Vector2(x - 2, ty), Vector2(x + 9, ty + 4), Vector2(x - 2, ty + 7)]), color)
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)

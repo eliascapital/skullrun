@@ -168,6 +168,13 @@ func reset() -> void:
 	set_deferred("monitoring", true)
 
 
+## Light in the Shadow Realm's darkness (scripts/darkness.gd): its glowing eye.
+func light() -> Vector3:
+	if _dead:
+		return Vector3.ZERO
+	return Vector3(global_position.x, global_position.y, 34.0 + (30.0 if _windup > 0.0 else 0.0))
+
+
 func _draw() -> void:
 	if _pop_in > 0.0:
 		for i in 8:

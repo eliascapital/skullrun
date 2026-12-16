@@ -47,6 +47,11 @@ const HorseRider = preload("res://scripts/objects/horse_rider.gd")
 const FallingStalactite = preload("res://scripts/objects/falling_stalactite.gd")
 const Jett = preload("res://scripts/objects/jett.gd")
 const ReaperBoss = preload("res://scripts/objects/reaper_boss.gd")
+const WorldChoice = preload("res://scripts/objects/world_choice.gd")
+const Darkness = preload("res://scripts/darkness.gd")
+const PhantomRider = preload("res://scripts/objects/phantom_rider.gd")
+const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
+const Shade = preload("res://scripts/objects/shade.gd")
 const Griselda = preload("res://scripts/objects/griselda.gd")
 const CollabPicture = preload("res://scripts/objects/collab_picture.gd")
 const VanishBlock = preload("res://scripts/objects/vanish_block.gd")
@@ -88,6 +93,11 @@ var player: Player
 var hud: Hud
 var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra, Ben, King Goliath or William
 var boss_name := ""
+var boss_home := Vector2.ZERO  # the boss's map cell (the middle of it)
+## The Shadow Realm's darkness (themes with "dark"): only a little light round
+## the skull, lamps and glowing things (scripts/darkness.gd).
+var darkness: Darkness
+var shades: Array = []
 var reaper: Reaper
 var reaper_boss: ReaperBoss  # the Reaper fighting you himself, before Jett
 var griselda: Griselda
@@ -171,6 +181,10 @@ func _ready() -> void:
 	var start := _build_objects()
 	_build_player(start)
 	_apply_paintings()
+	if colors.get("dark", false):
+		darkness = Darkness.new()
+		darkness.level = self
+		add_child(darkness)
 
 	hud = Hud.new()
 	hud.horde = is_horde
@@ -477,7 +491,8 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n", "j", "p":
+				"K", "L", "A", "O", "u", "n", "j", "p", "(":
+					boss_home = center
 					if c == "K":
 						boss = BoneKing.new()
 						boss.position = center + Vector2(0, -28)
@@ -498,6 +513,10 @@ func _build_objects() -> Vector2:
 						boss = William.new()
 						boss.position = center + Vector2(0, 16.0)
 						boss_name = William.BOSS_NAME
+					elif c == "(":
+						boss = PhantomRider.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = PhantomRider.BOSS_NAME
 					elif c == "j":
 						boss = KingGoliath.new()
 						boss.position = center + Vector2(0, 16.0)
@@ -642,6 +661,15 @@ func _build_objects() -> Vector2:
 					mb.position = corner
 					objects.add_child(mb)
 					magma.append(mb)
+				")":
+					var lamp := ShadowLamp.new()
+					lamp.position = center
+					objects.add_child(lamp)
+				"'":
+					var sh := Shade.new()
+					sh.position = center
+					objects.add_child(sh)
+					shades.append(sh)
 				"R":
 					var wr := Wraith.new()
 					wr.position = center
@@ -932,6 +960,10 @@ func _build_player(start: Vector2) -> void:
 	for wr in wraiths:
 		wr.player = player
 		player.respawned.connect(wr.reset)
+	for sh in shades:
+		sh.player = player
+		sh.level = self
+		player.respawned.connect(sh.reset)
 	var cam: Camera2D = player.camera
 	cam.limit_left = 0
 	cam.limit_right = width * T
@@ -1102,12 +1134,48 @@ func _on_boss_defeated() -> void:
 	if boss and boss.has_method("defeat_text"):
 		text = boss.defeat_text()
 	hud.show_banner(text, 3.5, 26)
+	if _ends_world():
+		_start_world_choice()
 	if exit_portal:
 		exit_portal.visible = true
 		exit_portal.process_mode = Node.PROCESS_MODE_INHERIT
 		exit_portal.scale = Vector2.ZERO
 		create_tween().tween_property(exit_portal, "scale", Vector2.ONE, 0.6) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## True on the last level of a world with another world after it (level 80),
+## played for real: beating its boss ends the world with a choice.
+func _ends_world() -> bool:
+	if race or not (Game.mode == "classic" or Game.mode == "builder"):
+		return false
+	var w := Game.world_of(Game.current_level)
+	return w + 1 < Game.WORLDS.size() and Game.current_level == Game.world_first(w + 1) - 1 \
+		and Game.world_first(w + 1) < Game.level_count()
+
+
+## The skull looks at the way out and at a dark portal, then it all goes black
+## and you're back on the title screen with the next world open.
+func _start_world_choice() -> void:
+	var choice := WorldChoice.new()
+	choice.level = self
+	choice.exit_pos = exit_portal.global_position if exit_portal else boss_home
+	choice.portal_pos = Vector2(2.0 * boss_home.x - choice.exit_pos.x, choice.exit_pos.y + 16.0)
+	if exit_portal == null:
+		choice.portal_pos = boss_home + Vector2(-12 * T, 16.0)
+	choice.finished.connect(_finish_world)
+	add_child(choice)
+	choice.start()
+
+
+func _finish_world() -> void:
+	running = false
+	var next := Game.world_of(Game.current_level) + 1
+	var was_open := Game.world_unlocked(next)
+	Game.complete_level(Game.current_level, time, gems, deaths, total_gems)
+	if not was_open and Game.world_unlocked(next):
+		Game.world_news = next
+	Game.goto_title()
 
 
 func _on_exit_reached() -> void:

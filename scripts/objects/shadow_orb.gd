@@ -64,6 +64,11 @@ func _pop() -> void:
 	set_deferred("monitoring", false)
 
 
+## Light in the Shadow Realm's darkness (scripts/darkness.gd).
+func light() -> Vector3:
+	return Vector3(global_position.x, global_position.y, radius * 4.0)
+
+
 func _draw() -> void:
 	var fade := 1.0
 	if _gone > 0.0:

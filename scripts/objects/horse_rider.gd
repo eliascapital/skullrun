@@ -230,6 +230,11 @@ func _knock_out() -> void:
 	tw.tween_callback(queue_free)
 
 
+## Light in the Shadow Realm's darkness (scripts/darkness.gd): the flaming sword.
+func light() -> Vector3:
+	return Vector3(global_position.x, global_position.y - 30.0, 70.0 + _fire * 50.0)
+
+
 func _draw() -> void:
 	if state == State.DOWN:
 		# the horse topples over as it fades (the rider has hopped off)

@@ -33,6 +33,11 @@ func _on_body_entered(body: Node2D) -> void:
 	activated.emit(self)
 
 
+## Light in the Shadow Realm's darkness (scripts/darkness.gd): brighter once lit.
+func light() -> Vector3:
+	return Vector3(global_position.x, global_position.y - 10.0, 190.0 if lit else 70.0)
+
+
 func _draw() -> void:
 	var wood := Color("3a2c22")
 	draw_rect(Rect2(-2, -30, 4, 46), wood)  # pole

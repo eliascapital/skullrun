@@ -103,6 +103,11 @@ func use_on(door: Node2D) -> void:
 	Sfx.play("unlock")
 
 
+## Light in the Shadow Realm's darkness (scripts/darkness.gd).
+func light() -> Vector3:
+	return Vector3(global_position.x, global_position.y, 60.0)
+
+
 func _draw() -> void:
 	var y := 0.0
 	var tilt := 0.0

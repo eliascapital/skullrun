@@ -6,8 +6,11 @@ const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 
 const COLUMNS := 5
 
-var _buttons: Array = []
+var _buttons: Array = []  # [level index, button]
 var _score_button: Button
+var _grid: GridContainer
+var _world := 0  # the world whose levels are showing
+var _tabs: Array = []
 
 
 func _ready() -> void:
@@ -39,13 +42,26 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 14)
 	center.add_child(grid)
 
-	var first: Button = null
-	for i in Game.level_count():
-		var b := _level_button(i)
-		grid.add_child(b)
-		_buttons.append(b)
-		if first == null or i == Game.continue_level():
-			first = b
+	_grid = grid
+	# one tab per world (World 2 opens when William is beaten)
+	if Game.world_count() > 1:
+		var tabs := HBoxContainer.new()
+		tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+		tabs.add_theme_constant_override("separation", 12)
+		box.add_child(tabs)
+		box.move_child(tabs, 1)
+		for w in Game.world_count():
+			var open := Game.world_unlocked(w)
+			var t := UI.make_button(Game.world_label(w) if open else Game.WORLDS[w]["name"] + ": LOCKED", false, 230)
+			t.disabled = not open
+			t.toggle_mode = true
+			t.pressed.connect(_show_world.bind(w))
+			if not open:
+				t.tooltip_text = "Beat the boss at the end of the last world to open it."
+			tabs.add_child(t)
+			_tabs.append(t)
+	_world = Game.world_of(Game.continue_level())
+	var first := _fill_grid()
 
 	if Game.level_count() == 0:
 		box.add_child(UI.make_label("No levels found in " + Config.LEVELS_DIR, 18, Config.COLOR_ACCENT))
@@ -68,6 +84,31 @@ func _ready() -> void:
 		first.grab_focus()
 	else:
 		back.grab_focus()
+
+
+## Puts the buttons for the levels of `_world` in the grid. Returns the one to focus.
+func _fill_grid() -> Button:
+	for c in _grid.get_children():
+		c.queue_free()
+	_buttons.clear()
+	for i in _tabs.size():
+		(_tabs[i] as Button).set_pressed_no_signal(i == _world)
+	var first: Button = null
+	for i in range(Game.world_first(_world), Game.world_end(_world)):
+		var b := _level_button(i)
+		_grid.add_child(b)
+		_buttons.append([i, b])
+		if first == null or i == Game.continue_level():
+			first = b
+	return first
+
+
+func _show_world(w: int) -> void:
+	Sfx.play("click")
+	_world = w
+	var first := _fill_grid()
+	if first:
+		first.grab_focus()
 
 
 func _level_button(i: int) -> Button:
@@ -104,8 +145,8 @@ func _toggle_scores() -> void:
 	Game.show_code_scores = not Game.show_code_scores
 	Game.save_progress()
 	Sfx.play("click")
-	for i in _buttons.size():
-		(_buttons[i] as Button).text = _button_text(i)
+	for pair in _buttons:
+		(pair[1] as Button).text = _button_text(pair[0])
 	_update_score_button()
 
 

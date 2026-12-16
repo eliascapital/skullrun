@@ -61,6 +61,7 @@ BOSS_TIME = {
     "n": 62.0,  # Ben the Zombie: 6 hits, a WALK/FLOP/CALL/THROW round each (shorter when angry), dodging 5 split heads
     "j": 70.0,  # King Goliath: 5 hits, each after a round of 3 attacks and the start of his refill
     "p": 140.0,  # William: 6 effigy cracks, each after 5 attacks, 2 phase changes, the dark room, a 10 s black hole
+    "(": 100.0,  # the Phantom Rider: 6 hits, each after a round of 3-4 attacks and a charge (a test run took 114 s)
 }
 # Bosses that move the skull somewhere else when they're done (no walking):
 # the Reaper throws you to Jett's arena; Alexandra zaps you to hers.
@@ -243,7 +244,7 @@ def s_time(path, verbose=False):
 
     # the route: P, then each boss (or the cages before Alexandra), then E
     stops = [("P", find("P")[0])]
-    for c in "qKLAruOnjp":
+    for c in "qKLAruOnjp(":
         cells = find(c)
         if cells:
             stops.append((c, cells[0]))

@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 80 levels, eight bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. 85 levels in two worlds, nine bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j` and `p`)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p` and `(`)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,7 +28,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, and Alexandra the Unicorn, Ben the Zombie, King Goliath and William the Warp Demon as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon and the Phantom Rider as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -542,6 +542,39 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   into the arena, and `reset()` after that only restarts the hole. Thomas's train doesn't reach him (he's 7 tiles up);
   pets' chips crack the effigy like other bosses' hearts. Level 80 has warp gates (portals `a`, `b`) before his arena,
   not a Reaper chase (elias: the chase is level 20's, keep it there only).
+
+### Worlds (the level menu's tabs) and the Shadow Realm (levels 81–85, theme `shadow`)
+- `Game.WORLDS` (name, title, first level index): World 1 = levels 1-80, World 2 "SHADOW REALM" = 81+.
+  `world_of(i)`, `world_first(w)`, `world_end(w)`, `world_unlocked(w)` (= `unlocked > first`, so nothing
+  new is saved), `world_label(w)`. The level menu (`level_select.gd`) shows one world at a time with a
+  tab per world (locked ones disabled). A new world = an entry in `WORLDS`, and its levels after the
+  last world's.
+- Beating the boss of a world's last level (`level._ends_world()`: classic/builder mode only) plays
+  `world_choice.gd` instead of opening the way out: the skull looks at the exit ("the normal way") and
+  a `shadow_portal.gd` mirrored across the boss's cell (`level.boss_home`), fade to black, "You are
+  faced with a choice...", then `level._finish_world()` calls `complete_level` and goes to the title
+  with `Game.world_news` set, which shows WORLD 2 UNLOCKED: SHADOW REALM (GO IN / LATER) once.
+  Saves that beat level 80 before worlds existed have to beat William again to see it.
+- Theme `shadow`: purple/black, `"style": "void"` tiles, scenery `shadow`, and `"dark": true`, which makes
+  `level.gd` add `scripts/darkness.gd`: a CanvasLayer (layer 5, under the touch buttons and HUD) with a
+  shader drawing black with holes of light (up to 32, `MAX_LIGHTS`): round the skull (`SKULL_LIGHT`, clear
+  to ~2 tiles) and round anything in `level.objects` with `light()` → `Vector3(world x, world y, radius)`
+  (gems, checkpoints, exit, warp portals, keys, lamps, flame jets, watchers, horse riders, shadow orbs,
+  shades, the Phantom Rider and his shots). New glowing things: give them a `light()`. `darkness.lift`
+  (0-1) thins the dark (the Phantom Rider sets `LIFT` 0.5 for his fight). Levels mark every pit with gems
+  and put lamps before spikes and big jumps: no blind leaps.
+- `)` shadow lamp (`shadow_lamp.gd`, `draw_lamp`, group `shadow_lamp`): touched → lit for the rest of the
+  level (light `LIGHT_LIT`), `shines_on(pos)` within `REACH` (6 tiles).
+- `'` shade (`shade.gd`, `draw_shade`, `level.shades`): wakes at `WAKE` 7 tiles, glides at `SPEED` 85 through
+  walls, gives up past 13, pushed out of lit lamps' light, stomp/slam → `defeat()` + bounce, `reset()` on
+  respawn. In `Abilities.MOBS`.
+- `(` the Phantom Rider (`phantom_rider.gd`; art in `phantom_art.gd`: `draw_horse`, `draw_rider`,
+  `draw_held_saber`; shots in `phantom_shot.gd`: "wave", "saber", "steed"). elias's idea: a red rider who
+  clutches a glowing green lightsaber, about William's difficulty. A Node2D, `position` = the horse's hooves.
+  6 HP, `FURY_AT` 3. Rounds of WAVE / THROW / VANISH (+ STEEDS when furious) shuffled, then WINDUP → CHARGE
+  (2 passes furious) → CRASH → DISMOUNTED (the only stompable state, `_rider` is where he sits) → REMOUNT.
+  TROT moves him away from a skull within 5 tiles first. Landing on him while he rides bounces you off.
+  A test fight with a stomp at every chance takes ~114 s (`BOSS_TIME` 100 in `s_times.py`).
 
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
