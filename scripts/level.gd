@@ -852,7 +852,12 @@ func _build_player(start: Vector2) -> void:
 	player.on_slam = _on_slam
 	player.tile_at = tile_at
 	player.kill_y = height * T + 64
-	player.died.connect(func(): deaths += 1)
+	player.died.connect(func():
+		deaths += 1
+		if Game.mode != "custom":
+			Game.add_stat("deaths")  # for ACHIEVEMENTS
+			Game.save_progress()
+	)
 	add_child(player)
 	if boss:
 		player.respawned.connect(boss.reset)
@@ -1124,7 +1129,7 @@ func _on_exit_reached() -> void:
 		return
 	var key := str(Game.current_level)
 	var new_best: bool = Game.best_times.has(key) and time < Game.best_times[key]
-	Game.complete_level(Game.current_level, time, gems)
+	Game.complete_level(Game.current_level, time, gems, deaths, total_gems)
 	hud.update_stats(gems, total_gems, time, deaths)
 	create_tween().tween_callback(hud.show_complete.bind(time, gems, total_gems, deaths, new_best,
 		Game.is_last_level(Game.current_level))).set_delay(0.6)

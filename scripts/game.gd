@@ -15,6 +15,8 @@ const EDITOR_SCENE := "res://scenes/editor.tscn"
 const MY_LEVELS_SCENE := "res://scenes/my_levels.tscn"
 const MULTIPLAYER_SCENE := "res://scenes/multiplayer.tscn"
 const PIXEL_STUDIO_SCENE := "res://scenes/pixel_studio.tscn"
+const ACHIEVEMENTS_SCENE := "res://scenes/achievements.tscn"
+const Achievements = preload("res://scripts/achievements.gd")
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
 ## text file each, in the same format as the game's own levels.
@@ -81,6 +83,10 @@ var pet_id := ""  # the pet that comes with you ("" = none)
 var dead_pets: Array = []  # pets that were beaten (they need reviving)
 var pet_army: Array = []  # the Shapeshifter's hypnotized enemies (their kinds)
 var last_spin := ""  # the day (YYYY-MM-DD, the player's own clock) of the last DAILY SPIN
+## Counters for ACHIEVEMENTS (scripts/achievements.gd): stat name -> number, or a
+## list of level indices for "flawless" (finished without dying) and "all_gems".
+var stats := {}
+var claimed_achievements: Array = []  # ids of the achievements whose gems you took
 
 
 func _ready() -> void:
@@ -264,6 +270,8 @@ func new_my_level() -> String:
 	if f:
 		f.store_string(LevelData.to_text(info, grid))
 		f.close()
+	add_stat("made")
+	save_progress()
 	return path
 
 
@@ -319,6 +327,11 @@ func goto_pixel_studio() -> void:
 	get_tree().change_scene_to_file(PIXEL_STUDIO_SCENE)
 
 
+func goto_achievements() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(ACHIEVEMENTS_SCENE)
+
+
 func goto_shop() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(SHOP_SCENE)
@@ -368,8 +381,13 @@ func _fit_to_screen() -> void:
 # ---------------------------------------------------------------------
 #  Progress
 # ---------------------------------------------------------------------
-func complete_level(index: int, time: float, gems: int) -> void:
+## `deaths` and `total` (the level's gems) are for ACHIEVEMENTS (-1 = not known).
+func complete_level(index: int, time: float, gems: int, deaths: int = -1, total: int = -1) -> void:
 	var key := str(index)
+	if deaths == 0:
+		_add_to_stat_list("flawless", index)
+	if total > 0 and gems >= total:
+		_add_to_stat_list("all_gems", index)
 	if not best_times.has(key) or time < best_times[key]:
 		best_times[key] = time
 	if not best_gems.has(key) or gems > best_gems[key]:
@@ -465,6 +483,7 @@ func buy_skin(id: String) -> bool:
 	if not infinite_gems:
 		gem_bag -= cost
 	owned_skins.append(id)
+	add_stat("skins")
 	wear_skin(id)
 	return true
 
@@ -480,8 +499,10 @@ func open_pack(pack_id: String, free: bool = false) -> Dictionary:
 		gem_bag -= int(pack["price"])
 	var id := Skins.roll(pack_id)
 	var out := {"id": id, "new": not owns_skin(id), "refund": 0}
+	add_stat("packs")
 	if out["new"]:
 		owned_skins.append(id)
+		add_stat("skins")
 	else:
 		out["refund"] = int(pack["price"]) / 2
 		if not infinite_gems:
@@ -546,6 +567,7 @@ func open_pet_pack(free: bool = false) -> Dictionary:
 		gem_bag -= price
 	var id := Pets.roll()
 	var out := {"id": id, "new": not got_pet(id), "refund": 0}
+	add_stat("pet_packs")
 	if out["new"]:
 		got_pets.append(id)
 	else:
@@ -635,6 +657,146 @@ func add_to_army(kind: String) -> bool:
 
 
 # ---------------------------------------------------------------------
+#  ACHIEVEMENTS (title screen → ACHIEVEMENTS; the list is scripts/achievements.gd)
+# ---------------------------------------------------------------------
+func stat(key: String) -> int:
+	var v = stats.get(key, 0)
+	return v.size() if typeof(v) == TYPE_ARRAY else int(v)
+
+
+func add_stat(key: String, n: int = 1) -> void:
+	stats[key] = stat(key) + n
+
+
+## Keeps the biggest number seen (like the best HORDE wave).
+func best_stat(key: String, value: int) -> void:
+	stats[key] = maxi(stat(key), value)
+
+
+func _add_to_stat_list(key: String, index: int) -> void:
+	var list = stats.get(key, [])
+	if typeof(list) != TYPE_ARRAY:
+		list = []
+	if not index in list:
+		list.append(index)
+	stats[key] = list
+
+
+## A save from before achievements came in has no counters yet: start them
+## from what it already has (skins, pack skins, a spin, levels you made).
+func _starting_stats() -> Dictionary:
+	var out := {}
+	var skins := 0
+	var packs := 0
+	for id in owned_skins:
+		var s := Skins.find(id)
+		if s.is_empty() or s.has("team") or s.has("collab") or id == "classic":
+			continue
+		skins += 1
+		if s.has("pack"):
+			packs += 1
+	if owns_skin(Skins.CUSTOM_ID):
+		skins += 1
+	out["skins"] = skins
+	out["packs"] = packs
+	out["pet_packs"] = (got_pets.size() + active_pets.size()) if not is_admin() else 0
+	out["spins"] = 1 if last_spin != "" else 0
+	out["made"] = my_level_paths().size()
+	return out
+
+
+## The levels with a boss to beat (their index), from the level files.
+func boss_levels() -> Array:
+	var out := []
+	for i in level_headers.size():
+		if level_headers[i].get("boss", false):
+			out.append(i)
+	return out
+
+
+func _beaten(index: int) -> bool:
+	return best_times.has(str(index))
+
+
+## How far along an achievement's goal you are, for one of the goal names
+## used in Achievements.LIST.
+func achievement_value(goal: String) -> int:
+	match goal:
+		"levels":
+			var n := 0
+			for i in level_count():
+				if _beaten(i):
+					n += 1
+			return n
+		"bosses":
+			var n := 0
+			for i in boss_levels():
+				if _beaten(i):
+					n += 1
+			return n
+		"reaper":
+			for i in level_headers.size():
+				if level_headers[i].get("reaper", false) and _beaten(i):
+					return 1
+			return 0
+		"rank_a", "rank_s":
+			var n := 0
+			for key in best_times:
+				var r := rank_for(int(key), float(best_times[key]))
+				if r == "S" or (r == "A" and goal == "rank_a"):
+					n += 1
+			return n
+		"pets":
+			return active_pets.size()
+		"pet_packs":
+			return maxi(stat("pet_packs"), got_pets.size() + active_pets.size())
+		"horde_kills":
+			return horde_best
+	return stat(goal)
+
+
+## The number an achievement needs (-1 in the list = every boss level).
+func achievement_target(a: Dictionary) -> int:
+	var t: int = a["goal"][1]
+	return maxi(boss_levels().size(), 1) if t < 0 else t
+
+
+func achievement_done(id: String) -> bool:
+	var a := Achievements.find(id)
+	if a.is_empty():
+		return false
+	return achievement_value(a["goal"][0]) >= achievement_target(a)
+
+
+func achievement_claimed(id: String) -> bool:
+	return id in claimed_achievements
+
+
+func can_claim(id: String) -> bool:
+	return not achievement_claimed(id) and achievement_done(id)
+
+
+## Takes an achievement's gems (into the gem bag). Returns the gems, or 0.
+func claim_achievement(id: String) -> int:
+	if not can_claim(id):
+		return 0
+	var gems: int = Achievements.find(id)["gems"]
+	claimed_achievements.append(id)
+	gem_bag += gems
+	save_progress()
+	return gems
+
+
+## How many achievements are done but not claimed yet (the title screen's badge).
+func claimable_count() -> int:
+	var n := 0
+	for a in Achievements.LIST:
+		if can_claim(a["id"]):
+			n += 1
+	return n
+
+
+# ---------------------------------------------------------------------
 #  DAILY SPIN (title screen → the wheel in the top-right corner)
 # ---------------------------------------------------------------------
 ## The wheel's slices, clockwise from the top. "gems" go in the gem bag; a
@@ -689,6 +851,7 @@ func claim_spin(index: int) -> Dictionary:
 	if not can_spin():
 		return {}
 	last_spin = today()
+	add_stat("spins")
 	var slice: Dictionary = WHEEL[index]
 	var out := {}
 	if slice.get("pack", false):
@@ -881,6 +1044,8 @@ func save_progress() -> void:
 	cfg.set_value("progress", "active_pets", active_pets)
 	cfg.set_value("progress", "dead_pets", dead_pets)
 	cfg.set_value("progress", "pet_army", pet_army)
+	cfg.set_value("progress", "stats", stats)
+	cfg.set_value("progress", "achievements", claimed_achievements)
 	cfg.set_value("settings", "pet", pet_id)
 	cfg.set_value("progress", "infinite_gems", infinite_gems)
 	cfg.set_value("progress", "gem_reset", GEM_RESET)
@@ -933,6 +1098,14 @@ func load_progress() -> void:
 	pet_id = str(cfg.get_value("settings", "pet", ""))
 	if not owns_pet(pet_id):
 		pet_id = ""
+	var claimed = cfg.get_value("progress", "achievements", [])
+	claimed_achievements = []
+	if typeof(claimed) == TYPE_ARRAY:
+		for id in claimed:
+			if not str(id) in claimed_achievements:
+				claimed_achievements.append(str(id))
+	var saved_stats = cfg.get_value("progress", "stats", null)
+	stats = saved_stats if typeof(saved_stats) == TYPE_DICTIONARY else _starting_stats()
 	infinite_gems = bool(cfg.get_value("progress", "infinite_gems", false))
 	# gems were reset: older saves start again with an empty gem bag
 	# (skins already bought are kept)

@@ -18,6 +18,7 @@ var _play_button: Button
 var _wheel_layer: DailyWheel
 var _spin_button: Button
 var _spin_icon: DailyWheel.Icon
+var _trophy_button: Button  # ACHIEVEMENTS, top left
 var _typed := ""  # letters typed on the title screen, to catch the secret code
 var _time := 0.0
 
@@ -107,6 +108,7 @@ func _ready() -> void:
 	add_child(footer)
 
 	_build_spin_button()
+	_build_trophy_button()
 	if str(Game.current_skin().get("id", "")) == "team_calvin":
 		_build_studio_button()
 	_build_help()
@@ -130,6 +132,9 @@ func _process(delta: float) -> void:
 	var glow := 0.5 + 0.5 * sin(_time * 4.0)
 	_spin_button.add_theme_color_override("font_color",
 		Config.COLOR_GOLD.lerp(Color.WHITE, glow * 0.5) if can else Config.COLOR_MUTED)
+	# ACHIEVEMENTS glows too while there are gems to claim
+	if _trophy_button.has_meta("ready"):
+		_trophy_button.add_theme_color_override("font_color", Config.COLOR_GOLD.lerp(Color.WHITE, glow * 0.5))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -179,7 +184,26 @@ func _build_spin_button() -> void:
 	_spin_button.add_child(_spin_icon)
 
 
-## PIXEL STUDIO, top left, only while wearing Calvin the Comic.
+## ACHIEVEMENTS, top left (scripts/ui/achievements_menu.gd), with how many are
+## ready to claim.
+func _build_trophy_button() -> void:
+	var ready := Game.claimable_count()
+	_trophy_button = UI.make_button("ACHIEVEMENTS" if ready == 0 else "ACHIEVEMENTS (%d)" % ready, false, 200)
+	_trophy_button.add_theme_stylebox_override("normal",
+		UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_GOLD, 0.6 if ready > 0 else 0.3)))
+	_trophy_button.add_theme_font_size_override("font_size", 18)
+	_trophy_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_trophy_button.offset_left = 16
+	_trophy_button.offset_right = 236
+	_trophy_button.offset_top = 16
+	_trophy_button.offset_bottom = 64
+	if ready > 0:
+		_trophy_button.set_meta("ready", true)
+	_trophy_button.pressed.connect(Game.goto_achievements)
+	add_child(_trophy_button)
+
+
+## PIXEL STUDIO, top left under ACHIEVEMENTS, only while wearing Calvin the Comic.
 func _build_studio_button() -> void:
 	var b := UI.make_button("PIXEL STUDIO", false, 200)
 	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color("ffe14d", 0.7)))
@@ -187,9 +211,9 @@ func _build_studio_button() -> void:
 	b.add_theme_font_size_override("font_size", 18)
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	b.offset_left = 16
-	b.offset_right = 216
-	b.offset_top = 16
-	b.offset_bottom = 64
+	b.offset_right = 236
+	b.offset_top = 72
+	b.offset_bottom = 120
 	b.pressed.connect(Game.goto_pixel_studio)
 	add_child(b)
 
