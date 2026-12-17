@@ -254,7 +254,7 @@ const THEMES := {
 		"hazard": Color("ecdcff"), "liquid": Color("9a4cff"),
 		"moon": false, "scenery": "void", "style": "void",
 	},
-	# World 2, the Shadow Realm (through the portal after William, levels 81+):
+	# The Shadow Realm (its own world, levels/shadow/, opened by the portal after William):
 	# all purple and black, and so dark you only see a little way round the
 	# skull ("dark": scripts/darkness.gd). Lamps `)` light the way.
 	"shadow": {

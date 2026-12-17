@@ -14,6 +14,8 @@ var _credits_view: Control
 var _credits_roll: VBoxContainer
 var _credits_y := 0.0
 var _mode_layer: Control  # GAMEMODE: CLASSIC or THE HORDE
+var _worlds_layer: Control  # WORLDS: CLASSIC or the SHADOW REALM
+var _worlds_first: Button
 var _mode_first: Button
 var _code_layer: Control
 var _code_edit: LineEdit
@@ -56,7 +58,7 @@ func _ready() -> void:
 
 	box.add_child(_spacer(22))
 
-	var play_text := "PLAY" if Game.unlocked <= 1 else "CONTINUE  •  LEVEL %d" % (Game.continue_level() + 1)
+	var play_text := _play_text()
 	_play_button = UI.make_button(play_text, true, 300)
 	_play_button.add_theme_font_size_override("font_size", 24)
 	_play_button.custom_minimum_size.y = 56
@@ -84,23 +86,26 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
-	var levels := UI.make_button("LEVELS", false, 150)
+	var levels := UI.make_button("LEVELS", false, 130)
 	levels.pressed.connect(Game.goto_level_select)
 	row.add_child(levels)
-	var shop := UI.make_button("SHOP", false, 120)
+	var worlds := UI.make_button("WORLDS", false, 130)
+	worlds.pressed.connect(_show_worlds.bind(true))
+	row.add_child(worlds)
+	var shop := UI.make_button("SHOP", false, 110)
 	shop.pressed.connect(Game.goto_shop)
 	row.add_child(shop)
 	var help := UI.make_button("HOW TO PLAY", false, 170)
 	help.pressed.connect(_show_help.bind(true))
 	row.add_child(help)
-	var story := UI.make_button("STORY", false, 130)
+	var story := UI.make_button("STORY", false, 110)
 	story.pressed.connect(Game.play_story)
 	row.add_child(story)
-	var code := UI.make_button("CODE", false, 110)
+	var code := UI.make_button("CODE", false, 100)
 	code.pressed.connect(_show_code.bind(true))
 	row.add_child(code)
 	if OS.get_name() != "Web":
-		var quit := UI.make_button("QUIT", false, 150)
+		var quit := UI.make_button("QUIT", false, 110)
 		quit.pressed.connect(get_tree().quit)
 		row.add_child(quit)
 
@@ -121,6 +126,7 @@ func _ready() -> void:
 	_build_credits()
 	_build_code()
 	_build_modes()
+	_build_worlds()
 	_wheel_layer = DailyWheel.new()
 	_wheel_layer.closed.connect(_wheel_closed)
 	add_child(_wheel_layer)
@@ -130,7 +136,7 @@ func _ready() -> void:
 		Game.world_news = -1
 
 
-## "WORLD 2 UNLOCKED: SHADOW REALM", after the choice at the end of World 1.
+## "NEW WORLD UNLOCKED! SHADOW REALM", after the choice at the end of the classic levels.
 func _show_world_news(w: int) -> void:
 	var layer := ColorRect.new()
 	layer.color = Color(0, 0, 0, 0.82)
@@ -143,18 +149,20 @@ func _show_world_news(w: int) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
-	box.add_child(UI.make_title("%s UNLOCKED!" % Game.WORLDS[w]["name"], 50))
-	var name := UI.make_title(str(Game.WORLDS[w]["title"]), 40)
+	box.add_child(UI.make_title("NEW WORLD UNLOCKED!", 50))
+	var name := UI.make_title(Game.world_label(w), 40)
 	name.add_theme_color_override("font_color", Color("c38cff"))
 	box.add_child(name)
-	var text := UI.make_label("A strange portal opened...\nIt's very dark in there. Stay close to the light!", 17, Config.COLOR_MUTED)
+	var text := UI.make_label("A strange portal opened...\nIt's very dark in there. Stay close to the light!\nFind it any time with the WORLDS button.", 17, Config.COLOR_MUTED)
 	box.add_child(text)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
 	var go := UI.make_button("GO IN", true, 170)
-	go.pressed.connect(Game.start_level.bind(Game.world_first(w)))
+	go.pressed.connect(func():
+		Game.set_world(w)
+		Game.start_level(Game.world_first(w)))
 	row.add_child(go)
 	var later := UI.make_button("LATER", false, 170)
 	later.pressed.connect(func():
@@ -446,7 +454,7 @@ func _build_modes() -> void:
 	box.add_child(row)
 	var best := "Best: %d kills" % Game.horde_best if Game.horde_best > 0 else "Can you beat wave 5?"
 	_mode_first = _mode_card(row, "CLASSIC",
-		"Run through %d levels\nand escape the Reaper!" % Game.level_count(), "", Game.play)
+		"Run through %d levels\nand escape the Reaper!" % Game.world_end(0), "", Game.play)
 	_mode_card(row, "THE HORDE",
 		"Skeletons and zombies\nkeep coming! Clear a wave\nto win gems (more each wave)!", best, Game.start_horde)
 	_mode_card(row, "MULTIPLAYER",
@@ -472,6 +480,84 @@ func _mode_card(row: HBoxContainer, title: String, text: String, extra: String, 
 	b.pressed.connect(start)
 	card.add_child(_centered(b))
 	return b
+
+
+func _play_text() -> String:
+	if Game.unlocked <= 1:
+		return "PLAY"
+	var i := Game.continue_level()
+	if Game.world_of(i) == 0:
+		return "CONTINUE  •  LEVEL %d" % Game.level_number(i)
+	return "CONTINUE  •  SHADOW %d" % Game.level_number(i)
+
+
+# ---------------------------------------------------------------------
+#  WORLDS: CLASSIC or the SHADOW REALM (opens when William is beaten)
+# ---------------------------------------------------------------------
+func _build_worlds() -> void:
+	_worlds_layer = ColorRect.new()
+	(_worlds_layer as ColorRect).color = Color(0, 0, 0, 0.75)
+	_worlds_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_worlds_layer.visible = false
+	add_child(_worlds_layer)
+	var center := UI.make_center()
+	_worlds_layer.add_child(center)
+	var panel := UI.make_panel(640)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	box.add_child(UI.make_title("WORLDS", 50))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(row)
+	for w in Game.world_count():
+		var open := Game.world_unlocked(w)
+		var card := VBoxContainer.new()
+		card.custom_minimum_size = Vector2(260, 0)
+		card.add_theme_constant_override("separation", 8)
+		row.add_child(card)
+		var text: String = Game.WORLDS[w]["text"] if open else "Locked!\nBeat William the Warp Demon\nat the end of CLASSIC."
+		var desc := UI.make_label(text, 16, Config.COLOR_BONE if open else Config.COLOR_MUTED)
+		desc.custom_minimum_size.y = 72
+		desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		card.add_child(desc)
+		var n := Game.world_end(w) - Game.world_first(w)
+		card.add_child(UI.make_label("%d levels" % n + ("  •  you're here" if w == Game.world else ""), 15, Config.COLOR_GOLD))
+		var b := UI.make_button(Game.world_label(w) if open else "LOCKED", open, 230)
+		b.custom_minimum_size.y = 52
+		b.add_theme_font_size_override("font_size", 22)
+		b.disabled = not open
+		if open and w > 0:
+			var col: Color = Game.WORLDS[w]["color"]
+			for st in ["normal", "hover", "focus", "pressed"]:
+				var sb: StyleBoxFlat = b.get_theme_stylebox(st).duplicate()
+				sb.bg_color = col.darkened(0.35 if st == "normal" else 0.15)
+				sb.border_color = col.lightened(0.2)
+				b.add_theme_stylebox_override(st, sb)
+		b.pressed.connect(_pick_world.bind(w))
+		card.add_child(_centered(b))
+		if w == 0:
+			_worlds_first = b
+	var back := UI.make_button("BACK", false, 160)
+	back.pressed.connect(_show_worlds.bind(false))
+	box.add_child(_centered(back))
+
+
+func _show_worlds(show: bool) -> void:
+	_worlds_layer.visible = show
+	if show:
+		_worlds_first.grab_focus()
+	else:
+		_play_button.grab_focus()
+
+
+## Picks a world: PLAY and the level menu follow it, and its level menu opens.
+func _pick_world(w: int) -> void:
+	Sfx.play("click")
+	Game.set_world(w)
+	Game.goto_level_select()
 
 
 func _show_modes(show: bool) -> void:
@@ -576,7 +662,7 @@ func _submit_code(code: String) -> void:
 		_code_message.text = "ALL LEVELS UNLOCKED!\nCode score on every level: %s\n(Switch REAL / CODE scores on the level menu.)" \
 			% Game.format_time(Game.code_time(code))
 		_code_message.add_theme_color_override("font_color", Config.COLOR_GOLD)
-		_play_button.text = "CONTINUE  •  LEVEL %d" % (Game.continue_level() + 1)
+		_play_button.text = _play_text()
 		Sfx.play("win")
 	else:
 		_code_message.text = "Hmm, that's not a code."

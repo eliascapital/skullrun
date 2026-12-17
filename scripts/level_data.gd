@@ -12,9 +12,9 @@ const REAPER_FIGHT := "r"
 const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*$+[]z@inswjxy0123456789/{}l|p\"()' "
 
 
-static func list_level_files() -> PackedStringArray:
+static func list_level_files(dir: String = Config.LEVELS_DIR) -> PackedStringArray:
 	var files := PackedStringArray()
-	for f in DirAccess.get_files_at(Config.LEVELS_DIR):
+	for f in DirAccess.get_files_at(dir):
 		# In exported games files can show up with a ".remap" suffix.
 		var name := f.trim_suffix(".remap")
 		if name.begins_with("level_") and name.ends_with(".txt") and not files.has(name):
@@ -22,7 +22,7 @@ static func list_level_files() -> PackedStringArray:
 	files.sort()
 	var paths := PackedStringArray()
 	for f in files:
-		paths.append(Config.LEVELS_DIR.path_join(f))
+		paths.append(dir.path_join(f))
 	return paths
 
 
