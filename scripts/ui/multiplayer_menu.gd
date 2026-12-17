@@ -285,7 +285,7 @@ func _refresh_lobby() -> void:
 		grid.add_theme_constant_override("h_separation", 4)
 		grid.add_theme_constant_override("v_separation", 4)
 		for i in Game.level_count():
-			var b := UI.make_button(str(i + 1), false, 50)
+			var b := UI.make_button(Game.level_tag(i), false, 50)
 			b.custom_minimum_size = Vector2(50, 30)
 			b.add_theme_font_size_override("font_size", 15)
 			for state in ["normal", "hover", "pressed", "focus", "disabled"]:
@@ -340,7 +340,7 @@ func _race_text() -> String:
 		return "No levels picked yet." if Net.is_host() else "The host is picking the levels..."
 	var parts := []
 	for i in Net.levels:
-		parts.append(str(int(i) + 1))
+		parts.append(Game.level_tag(int(i)))
 	var word := "level" if Net.levels.size() == 1 else "levels"
 	return "%s (%d %s):  %s" % ["CO-OP" if Net.is_coop() else "RACE", Net.levels.size(), word, "  •  ".join(parts)]
 

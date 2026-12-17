@@ -1,5 +1,5 @@
 extends Node2D
-## THE PHANTOM RIDER: the first boss of the Shadow Realm (World 2). Put `(` on
+## THE PHANTOM RIDER: the first boss of the Shadow Realm (its own world). Put `(` on
 ## the floor of an arena with a wall at each end, about 30 tiles wide with the
 ## ceiling 9+ tiles up. A red rider on a black ghost horse with a burning mane,
 ## holding a glowing green lightsaber (the idea is elias's).

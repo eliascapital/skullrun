@@ -1,6 +1,6 @@
 """Fills the website's level list from the level files.
 
-Every levels/level_XX.txt becomes one entry, using its `name:` and `about:`
+Every levels/level_XX.txt (and levels/shadow/level_XX.txt, the Shadow Realm) becomes one entry, using its `name:` and `about:`
 lines, so new levels show up on the website automatically.
 Usage: python3 website/gen_levels.py build/index.html
 """
@@ -45,7 +45,18 @@ def read_level(path):
 def main():
     page = sys.argv[1]
     root = os.path.join(os.path.dirname(__file__), "..")
-    paths = sorted(glob.glob(os.path.join(root, "levels", "level_*.txt")))
+    text = open(page, encoding="utf-8").read()
+    total = 0
+    for folder, mark in (("", "<!-- LEVEL_LIST -->"), ("shadow", "<!-- SHADOW_LIST -->")):
+        items = level_items(sorted(glob.glob(os.path.join(root, "levels", folder, "level_*.txt"))))
+        text = text.replace(mark, "\n".join(items))
+        total += len(items)
+    text = text.replace("{{LEVEL_COUNT}}", str(total))
+    open(page, "w", encoding="utf-8").write(text)
+    print("Website level list: %d levels" % total)
+
+
+def level_items(paths):
     items = []
     for p in paths:
         lv = read_level(p)
@@ -53,11 +64,7 @@ def main():
         cls = ' class="boss"' if lv["boss"] else ""
         items.append('    <li style="--c:%s"%s><b>%s</b><span>%s</span></li>'
                      % (color, cls, html.escape(lv["name"]), html.escape(lv["about"])))
-    text = open(page, encoding="utf-8").read()
-    text = text.replace("<!-- LEVEL_LIST -->", "\n".join(items))
-    text = text.replace("{{LEVEL_COUNT}}", str(len(items)))
-    open(page, "w", encoding="utf-8").write(text)
-    print("Website level list: %d levels" % len(items))
+    return items
 
 
 main()

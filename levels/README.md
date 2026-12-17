@@ -113,7 +113,7 @@ that their bottoms line up.
 | `p`  | William the Warp Demon (one boss per level). Put him on the floor of an arena with a wall at each end, about 32 tiles wide, with the ceiling 12+ tiles up: he hovers about 7 tiles up, and his flames, moons and sheath use the walls and ceiling. He can't be hurt; every 5 attacks he drops his effigy on the floor, and jumping on it (or slamming it) cracks it. 6 cracks (he changes at 4 and 2), then EVENT HORIZON: a black hole for 10 seconds, with its own checkpoint. The exit `E` stays hidden until he's beaten |
 | `)`  | shadow lamp: a little lamp on a post (put it on the row above the ground). It starts as a tiny purple ember you can just see in the dark; touch it and it lights up about 6 tiles round it for the rest of the level (even after dying). Shades won't come into its light. In the dark Shadow Realm (theme `shadow`), put lamps before tricky jumps and spikes so players can see where to go |
 | `'`  | shade: a little shadow with red eyes (in the dark you only see the eyes). When the skull comes within 7 tiles it floats after it, straight through walls (slower than you run), and gives up past 13 tiles. It won't go into a lit lamp's light. Touching it hurts; jump on it (or slam close by) to pop it, which bounces you up. Shades come back when you respawn. Keep them 9+ tiles from checkpoints, or put a lamp by the checkpoint |
-| `(`  | the Phantom Rider (one boss per level, World 2). Put him on the floor of an arena with a wall at each end, about 30 tiles wide with the ceiling 9+ tiles up. He rides about and charges from wall to wall; when his horse crashes into a wall it throws him off, and that's the only time jumping on him hurts him. 6 hits, furious at 3. In a `shadow` level his saber lights up the arena while he fights. The exit `E` stays hidden until he's beaten |
+| `(`  | the Phantom Rider (one boss per level, Shadow Realm). Put him on the floor of an arena with a wall at each end, about 30 tiles wide with the ceiling 9+ tiles up. He rides about and charges from wall to wall; when his horse crashes into a wall it throws him off, and that's the only time jumping on him hurts him. 6 hits, furious at 3. In a `shadow` level his saber lights up the arena while he fights. The exit `E` stays hidden until he's beaten |
 | `@`  | horde spot (only in `horde.txt`, THE HORDE's arena): skeletons and zombies climb out of the ground here. Put it in the cell right above ground or a wooden ledge |
 | `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead) |
 
@@ -122,7 +122,7 @@ directly above a `#`. Lava `~` usually goes in the top ground row, with `#` unde
 
 ## The dark (theme `shadow`)
 
-Theme `shadow` (World 2, the Shadow Realm) is dark: only about 2 tiles round the skull are clear, and
+Theme `shadow` (the Shadow Realm, a separate world whose levels are in `levels/shadow/`, numbered from `level_01.txt`) is dark: only about 2 tiles round the skull are clear, and
 it's black by 5. Gems, lanterns, portals, keys, lamps `)`, fire (flame jets glow, and light up when
 they fire), watchers, horse riders' swords and shades' eyes glow through the dark. So mark the way
 with gems (an arc of gems over every pit), put lamps before spikes and big jumps, and avoid blind

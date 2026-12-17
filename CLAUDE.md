@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. 85 levels in two worlds, nine bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 80 levels, SHADOW REALM: 5 so far), nine bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -543,17 +543,22 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   pets' chips crack the effigy like other bosses' hearts. Level 80 has warp gates (portals `a`, `b`) before his arena,
   not a Reaper chase (elias: the chase is level 20's, keep it there only).
 
-### Worlds (the level menu's tabs) and the Shadow Realm (levels 81–85, theme `shadow`)
-- `Game.WORLDS` (name, title, first level index): World 1 = levels 1-80, World 2 "SHADOW REALM" = 81+.
-  `world_of(i)`, `world_first(w)`, `world_end(w)`, `world_unlocked(w)` (= `unlocked > first`, so nothing
-  new is saved), `world_label(w)`. The level menu (`level_select.gd`) shows one world at a time with a
-  tab per world (locked ones disabled). A new world = an entry in `WORLDS`, and its levels after the
-  last world's.
+### Worlds (title screen → WORLDS: CLASSIC or SHADOW REALM) and the Shadow Realm (theme `shadow`)
+- elias: the Shadow Realm is NOT levels 81+: it's its own world, picked with the WORLDS button on the home
+  screen, with its own level numbers (1, 2, 3...) and level menu. Files: classic levels in `levels/level_XX.txt`,
+  Shadow Realm levels in `levels/shadow/level_XX.txt` (from `level_01`). `Game.WORLDS` (name, `dir`, colour, text).
+- Inside the game it's still one list: `level_paths` = every classic level, then every Shadow Realm level, so
+  `best_times`, `unlocked` and ranks are keyed by that global index. `world_of(i)`, `world_first(w)`,
+  `world_end(w)`, `world_unlocked(w)` (= `unlocked > world_first(w)`), `world_label(w)`, `level_number(i)` (1-based
+  inside its world), `level_tag(i)` ("12" or "S3", used by the multiplayer lobby). `Game.world` is the picked world
+  (saved in `[settings]` "world"; `set_world`); the level menu, PLAY/CONTINUE and `next_level` stay inside it
+  (`is_last_level` = last of its world). **Adding classic levels moves every Shadow Realm index**: saves would then
+  need a migration (shift `best_times` keys and `unlocked` past the old classic count).
 - Beating the boss of a world's last level (`level._ends_world()`: classic/builder mode only) plays
   `world_choice.gd` instead of opening the way out: the skull looks at the exit ("the normal way") and
   a `shadow_portal.gd` mirrored across the boss's cell (`level.boss_home`), fade to black, "You are
   faced with a choice...", then `level._finish_world()` calls `complete_level` and goes to the title
-  with `Game.world_news` set, which shows WORLD 2 UNLOCKED: SHADOW REALM (GO IN / LATER) once.
+  with `Game.world_news` set, which shows NEW WORLD UNLOCKED! SHADOW REALM (GO IN / LATER) once.
   Saves that beat level 80 before worlds existed have to beat William again to see it.
 - Theme `shadow`: purple/black, `"style": "void"` tiles, scenery `shadow`, and `"dark": true`, which makes
   `level.gd` add `scripts/darkness.gd`: a CanvasLayer (layer 5, under the touch buttons and HUD) with a
