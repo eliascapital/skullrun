@@ -201,7 +201,8 @@ const SKINS := [
 	# ground (just for show); "trail": "gold" = Aiden's golden trail.
 	{"id": "team_skull", "name": "Skull", "team": true, "abilities": ["rain", "jumps", "morph"],
 		"morph": ["team_risaan", "team_jett", "team_aiden", "team_william", "team_cole",
-			"team_joey", "team_calvin", "team_sam", "team_rosie", "team_tim", "team_jhon", "team_tucker"],
+			"team_joey", "team_calvin", "team_sam", "team_rosie", "team_tim", "team_jhon", "team_tucker",
+			"team_noah", "team_chance"],
 		"speed": 2.0, "air_dash": true, "no_slow": true,
 		"bone": Color("ece4d0"), "eye": Color("ffd166"), "hat": "", "fx": ""},
 	{"id": "team_risaan", "name": "Risaan the Goat", "team": true, "abilities": ["eat", "bleat"],
@@ -240,6 +241,15 @@ const SKINS := [
 	# "Jhon's sniper"). Ability: Camo Cloak (invisible but slower).
 	{"id": "team_jhon", "name": "Jhon the Sniper Guy", "team": true, "abilities": ["invis"], "sniper": true,
 		"look": "sniper", "bone": Color("e4dcc0"), "eye": Color("9cff5a"), "hat": "", "fx": ""},
+	# Noah the Beaver (in-person advertising): a round brown beaver whose big
+	# teeth gnaw tunnels through blocks (Beaver Chomp, level.gnaw()).
+	{"id": "team_noah", "name": "Noah the Beaver", "team": true, "abilities": ["gnaw"],
+		"look": "beaver", "bone": Color("9a6436"), "eye": Color("ffd166"), "hat": "", "fx": ""},
+	# Chance the Dice (in-person advertising): a die with skull eyes. Lucky
+	# Roll rolls 1-6 for a random power (Abilities.DICE_FACES, player.gd
+	# "Chance's dice").
+	{"id": "team_chance", "name": "Chance the Dice", "team": true, "abilities": ["dice"],
+		"look": "dice", "bone": Color("f6f2ea"), "eye": Color("39e6ff"), "hat": "", "fx": ""},
 ]
 ## The SEASONAL tab's headings, in order: season id, title, colour, on sale.
 ## When a season is over, set "on sale" to false (never delete its skins:

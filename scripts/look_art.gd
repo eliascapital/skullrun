@@ -37,6 +37,10 @@ static func draw(ci: CanvasItem, c: Vector2, r: float, look_id: String, bone: Co
 			_draw_tank_engine(ci, c, r, bone, eye, time, look)
 		"sniper":
 			draw_sniper(ci, c, r, bone, eye, look, true)
+		"beaver":
+			draw_beaver(ci, c, r, bone, eye, time, look, 0.0)
+		"dice":
+			draw_dice(ci, c, r, bone, eye, time, look)
 		_:
 			SkullArt.draw_skull(ci, c, r, bone, eye, look)
 
@@ -625,3 +629,88 @@ static func draw_rifle(ci: CanvasItem, xf: Transform2D, bolt: float, a: float) -
 	box.call(bx, -4, 3, 1.6, Color("8a8e80"))
 	poly.call([Vector2(bx + 1, -3), Vector2(bx + 2.4, -3), Vector2(bx + 3, 3), Vector2(bx + 1.6, 3)], Color("8a8e80"))
 	box.call(bx + 1.2, 2.6, 2.6, 2.2, Color("5a5e52"))
+
+
+## Noah the Beaver, side on: a round brown beaver with two big front teeth,
+## a flat criss-crossed tail and little paws. `chomp` (0 … 1) opens his mouth
+## wide (the player passes it while he gnaws).
+static func draw_beaver(ci: CanvasItem, c: Vector2, r: float, fur: Color, eye: Color, time: float,
+		look: float, chomp: float) -> void:
+	var s := 1.0 if look >= 0.0 else -1.0
+	var dark := fur.darkened(0.35)
+	var light := fur.lightened(0.22)
+	var tail_col := Color("4a3424")
+	var ink := Color("1e120a")
+	# flat paddle tail behind him, with a criss-cross pattern
+	var tb := c + Vector2(-s * r * 0.75, r * 0.62)
+	var flap := sin(time * 3.0) * r * 0.05
+	var tail := PackedVector2Array([tb + Vector2(0, -r * 0.14), tb + Vector2(-s * r * 0.5, -r * 0.24 + flap),
+		tb + Vector2(-s * r * 0.95, -r * 0.18 + flap), tb + Vector2(-s * r * 1.05, r * 0.08 + flap),
+		tb + Vector2(-s * r * 0.55, r * 0.2 + flap), tb + Vector2(0, r * 0.16)])
+	ci.draw_colored_polygon(tail, tail_col)
+	for i in 3:
+		var x := -s * r * (0.3 + i * 0.25)
+		ci.draw_line(tb + Vector2(x - s * r * 0.08, -r * 0.16 + flap), tb + Vector2(x + s * r * 0.08, r * 0.14 + flap),
+			tail_col.lightened(0.2), maxf(1.0, r * 0.05))
+	# feet
+	for x in [-0.4, 0.3]:
+		ci.draw_rect(Rect2(c.x + s * r * x - r * 0.2, c.y + r * 0.84, r * 0.4, r * 0.16), dark)
+	# round body and pale tummy
+	_oval(ci, c + Vector2(0, r * 0.2), Vector2(r * 0.95, r * 0.82), dark)
+	_oval(ci, c + Vector2(0, r * 0.17), Vector2(r * 0.89, r * 0.76), fur)
+	_oval(ci, c + Vector2(s * r * 0.2, r * 0.42), Vector2(r * 0.48, r * 0.42), light, 12)
+	# ears
+	for x in [-0.45, 0.25]:
+		var e := c + Vector2(s * r * x, -r * 0.55)
+		ci.draw_circle(e, r * 0.2, dark)
+		ci.draw_circle(e, r * 0.11, Color("c88a6a"))
+	# snout, nose and whiskers
+	var sn := c + Vector2(s * r * 0.62, r * 0.05)
+	_oval(ci, sn, Vector2(r * 0.4, r * 0.3), light, 12)
+	ci.draw_circle(sn + Vector2(s * r * 0.3, -r * 0.13), r * 0.12, ink)
+	for k in [-1.0, 1.0]:
+		ci.draw_line(sn + Vector2(s * r * 0.15, r * 0.02), sn + Vector2(s * r * 0.6, r * (0.02 + 0.12 * k)),
+			Color(ink, 0.6), maxf(1.0, r * 0.04))
+	# mouth: two big front teeth (they part when he chomps)
+	var open := clampf(chomp, 0.0, 1.0) * r * 0.22
+	var mx := sn.x + s * r * 0.2
+	var my := sn.y + r * 0.22
+	if open > 0.5:
+		ci.draw_rect(Rect2(mx - r * 0.2, my - open * 0.5, r * 0.4, open + r * 0.06), ink)
+	for k in 2:
+		var tx := mx - r * 0.16 + k * r * 0.17
+		ci.draw_rect(Rect2(tx, my + open * 0.5, r * 0.15, r * 0.3), Color("fff4d8"))
+		ci.draw_rect(Rect2(tx, my + open * 0.5 + r * 0.24, r * 0.15, r * 0.06), Color("d8c49a"))
+	# eye (with the skin's eye colour as a twinkle) and a little brow
+	var blink := fmod(time + 1.3, 4.1) < 0.12
+	var ep := c + Vector2(s * r * 0.3, -r * 0.24)
+	if blink:
+		ci.draw_line(ep + Vector2(-r * 0.12, 0), ep + Vector2(r * 0.12, 0), ink, maxf(1.0, r * 0.07))
+	else:
+		ci.draw_circle(ep, r * 0.14, ink)
+		ci.draw_circle(ep + Vector2(s * r * 0.04, -r * 0.05), r * 0.06, eye)
+	# front paws, held up by his chest
+	ci.draw_circle(c + Vector2(s * r * 0.42, r * 0.55), r * 0.13, dark)
+
+
+## Chance the Dice: a big white die (showing 6) with a skull's glowing eyes in
+## its middle row, a cheeky grin and a little hop as it bounces along.
+static func draw_dice(ci: CanvasItem, c: Vector2, r: float, bone: Color, eye: Color, time: float,
+		look: float) -> void:
+	var tilt := sin(time * 2.2) * 0.06 + look * 0.05
+	var h := r * 0.98
+	var xf := Transform2D(tilt, c + Vector2(0, r * 0.05))
+	# the die itself, with the four corner pips
+	Abilities.draw_die(ci, c + Vector2(0, r * 0.05), h, 4, bone, Color("e63946"), tilt)
+	# the middle row is two eyes (black sockets, glowing in the skin's eye colour)
+	var ex := look * h * 0.1
+	for side in [-1.0, 1.0]:
+		var p := xf * Vector2(side * h * 0.5 + ex, -h * 0.05)
+		ci.draw_circle(p, h * 0.22, Color("1a1020"))
+		ci.draw_circle(p + Vector2(ex * 0.3, 0), h * 0.11, eye)
+	# grin
+	var m := PackedVector2Array()
+	for i in 7:
+		var t := float(i) / 6.0
+		m.append(xf * Vector2(lerpf(-h * 0.3, h * 0.3, t) + ex, h * 0.32 + sin(t * PI) * h * 0.12))
+	ci.draw_polyline(m, Color("1a1020"), maxf(1.0, r * 0.08))

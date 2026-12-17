@@ -218,6 +218,16 @@ var _reload := 0.0
 var _aim_t := 0.0
 var _aim_dir := Vector2.RIGHT
 var _shot: Array = []  # the bullet's trail: [from, to, age] in world coordinates
+## Noah the Beaver's Beaver Chomp gnaws GNAW_TILES blocks deep, in front of
+## him (or up/down with UP/DOWN held). `_chomp` = his mouth opening (1 → 0).
+const GNAW_TILES := 3
+var _chomp := 0.0
+## Chance the Dice's Lucky Roll ("dice"): the die tumbles over his head while
+## the ability's `time` runs, then lands on `_dice_face`, shown for `_dice_show`.
+## The lucky powers are timed entries in `active`: "luck_star" (can't be hurt,
+## enemies you touch are beaten) and "luck_fast" (run twice as fast).
+var _dice_face := 0
+var _dice_show := 0.0
 
 var camera: Camera2D
 var _particles: CPUParticles2D
@@ -496,8 +506,9 @@ func _physics_process(delta: float) -> void:
 	if _slamming and is_on_floor():
 		_land_slam(g)
 	if is_invincible():
-		# Skull Rain: everything the skull touches is beaten
-		_level_call("smite_near", [global_position, 14.0])
+		# Skull Rain: everything the skull touches is beaten (Chance's Lucky
+		# Star too, but not bosses)
+		_level_call("smite_near", [global_position, 14.0, active.has("rain")])
 
 	if is_on_floor() and gravity_dir > 0.0 and get_floor_normal().y < -0.7:
 		_last_ground = global_position
@@ -561,7 +572,7 @@ func ability_seconds(id: String) -> float:
 
 
 func is_invincible() -> bool:
-	return active.has("rain")
+	return active.has("rain") or active.has("luck_star")
 
 
 ## What the HUD shows next to a badge with no key (Sam's lives left).
@@ -583,6 +594,8 @@ func _update_abilities(delta: float, dir: float, g: float) -> void:
 	_swing_time -= delta
 	_thump_time -= delta
 	_zip_time -= delta
+	_chomp = maxf(0.0, _chomp - delta * 4.0)
+	_dice_show -= delta
 	if _mouth > 0.0:
 		_mouth -= delta
 		if _mouth <= 0.0:
@@ -667,6 +680,12 @@ func _use_ability(id: String) -> void:
 			unseen = true
 			Sfx.play("vanish", 1.2)
 			_burst(Color("7a9a4a"), 14)
+		"gnaw":
+			_gnaw()
+		"dice":
+			_dice_show = 0.0
+			Sfx.play("click", 1.3)
+			_squash = Vector2(0.8, 1.25)
 		"ufo":
 			_call_ufo()
 		"jet":
@@ -712,6 +731,94 @@ func _end_ability(id: String) -> void:
 		unseen = false
 		Sfx.play("blink", 1.0)
 		_burst(Color("7a9a4a"), 10)
+	if id == "dice":
+		_roll_dice()
+	if id == "luck_fast":
+		_speed /= 2.0
+	if id == "luck_star":
+		Sfx.play("blink", 0.8)
+
+
+# ---------------------------------------------------------------------
+#  Noah the Beaver's teeth and Chance the Dice's dice
+# ---------------------------------------------------------------------
+## Beaver Chomp: gnaws away the blocks in front of Noah (UP/DOWN: above or
+## under him), GNAW_TILES deep and as wide as his body (level.gnaw()).
+func _gnaw() -> void:
+	_chomp = 1.0
+	var up := Input.is_action_pressed("move_up") and not Input.is_action_pressed("move_down")
+	var down := Input.is_action_pressed("move_down") and not up
+	var p := global_position
+	var cells: Array = []
+	if up or down:
+		var dy := (-1.0 if up else 1.0) * gravity_dir
+		var row0 := floori((p.y + dy * 14.0) / 32.0)
+		for cx in range(floori((p.x - 11.0) / 32.0), floori((p.x + 11.0) / 32.0) + 1):
+			for k in GNAW_TILES:
+				cells.append(Vector2i(cx, row0 + int(dy) * k))
+	else:
+		var col0 := floori((p.x + facing * 14.0) / 32.0)
+		for cy in range(floori((p.y - 12.0) / 32.0), floori((p.y + 11.0) / 32.0) + 1):
+			for k in GNAW_TILES:
+				cells.append(Vector2i(col0 + int(facing) * k, cy))
+	var n = _level_call("gnaw", [cells])
+	if n != null and int(n) > 0:
+		Sfx.play("crumble", 1.3)
+		_squash = Vector2(1.25, 0.8)
+		_banner("CHOMP!")
+	else:
+		Sfx.play("click", 0.8)
+
+
+## Lucky Roll landed: a random face, 1-6 (Abilities.DICE_FACES).
+func _roll_dice() -> void:
+	var face := randi_range(1, 6)
+	_dice_face = face
+	_dice_show = 1.6
+	var words: String = Abilities.DICE_FACES[face - 1]
+	Sfx.play("win" if face == 6 else "gem", 1.0 + face * 0.08)
+	_burst(Color("ffd166") if face == 6 else Color("f6f2ea"), 10 + face * 2)
+	match face:
+		1:
+			_level_call("stun_on_screen", [Abilities.DICE_STUN])
+		2:
+			_level_call("smite_on_screen", [])
+		3:
+			_lucky_star(Abilities.DICE_STAR)
+		4:
+			_lucky_fast(Abilities.DICE_FAST)
+		5:
+			if not _boss_bonk():
+				words = "SUPER JUMP!"
+				launch(Abilities.DICE_HOP)
+		6:
+			_level_call("smite_on_screen", [])
+			_boss_bonk()
+			_lucky_star(Abilities.DICE_STAR)
+			_lucky_fast(Abilities.DICE_FAST)
+	_banner("%d  %s" % [face, words])
+
+
+func _lucky_star(seconds: float) -> void:
+	active["luck_star"] = maxf(active.get("luck_star", 0.0), seconds)
+
+
+func _lucky_fast(seconds: float) -> void:
+	if not active.has("luck_fast"):
+		_speed *= 2.0
+	active["luck_fast"] = maxf(active.get("luck_fast", 0.0), seconds)
+
+
+## Takes a heart off a fighting boss, like a stomp (not while it's asleep,
+## talking or already hurt). True if it hit.
+func _boss_bonk() -> bool:
+	var lv := get_parent()
+	if lv == null or not lv.has_method("train_hit_boss"):
+		return false
+	var b = lv.get("boss")
+	if b == null or not is_instance_valid(b):
+		return false
+	return bool(lv.train_hit_boss((b as Node2D).global_position))
 
 
 ## Translutional Morph: opens the picker (scripts/ui/morph_menu.gd) with the
@@ -1479,6 +1586,9 @@ func _draw() -> void:
 	elif _skin.get("look", "") == "frog":
 		LookArt.draw_frog(self, Vector2(0, 0.5), 12.5, Skins.bone_color(_skin, _time),
 			eye if eye.a > 0.0 else Skins.eye_color(_skin, _time), _time, facing, _frog_leg_pose())
+	elif _skin.get("look", "") == "beaver":
+		LookArt.draw_beaver(self, Vector2(0, 0.5), 12.5, Skins.bone_color(_skin, _time),
+			eye if eye.a > 0.0 else Skins.eye_color(_skin, _time), _time, facing, sin(_chomp * PI))
 	else:
 		Skins.draw_skin(self, Vector2(0, 0.5), 12.5, _skin, _time, facing, eye)
 		if _mouth > 0.0:
@@ -1527,6 +1637,19 @@ static func draw_web_wrap(ci: CanvasItem, c: Vector2, t: float, a: float) -> voi
 
 ## Skull Rain, sword swings, thumps and web lines (drawn around the skull).
 func _draw_ability_fx() -> void:
+	var g0 := gravity_dir
+	if active.has("dice"):
+		# Chance's die tumbling over his head, its face flickering
+		var k: float = 1.0 - active["dice"] / Abilities.info("dice")["time"]
+		var hop := -36.0 - sin(k * PI) * 18.0
+		Abilities.draw_die(self, Vector2(0, hop * g0), 9.0, int(_time * 16.0) % 6 + 1, Color("f6f2ea"),
+			Color("e63946"), k * TAU * 2.0)
+	elif _dice_show > 0.0:
+		# then it lands on a face and fades away
+		var a := clampf(_dice_show / 0.4, 0.0, 1.0)
+		var pop := 1.0 + maxf(0.0, _dice_show - 1.3) * 1.5
+		Abilities.draw_die(self, Vector2(0, -40.0 * g0), 10.0 * pop, _dice_face,
+			Color(Color("ffd166") if _dice_face == 6 else Color("f6f2ea"), a), Color(Color("e63946"), a), 0.0)
 	if active.has("jet"):
 		# Gigatron's jetpack: two jets on the back, firing while you climb
 		var g := gravity_dir
@@ -1550,7 +1673,7 @@ func _draw_ability_fx() -> void:
 		# a faint orange glow while hidden things are showing
 		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 24, Color(Color("ffb23e"), 0.25 + 0.15 * sin(_time * 5.0)), 2.0, true)
 	if is_invincible():
-		var left: float = active["rain"]
+		var left: float = active.get("rain", active.get("luck_star", 0.0))
 		var a := 1.0 if left > 3.0 else 0.5 + 0.5 * sin(_time * 20.0)  # blinks as it runs out
 		draw_circle(Vector2.ZERO, 20.0 + 2.0 * sin(_time * 8.0), Color(Color("ffd166"), 0.25 * a))
 		draw_arc(Vector2.ZERO, 21.0, 0.0, TAU, 24, Color(Color("ffd166"), 0.7 * a), 2.0, true)
@@ -1558,8 +1681,13 @@ func _draw_ability_fx() -> void:
 		for i in 14:
 			var sx := fmod(i * 137.0, 900.0) - 450.0
 			var sy := fmod(_time * (180.0 + (i % 4) * 40.0) + i * 97.0, 640.0) - 340.0
-			SkullArt.draw_skull(self, Vector2(sx, sy), 5.0, Color(Config.COLOR_BONE, 0.75 * a),
-				Color(Color("ffd166"), a), 0.0)
+			if active.has("rain"):
+				SkullArt.draw_skull(self, Vector2(sx, sy), 5.0, Color(Config.COLOR_BONE, 0.75 * a),
+					Color(Color("ffd166"), a), 0.0)
+			else:
+				# Chance's Lucky Star rains little dice instead
+				Abilities.draw_die(self, Vector2(sx, sy), 4.5, i % 6 + 1, Color(Color("f6f2ea"), 0.75 * a),
+					Color(Color("e63946"), a), _time * 3.0 + i)
 	if _swing_time > 0.0:
 		var k := 1.0 - _swing_time / 0.22
 		var from := -PI * 0.5 if facing > 0.0 else -PI * 0.5
