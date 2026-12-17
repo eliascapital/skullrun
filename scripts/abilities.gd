@@ -71,7 +71,18 @@ const LIST := {
 		"cooldown": 1.5},
 	"invis": {"name": "Camo Cloak", "how": "Go invisible for 15 seconds! Enemies can't see you, but you're slower. Press it again to come back.",
 		"cooldown": 5.0, "time": 15.0},
+	"gnaw": {"name": "Beaver Chomp", "how": "CHOMP! Gnaw a tunnel through the blocks in front of you. Hold UP or DOWN to gnaw up or down!",
+		"cooldown": 0.5},
+	"dice": {"name": "Lucky Roll", "how": "Roll the dice! 1 freeze, 2 zap, 3 lucky star, 4 super speed, 5 boss bonk, 6 JACKPOT!",
+		"cooldown": 12.0, "time": 0.8},
 }
+
+## Chance the Dice's Lucky Roll: what each face does (player.gd, "Chance's dice").
+const DICE_FACES := ["FREEZE!", "ZAP!", "LUCKY STAR!", "SUPER SPEED!", "BOSS BONK!", "JACKPOT!"]
+const DICE_STUN := 8.0  # 1: every enemy on the screen is stunned this long
+const DICE_STAR := 10.0  # 3 and 6: can't be hurt, and enemies you touch are beaten
+const DICE_FAST := 10.0  # 4 and 6: run twice as fast this long
+const DICE_HOP := -1150.0  # 5 with no boss fight on: a super jump (≈ 11 tiles)
 
 ## The input action for each key slot, and what the HUD calls it.
 const ACTIONS := ["power", "power2", "power3"]
@@ -292,8 +303,43 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 			ci.draw_arc(c, 7.0 * s, 0.0, 4.8, 16, Color(Color("5aa850"), a), 3.5 * s, true)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(7, -5) * s, c + Vector2(10, 1) * s,
 				c + Vector2(4, 0) * s]), Color(Color("5aa850"), a))
+		"gnaw":
+			# two big beaver teeth and a bitten block
+			ci.draw_rect(Rect2(c + Vector2(1, -8) * s, Vector2(9, 16) * s), Color(Color("8a6a4a"), a))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(1, -8) * s, c + Vector2(5, -3) * s,
+				c + Vector2(2, 1) * s, c + Vector2(5, 5) * s, c + Vector2(1, 8) * s]), Color(Color("3a2414"), a))
+			for x in [-8.0, -3.5]:
+				ci.draw_rect(Rect2(c + Vector2(x, -6) * s, Vector2(4, 9) * s), Color(Color("fff4d8"), a))
+				ci.draw_rect(Rect2(c + Vector2(x, 2) * s, Vector2(4, 1.2) * s), Color(Color("d8c49a"), a))
+		"dice":
+			draw_die(ci, c, 8.0 * s, 5, Color(Color("f6f2ea"), a), Color(Color("e63946"), a), 0.2)
 		_:
 			ci.draw_circle(c, 5.0 * s, Color(Config.COLOR_GOLD, a))
+
+
+## A die showing `face` (1-6), centred on `c`, `h` = half its width, turned
+## `rot` radians. Chance the Dice's look, his ability icon and his rolls.
+static func draw_die(ci: CanvasItem, c: Vector2, h: float, face: int, body: Color, pip: Color, rot: float) -> void:
+	var xf := Transform2D(rot, c)
+	var outline := Color(body.darkened(0.45), body.a)
+	var corner := h * 0.3
+	for k in 2:
+		var hh := h - k * maxf(1.0, h * 0.1)
+		var pts := PackedVector2Array()
+		for q in 4:
+			var cc := Vector2(1 if q == 0 or q == 3 else -1, 1 if q < 2 else -1) * (hh - corner)
+			for i in 4:
+				var ang := PI * 0.5 * q + PI * 0.5 * i / 3.0
+				pts.append(xf * (cc + Vector2(cos(ang), sin(ang)) * corner))
+		ci.draw_colored_polygon(pts, outline if k == 0 else body)
+	var spots := {
+		1: [Vector2.ZERO], 2: [Vector2(-1, -1), Vector2(1, 1)], 3: [Vector2(-1, -1), Vector2.ZERO, Vector2(1, 1)],
+		4: [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)],
+		5: [Vector2(-1, -1), Vector2(1, -1), Vector2.ZERO, Vector2(-1, 1), Vector2(1, 1)],
+		6: [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1), Vector2(1, 1)],
+	}
+	for p: Vector2 in spots.get(clampi(face, 1, 6)):
+		ci.draw_circle(xf * (p * h * 0.5), h * 0.17, pip)
 
 
 ## "67" written big and bold, centred on `c` (`h` = how tall), with an outline.

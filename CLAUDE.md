@@ -81,7 +81,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **Team skins** (`"team"` in `SKINS`: Skull, Risaan the Goat, Jett the Bread, Aiden the Lego,
   William the DJ, Cole the Burger, Joey the 67, Calvin the Comic, Sam the Ham, Rosie the Golden Retriever (Ben's),
   Thomas the Train (named after elias's friend Thomas; an original green engine, id `team_tucker` kept so saves still own it), Tim the Frog,
-  Jhon the Sniper Guy (Jhon Ransom, testing team); heads of departments get 2 abilities, everyone else 1): never
+  Jhon the Sniper Guy (Jhon Ransom, testing team), Noah the Beaver and Chance the Dice (in-person advertising); heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
   SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
@@ -128,6 +128,15 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   in between (`level.smite`, never bosses), then reloads for `SNIPER_RELOAD` (5 s: bolt back, rounds in, bolt
   forward, a ring over his head). 1 ability `invis` (Camo Cloak, 15 s, 5 s cooldown, press again to end early):
   `player.unseen` like Jett's scarecrow, run speed × `CLOAK_SLOW` (0.6), drawn see-through with `self_modulate`.
+  Noah the Beaver (`"look": "beaver"`, `LookArt.draw_beaver(..., chomp)`): 1 ability `gnaw` (Beaver Chomp, 0.5 s):
+  `player._gnaw()` hands `level.gnaw(cells)` the cells `GNAW_TILES` (3) deep in front of him as tall as his body
+  (UP/DOWN held: above/under him, as wide as his body); `level.GNAWABLE` (`#`, `=`, cracked `H`) turn into `.`,
+  never the map's bottom row, and `_build_collision()` remakes the ground's collision. Tunnels stay for the level.
+  Chance the Dice (`"look": "dice"`, `Abilities.draw_die`): 1 ability `dice` (Lucky Roll, 12 s cooldown): the die
+  tumbles over him for the ability's 0.8 s, then `_roll_dice()` lands on 1-6 (`Abilities.DICE_FACES`): 1 stun the
+  screen, 2 `level.smite_on_screen()`, 3 `active["luck_star"]` (can't be hurt, `smite_near` without bosses), 4
+  `active["luck_fast"]` (`_speed` ×2), 5 `_boss_bonk()` (a heart off a fighting boss through `train_hit_boss`, else a
+  super jump), 6 all of them.
   Jett's bread is a boomerang (`dragon_fire.gd` `boomerang`: out 0.5 s, back to him, through every
   enemy); his Scarecrow starts with crows that stun enemies within 6 tiles for 3 s.
   Master Builder copies the level (with `P` at the skull) to `Game.BUILDER_PATH`, opens the editor,

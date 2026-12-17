@@ -150,6 +150,7 @@ var time := 0.0
 var running := true
 var boss_beaten := false  # the boss was beaten (by you, or by a friend in co-op)
 var cutscene := false  # the clock stops while someone's talking
+var _ground_body: StaticBody2D  # the merged collision of the ground tiles
 
 
 func _ready() -> void:
@@ -380,8 +381,16 @@ func _build_tiles() -> void:
 		chunk.colors = colors
 		add_child(chunk)
 
-	# Collision: merge tiles into as few rectangles as possible
+	_build_collision()
+
+
+## Collision: merge tiles into as few rectangles as possible. Built again
+## when Noah the Beaver gnaws blocks away (`gnaw`).
+func _build_collision() -> void:
+	if _ground_body != null and is_instance_valid(_ground_body):
+		_ground_body.queue_free()
 	var body := StaticBody2D.new()
+	_ground_body = body
 	body.collision_layer = 1
 	body.collision_mask = 0
 	add_child(body)
@@ -1292,11 +1301,14 @@ func gobble(o: Node2D) -> void:
 
 
 ## Skull Rain: beats every enemy the skull touches, and any boss outright.
-func smite_near(pos: Vector2, r: float) -> void:
+## `bosses` false = enemies only (Chance the Dice's Lucky Star).
+func smite_near(pos: Vector2, r: float, bosses: bool = true) -> void:
 	for o in mobs():
 		if _mob_close(o, pos, r):
 			smite(o)
 			Sfx.play("stomp", 1.2)
+	if not bosses:
+		return
 	for b in [boss, reaper_boss]:
 		if b != null and is_instance_valid(b) and boss_fight_on() and b.has_method("smite") \
 				and (b as Node2D).global_position.distance_to(pos) < 56.0:
@@ -1388,11 +1400,58 @@ func slam_near(pos: Vector2, r: float) -> void:
 			o.slam_hit()
 
 
-## Goat Bleat: stuns every enemy on the screen.
-func stun_on_screen(seconds: float) -> void:
+## The part of the world the camera shows right now (a little bigger).
+func _view_rect() -> Rect2:
 	var cam := player.camera
 	var size := get_viewport_rect().size / cam.zoom
-	var view := Rect2(cam.get_screen_center_position() - size * 0.5, size).grow(32.0)
+	return Rect2(cam.get_screen_center_position() - size * 0.5, size).grow(32.0)
+
+
+## Chance the Dice's ZAP: beats every enemy on the screen (never bosses).
+func smite_on_screen() -> int:
+	var view := _view_rect()
+	var n := 0
+	for o in mobs():
+		if view.has_point(o.global_position):
+			smite(o)
+			n += 1
+	shake(6.0, 0.3)
+	return n
+
+
+## Blocks Noah the Beaver can gnaw through: ground, clouds and cracked blocks
+## (not hidden magma, vanishing or invisible blocks, switch blocks or ledges).
+const GNAWABLE := "#=H"
+
+## Noah the Beaver's Beaver Chomp: gnaws away every gnawable block in `cells`
+## (map cells), except the bottom row of the map (so he can't chew a hole out
+## of the world). The tunnel stays for the rest of the level. Returns how
+## many blocks went.
+func gnaw(cells: Array) -> int:
+	var n := 0
+	for cell: Vector2i in cells:
+		if cell.x < 0 or cell.x >= width or cell.y < 0 or cell.y >= height - 1:
+			continue
+		var c: String = (grid[cell.y] as String)[cell.x]
+		if not c in GNAWABLE:
+			continue
+		if c == "H":
+			var block: Node = cracked.get(cell)
+			cracked.erase(cell)
+			if block != null and is_instance_valid(block):
+				block.smash()
+		_set_cell(cell, ".")
+		_puff((Vector2(cell) + Vector2(0.5, 0.5)) * T, Color("b07a3c"))
+		n += 1
+	if n > 0:
+		_build_collision()
+		_redraw_tiles()
+	return n
+
+
+## Goat Bleat: stuns every enemy on the screen.
+func stun_on_screen(seconds: float) -> void:
+	var view := _view_rect()
 	for o in mobs():
 		if view.has_point(o.global_position):
 			stun(o, seconds)
