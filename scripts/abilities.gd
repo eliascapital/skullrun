@@ -35,7 +35,7 @@ const LIST := {
 		"cooldown": 15.0, "time": 8.0},
 	"spin": {"name": "Tail Spin", "how": "Press C to spin round and whack enemies next to you with your tail!",
 		"cooldown": 6.0, "time": 0.5},
-	"morph": {"name": "Translutional Morph", "how": "Turn into any of the team (and back)!",
+	"morph": {"name": "Translutional Morph", "how": "Press B to pick who to turn into: any of the team (or back to Skull)!",
 		"cooldown": 1.0, "slot": 2},
 	"rain": {"name": "Skull Rain", "how": "Can't be hurt for 1 minute, and everything you touch is beaten. Even bosses!",
 		"cooldown": 30.0, "time": 60.0},

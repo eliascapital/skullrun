@@ -93,6 +93,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   Enemies abilities can touch are listed in `Abilities.MOBS` (by script file name; add new enemies
   there, with what Risaan gets for eating one, `STOLEN`). Enemies check `player.unseen` (Jett's
   scarecrow) in their "sees the skull" code; bosses have `smite(p)` (Skull Rain beats them).
+  Skull's Translutional Morph (B) opens a picker (`scripts/ui/morph_menu.gd`, a CanvasLayer that pauses the game,
+  or freezes the skull in multiplayer) with every skin in its `"morph"` list: a new team skin goes in that list too.
   Skull's perks (keys in its `SKINS` entry, read from the picked skin so they stay through a morph):
   `"speed"` 2 (run, ice and dash), `"air_dash"` (dash on every level, again and again), `"no_slow"`
   (`player.web()` does nothing). William: `wave` (`sound_wave.gd` bursts marching out along the ground,

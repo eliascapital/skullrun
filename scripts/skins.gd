@@ -201,7 +201,7 @@ const SKINS := [
 	# ground (just for show); "trail": "gold" = Aiden's golden trail.
 	{"id": "team_skull", "name": "Skull", "team": true, "abilities": ["rain", "jumps", "morph"],
 		"morph": ["team_risaan", "team_jett", "team_aiden", "team_william", "team_cole",
-			"team_joey", "team_calvin", "team_sam", "team_rosie", "team_tim", "team_jhon",
+			"team_joey", "team_calvin", "team_sam", "team_rosie", "team_tim", "team_jhon", "team_tucker",
 			"team_noah", "team_chance"],
 		"speed": 2.0, "air_dash": true, "no_slow": true,
 		"bone": Color("ece4d0"), "eye": Color("ffd166"), "hat": "", "fx": ""},
