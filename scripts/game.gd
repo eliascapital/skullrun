@@ -1060,9 +1060,13 @@ const CODES := {
 }
 const MAX_CODE_LENGTH := 16
 
-## Gem codes (also typed on the title screen, also kept only as SHA-256
-## hashes): each one puts gems in the gem bag, once per save file.
-const GEM_CODES := {}
+## Gem codes (also typed on the title screen, also kept only as salted SHA-256
+## hashes, see `_gem_hash`): hash -> gems; each one puts gems in the gem bag,
+## once per save file (`used_gem_codes`).
+const GEM_SALT := "b90de201c49a4d27"
+const GEM_CODES := {
+	"624f49d6d4e40d1c40bfad313fea721aca725a30a91080f4f799c5951e10f93e": 5000,  # elias, 2026-12-17
+}
 
 ## The infinite gems code (only its SHA-256 hash): turns infinite gems on.
 const INFINITE_CODE := "946804eb79155fae2e00241884cc2e1f9ad4e0b29cf4a539d977bb38f55dde3e"
@@ -1106,11 +1110,15 @@ static func _code_hash(code: String) -> String:
 	return code.strip_edges().to_lower().replace(" ", "").sha256_text()
 
 
+static func _gem_hash(code: String) -> String:
+	return (GEM_SALT + code.strip_edges().to_lower().replace(" ", "")).sha256_text()
+
+
 ## True if `code` is any secret code (a level code, a gem code, a collab
 ## code or the infinite gems code).
 func is_code(code: String) -> bool:
 	var h := _code_hash(code)
-	return code_time(code) >= 0.0 or GEM_CODES.has(h) or COLLAB_CODES.has(h) or is_infinite_code(code) \
+	return code_time(code) >= 0.0 or GEM_CODES.has(_gem_hash(code)) or COLLAB_CODES.has(h) or is_infinite_code(code) \
 		or skin_code(code) != "" or is_ban_code(code) or Chat.is_owner_code(code)
 
 
@@ -1147,7 +1155,7 @@ func try_infinite_code(code: String) -> int:
 ## Puts a gem code's gems in the bag. Returns the gems added, 0 if this save
 ## already used the code, or -1 if `code` isn't a gem code.
 func try_gem_code(code: String) -> int:
-	var h := _code_hash(code)
+	var h := _gem_hash(code)
 	if not GEM_CODES.has(h):
 		return -1
 	if h in used_gem_codes:
