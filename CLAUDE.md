@@ -167,7 +167,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   touch controls, `ui.gd` (button/label/panel helpers in the game's style).
 - Secret codes: the title screen's CODE button (or typing one on the title screen) calls
   `Game.try_code()`, which unlocks every level, sets `Game.code_best` (the code score shown on
-  every level; real `best_times` are kept) and saves. `Game.GEM_CODES` (hash → gems, empty now) are codes that
+  every level; real `best_times` are kept) and saves. `Game.GEM_CODES` (salted hash with `GEM_SALT` → gems; one 5,000-gem code now) are codes that
   put gems in the gem bag instead, once per save (`used_gem_codes`); `Game.INFINITE_CODE` (a hash) turns
   `Game.infinite_gems` on; `Game.is_code()` checks every kind. `Game.BAN_CODE` (salted hash, `BAN_SALT`) bans the save for good (`Game.banned`, saved in
   `[progress]`): `Game._process` swaps any scene for `scenes/banned.tscn` (`banned_screen.gd`, no buttons).
