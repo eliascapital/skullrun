@@ -207,7 +207,9 @@ func _ready() -> void:
 		hud.set_level_name("%s %d/%d  •  %s" % ["CO-OP" if Net.is_coop() else "RACE", Net.stage + 1,
 			Net.levels.size(), data["name"]])
 	else:
-		hud.set_level_name("%d  •  %s" % [index + 1, data["name"]])
+		var tag := "%d" % Game.level_number(index) if Game.world_of(index) == 0 \
+			else "SHADOW REALM %d" % Game.level_number(index)
+		hud.set_level_name("%s  •  %s" % [tag, data["name"]])
 	hud.restart_requested.connect(Game.restart_level)
 	hud.next_requested.connect(Game.next_level)
 	hud.menu_requested.connect(Game.leave_level)
@@ -246,7 +248,8 @@ func _ready() -> void:
 			boss_name], 2.4, 30)
 		return  # (no level banner: it's straight to the fight)
 	else:
-		hud.show_banner("LEVEL %d\n%s" % [index + 1, (data["name"] as String).to_upper()], 2.0, 30)
+		var world_tag := "" if Game.world_of(index) == 0 else Game.world_label(Game.world_of(index)) + "  •  "
+		hud.show_banner("%sLEVEL %d\n%s" % [world_tag, Game.level_number(index), (data["name"] as String).to_upper()], 2.0, 30)
 	if not (data["banner"] as String).is_empty():
 		create_tween().tween_callback(hud.show_banner.bind(data["banner"], 4.5, 22)).set_delay(3.4)
 
@@ -1171,8 +1174,7 @@ func _ends_world() -> bool:
 	if race or not (Game.mode == "classic" or Game.mode == "builder"):
 		return false
 	var w := Game.world_of(Game.current_level)
-	return w + 1 < Game.WORLDS.size() and Game.current_level == Game.world_first(w + 1) - 1 \
-		and Game.world_first(w + 1) < Game.level_count()
+	return w + 1 < Game.world_count() and Game.current_level == Game.world_first(w + 1) - 1
 
 
 ## The skull looks at the way out and at a dark portal, then it all goes black

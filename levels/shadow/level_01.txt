@@ -1,9 +1,9 @@
 name: Into the Shadows
 theme: shadow
-about: World 2 begins: the Shadow Realm is so dark you only see a little way. Light the lamps, follow the gems
+about: A new world: the Shadow Realm is so dark you only see a little way. Light the lamps, follow the gems
 abilities: jump double dash wall slam
 s_time: 17.5
-banner: WORLD 2: THE SHADOW REALM\nIt's so dark in here! Touch the lamps to light the way,\nand follow the glowing gems.
+banner: THE SHADOW REALM\nIt's so dark in here! Touch the lamps to light the way,\nand follow the glowing gems.
 
 ; Map key:  . air   # ground   - wooden ledge (jump up through)   X crumbling block   I ice
 ;           ^ spikes   ~ lava/acid   o soul gem   P start   E exit portal   C checkpoint

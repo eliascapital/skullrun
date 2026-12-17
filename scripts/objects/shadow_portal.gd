@@ -1,7 +1,7 @@
 extends Node2D
 ## The dark portal to the Shadow Realm: a torn, swirling hole of black and
 ## purple standing on the floor (its bottom is at y = 0). Seen at the end of
-## World 1 (world_choice.gd); it's just a picture, nothing touches it.
+## the classic levels (world_choice.gd); it's just a picture, nothing touches it.
 
 var _t := 0.0
 

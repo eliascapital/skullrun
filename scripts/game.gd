@@ -95,7 +95,14 @@ var banned := false  # the ban code was used: only the BANNED screen, for good
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
-	level_paths = LevelData.list_level_files()
+	level_paths = PackedStringArray()
+	_world_firsts.clear()
+	for w in WORLDS:
+		var paths := LevelData.list_level_files(w["dir"])
+		if paths.is_empty() and not _world_firsts.is_empty():
+			continue
+		_world_firsts.append(level_paths.size())
+		level_paths.append_array(paths)
 	for p in level_paths:
 		level_headers.append(LevelData.read_header(p))
 	load_progress()
@@ -132,60 +139,80 @@ func s_time(index: int) -> float:
 	return level_headers[index].get("s_time", -1.0)
 
 
+## The last level of its world.
 func is_last_level(index: int) -> bool:
-	return index >= level_count() - 1
+	return index >= world_end(world_of(index)) - 1
 
 
 # ---------------------------------------------------------------------
-#  Worlds: the levels are split into worlds, each with its own tab on the
-#  level menu. World 2 (the Shadow Realm) opens when William the Warp Demon is
-#  beaten: level 80 ends with a choice cutscene (scripts/objects/world_choice.gd)
-#  that sends you back here with world_news set.
+#  Worlds (title screen → WORLDS): CLASSIC (levels/) and the SHADOW REALM
+#  (levels/shadow/), each with its own levels numbered from 1 and its own
+#  level menu. Inside the game they're one list: level_paths holds every
+#  classic level, then every Shadow Realm level, so best_times, unlocked and
+#  ranks work the same everywhere. The Shadow Realm opens when William the
+#  Warp Demon is beaten: classic level 80 ends with a choice cutscene
+#  (scripts/objects/world_choice.gd) that sends you back here with world_news set.
 # ---------------------------------------------------------------------
-## name, title (shown after the name), first level index.
+## name, the folder of its level files, and its colour on the WORLDS screen.
 const WORLDS := [
-	{"name": "WORLD 1", "title": "", "first": 0},
-	{"name": "WORLD 2", "title": "SHADOW REALM", "first": 80},
+	{"name": "CLASSIC", "dir": Config.LEVELS_DIR, "color": Color("e63946"),
+		"text": "Escape the Reaper,\nall the way down to\nWilliam the Warp Demon!"},
+	{"name": "SHADOW REALM", "dir": "res://levels/shadow", "color": Color("a855ff"),
+		"text": "So dark you only see\na little way... and the\nPhantom Rider waits!"},
 ]
-## Shown once on the title screen (like "WORLD 2 UNLOCKED"), then cleared.
+var _world_firsts: Array = []  # each world's first index in level_paths
+## The world the PLAY button and the level menu are on (saved in [settings]).
+var world := 0
+## Shown once on the title screen (like "SHADOW REALM UNLOCKED"), then cleared.
 var world_news := -1
 
 
 func world_count() -> int:
-	var n := 0
-	for w in WORLDS:
-		if int(w["first"]) < maxi(level_count(), 1):
-			n += 1
-	return n
+	return _world_firsts.size()
 
 
-## Which world (0 = World 1) a level index is in.
+## Which world (0 = CLASSIC) a level index is in.
 func world_of(index: int) -> int:
 	var w := 0
-	for i in WORLDS.size():
-		if index >= int(WORLDS[i]["first"]):
+	for i in _world_firsts.size():
+		if index >= int(_world_firsts[i]):
 			w = i
 	return w
 
 
 func world_first(w: int) -> int:
-	return int(WORLDS[w]["first"])
+	return int(_world_firsts[w]) if w < _world_firsts.size() else level_count()
 
 
 ## One past the world's last level index.
 func world_end(w: int) -> int:
-	return world_first(w + 1) if w + 1 < WORLDS.size() else level_count()
+	return world_first(w + 1) if w + 1 < _world_firsts.size() else level_count()
 
 
-## A world opens once the level before its first one is beaten.
+## A world opens once the level before its first one is beaten (for the
+## Shadow Realm: classic level 80, William).
 func world_unlocked(w: int) -> bool:
-	return unlocked > world_first(w)
+	return w == 0 or unlocked > world_first(w)
 
 
-## "WORLD 2: SHADOW REALM"
 func world_label(w: int) -> String:
-	var t: String = WORLDS[w]["title"]
-	return WORLDS[w]["name"] + (": " + t if t != "" else "")
+	return WORLDS[w]["name"]
+
+
+## A level's number inside its own world (the Shadow Realm starts again at 1).
+func level_number(index: int) -> int:
+	return index - world_first(world_of(index)) + 1
+
+
+## A short tag for buttons: "12" in CLASSIC, "S3" in the Shadow Realm.
+func level_tag(index: int) -> String:
+	var n := level_number(index)
+	return str(n) if world_of(index) == 0 else "S%d" % n
+
+
+func set_world(w: int) -> void:
+	world = clampi(w, 0, maxi(world_count() - 1, 0))
+	save_progress()
 
 
 # ---------------------------------------------------------------------
@@ -486,7 +513,8 @@ func goto_level_select() -> void:
 
 ## The level the PLAY button starts: the furthest one you've unlocked.
 func continue_level() -> int:
-	return clampi(unlocked - 1, 0, maxi(level_count() - 1, 0))
+	var w := world if world_unlocked(world) else 0
+	return clampi(unlocked - 1, world_first(w), maxi(world_end(w) - 1, world_first(w)))
 
 
 # ---------------------------------------------------------------------
@@ -1218,6 +1246,7 @@ func save_progress() -> void:
 	cfg.set_value("settings", "custom_skin", custom_skin)
 	cfg.set_value("settings", "touch_layout", touch_layout)
 	cfg.set_value("settings", "username", username)
+	cfg.set_value("settings", "world", world)
 	cfg.set_value("progress", "banned", banned)
 	cfg.save(SAVE_PATH)
 
@@ -1240,6 +1269,9 @@ func load_progress() -> void:
 	seen_intro = cfg.get_value("progress", "seen_intro", unlocked > 1)
 	touch_layout = cfg.get_value("settings", "touch_layout", {})
 	username = str(cfg.get_value("settings", "username", ""))
+	world = clampi(int(cfg.get_value("settings", "world", 0)), 0, maxi(world_count() - 1, 0))
+	if not world_unlocked(world):
+		world = 0
 	gem_bag = maxi(int(cfg.get_value("progress", "gem_bag", 0)), 0)
 	owned_skins = ["classic"]
 	var owned = cfg.get_value("progress", "owned_skins", [])

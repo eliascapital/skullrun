@@ -1,10 +1,10 @@
 extends Node2D
-## The end of World 1 (level 80, after William the Warp Demon is beaten).
+## The end of the classic levels (level 80, after William the Warp Demon is beaten).
 ## The skull looks at its two ways out: the normal way (the exit portal) and
 ## a strange dark portal that has torn open on the other side of the arena.
 ## Then everything goes black: "You are faced with a choice..." and the level
 ## calls back (`finished`) to send you to the title screen, where
-## "WORLD 2 UNLOCKED: SHADOW REALM" is waiting.
+## "NEW WORLD UNLOCKED! SHADOW REALM" is waiting.
 
 signal finished
 

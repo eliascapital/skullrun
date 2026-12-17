@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 75 levels,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 80 classic levels and the dark Shadow Realm,
 collect soul gems, face eight bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
@@ -135,12 +135,7 @@ menu (it asks first).
 | 77 | Shadow Flames | **Shadow flames** shoot sideways out of the walls every 3 seconds: hop them, climb a shaft between them, cross goo under one, wait on posts between three, ride platforms past them |
 | 78 | Warp Maze | Rooms with walls too tall to climb: find the portal to each next room (one is high up, one at the top of two flaming shafts, one past a crumbling bridge), plus a secret gem room |
 | 79 | Edge of the Void | Everything together: watchers, shadow flames, flame jets, a double flaming shaft, a portal to a crumbling ledge, a flaming tunnel and rides over the void |
-| 80 | William the Warp Demon | **Boss**: hop through William's **warp gates** (portals over the goo, a shadow flame, a ride and crumbling stones under a watcher), then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON. Beat him and you face a choice: the way out, or a strange portal... (World 2 opens) |
-| 81 | Into the Shadows | **World 2: the Shadow Realm**. It's so dark you only see a little way round the skull. **Shadow lamps**: touch one to light up the dark round it. Glowing gems show the way over pits, steps, ledges, a crumbling bridge |
-| 82 | Red Eyes | **Shades**: red eyes in the dark that float after you through walls. They hate lamplight, and one stomp pops them. Hills, ledges, a low tunnel with spikes, a crumbling bridge, a wall-jump shaft |
-| 83 | Lamplight Leaps | Big leaps between lamp-lit pillars, shadow flames (fire lights up the dark when it shoots), a watcher over a pit, crumbling steps, a flaming shaft |
-| 84 | The Phantom's Road | The Phantom Rider's soldiers: skeleton riders with flaming swords in the dark, shades over steps, shadow flames, watchers over pillars, a long climb |
-| 85 | The Phantom Rider | **Boss**: **the Phantom Rider**, a red rider on a ghost horse with a glowing green lightsaber. Jump his saber waves, dodge his thrown saber and his vanishing strike, double jump over his charge. When his horse throws him off at the wall, jump on him! 6 hits, furious at 3 (ghost horses too) |
+| 80 | William the Warp Demon | **Boss**: hop through William's **warp gates** (portals over the goo, a shadow flame, a ride and crumbling stones under a watcher), then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON. Beat him and you face a choice: the way out, or a strange portal... (the Shadow Realm opens) |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -282,12 +277,21 @@ After the sixth crack: **EVENT HORIZON**. In a dark room William kneels over his
 whispers "no, ... it's not over yet"... then he becomes a black hole that pulls you in for 10
 seconds while bits of the arena fly at you. Dying there only restarts the black hole.
 
-### Worlds, and the Shadow Realm (levels 81–85)
+### Worlds, and the Shadow Realm
 
-The levels are split into **worlds**: the level menu has a tab for each one. Levels 1–80 are World 1.
-When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
+The main menu's **WORLDS** button picks a world: **CLASSIC** (the 80 levels above) or the
+**SHADOW REALM**, a new world with its own levels, numbered from 1, and its own level menu.
+The Shadow Realm stays locked until you beat William the Warp Demon. When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
 strange dark portal. Everything goes black ("You are faced with a choice...") and you're back on the
-title screen: **WORLD 2 UNLOCKED: SHADOW REALM**.
+title screen: **NEW WORLD UNLOCKED! SHADOW REALM** (GO IN starts its first level).
+
+| # | Name | What's new |
+|---|------|------------|
+| 1 | Into the Shadows | **The Shadow Realm begins**. It's so dark you only see a little way round the skull. **Shadow lamps**: touch one to light up the dark round it. Glowing gems show the way over pits, steps, ledges, a crumbling bridge |
+| 2 | Red Eyes | **Shades**: red eyes in the dark that float after you through walls. They hate lamplight, and one stomp pops them. Hills, ledges, a low tunnel with spikes, a crumbling bridge, a wall-jump shaft |
+| 3 | Lamplight Leaps | Big leaps between lamp-lit pillars, shadow flames (fire lights up the dark when it shoots), a watcher over a pit, crumbling steps, a flaming shaft |
+| 4 | The Phantom's Road | The Phantom Rider's soldiers: skeleton riders with flaming swords in the dark, shades over steps, shadow flames, watchers over pillars, a long climb |
+| 5 | The Phantom Rider | **Boss**: **the Phantom Rider**, a red rider on a ghost horse with a glowing green lightsaber. Jump his saber waves, dodge his thrown saber and his vanishing strike, double jump over his charge. When his horse throws him off at the wall, jump on him! 6 hits, furious at 3 (ghost horses too) |
 
 The Shadow Realm is all purple and black, and **so dark** you only see about two blocks round the
 skull. Glowing things shine through the dark: gems (follow them!), lanterns, portals, fire and enemies'
@@ -306,7 +310,7 @@ strikes, a charge back and forth, and **ghost horses** galloping across (a flyin
 
 ### THE HORDE (GAMEMODE on the title screen)
 
-**GAMEMODE** has three choices: **CLASSIC** (the levels, the same as PLAY), **THE HORDE** and **MULTIPLAYER**.
+**GAMEMODE** has four choices: **CLASSIC** (the levels, the same as PLAY), **THE HORDE**, **MULTIPLAYER** and **IRON HEART** (a boss rush).
 In THE HORDE you're in one graveyard arena ([`levels/horde.txt`](levels/horde.txt)) and skeletons
 climb out of the ground in waves, with zombies too from wave 2 (they throw their heads, and turn
 skeletons into zombies) and gremlins from wave 3 (they pop up under you: jump on them). They walk after you, drop off ledges and hop up after you. In THE HORDE a
@@ -315,6 +319,15 @@ puts gems in your gem bag, **15 for wave 1** and 10 more for each wave after tha
 You have 3 lives, and clearing a wave gives one back too. Each wave has more of them, and they get faster. Your best
 number of kills is saved and shown on the GAMEMODE screen. The waves are in
 [`scripts/horde.gd`](scripts/horde.gd) (`KINDS` lists what the horde is made of).
+
+### IRON HEART (GAMEMODE on the title screen)
+
+A boss rush. Pick which worlds' bosses you want (each world is in only if you've got to one of its
+bosses), then fight them back to back on one clock: you start inside each boss's arena (no level
+to run through, no Reaper chase, no cages), and beating it takes you straight to the next one. You
+have **one life**: die and the rush is over, so you start again from the first boss. Finishing puts
+**25 gems per boss** in your gem bag, and your best time is saved for each pick of worlds. The level
+side is in [`scripts/iron_heart.gd`](scripts/iron_heart.gd).
 
 ### MULTIPLAYER (GAMEMODE on the title screen)
 
@@ -422,6 +435,7 @@ scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
 levels/                level_01.txt … level_75.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
+scripts/iron_heart.gd  IRON HEART game mode: the boss rush (one life, one clock)
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
 scripts/chat.gd        FRIENDS chat: friend codes, requests, messages, signed owner messages (MQTT)
 scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues

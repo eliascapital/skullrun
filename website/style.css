@@ -154,6 +154,7 @@ a { color: inherit; }
   font-family: "Creepster", cursive; font-size: 26px; color: var(--c);
 }
 .levels b { display: block; }
+.world-head { margin: 48px 0 0; color: #a855ff; font-size: 26px; }
 .levels span { color: var(--muted); font-size: 14px; }
 .levels li.boss { background: linear-gradient(90deg, rgba(255, 209, 102, 0.12), var(--panel)); }
 
