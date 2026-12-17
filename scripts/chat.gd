@@ -112,6 +112,7 @@ func _start() -> void:
 	if not enabled or Game.banned or not _clients.is_empty():
 		return
 	var topics := [TOPIC_ROOT + "u/" + my_code + "/+", TOPIC_ROOT + "all"]
+	topics.append_array(Ideas.topics(is_owner()))  # IDEAS rides on the same connection
 	for url in brokers:
 		var c := Client.new(str(url), topics)
 		c.on_message = _on_message
@@ -389,6 +390,7 @@ func _on_ready(c: Client) -> void:
 			_clients = [c]
 			_send_envelope(code)
 			_clients = keep
+	Ideas.on_ready(c)
 
 
 # ---------------------------------------------------------------------
@@ -403,6 +405,9 @@ func _on_message(topic: String, payload: PackedByteArray) -> void:
 		return
 	if rel == "all":
 		_on_news(d)
+		return
+	if rel.begins_with("ideas/"):
+		Ideas.on_message(rel, d)
 		return
 	var parts := rel.split("/")
 	if parts.size() != 3 or parts[0] != "u" or parts[1] != my_code:
@@ -551,9 +556,8 @@ func try_owner_code(code: String) -> int:
 	if not _use_owner_key(raw.get_string_from_utf8()):
 		return -1
 	_save()
-	# friends see the owner badge from now on
-	for c in _out:
-		_send_envelope(c)
+	# friends see the owner badge from now on, and IDEAS needs the inbox topic
+	restart()
 	changed.emit()
 	return 1
 

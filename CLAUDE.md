@@ -679,6 +679,20 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
 - Tests: `Chat.brokers = ["ws://127.0.0.1:8083/mqtt"]; Chat.restart()`, and give each Godot instance its own
   `XDG_DATA_HOME` so they have different saves/friend codes.
 
+### IDEAS (title screen, top right under FRIENDS)
+- elias's idea: players send ideas, the owner picks the best few. `Ideas` autoload (`scripts/ideas.gd`), screen
+  `scenes/ideas.tscn` (`scripts/ui/ideas_menu.gd`), saved in `user://skullrun_ideas.cfg`. Rides on `Chat`'s MQTT
+  connection (`Chat._start` adds `Ideas.topics()`, `_on_message` hands `ideas/...` to `Ideas.on_message`).
+- A player's last `KEEP_SENT` ideas are one retained message on `ideas/in/<friend code>`, each idea RSA-locked with the
+  owner's PUBLIC key (`box`, at most `BOX_BYTES`), so only the owner's device can read them (players never see others'
+  ideas). Re-sent every time the game connects (public servers may forget retained messages), for `MAX_AGE` days.
+- Kid-safe: `IDEA_LENGTH` 140, `Ideas.check()` (rude words, links, emails, phone numbers; the owner's game checks
+  again), one idea per `SEND_GAP` (60 s).
+- The owner (owner code in CODE; `try_owner_code` restarts Chat so it subscribes to `ideas/in/+`) gets NEW / HIDDEN /
+  BLOCKED with PICK, HIDE, BLOCK. Picks (max `MAX_PICKED` 10) are a signed retained message on `ideas/picked`
+  (`_picked_text` is what's signed); every player sees them, and the sender (`who` = salted hash of their code)
+  gets a "YOUR IDEA WAS PICKED!" banner once. The title button shows the owner how many new ideas wait.
+
 ### The level editor (title screen → CREATE)
 - `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /
   PLAY / EDIT / DELETE. They're text files in `Game.MY_LEVELS_DIR` (`user://my_levels/level_NNN.txt`),
