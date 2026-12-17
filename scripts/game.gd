@@ -18,6 +18,7 @@ const PIXEL_STUDIO_SCENE := "res://scenes/pixel_studio.tscn"
 const ACHIEVEMENTS_SCENE := "res://scenes/achievements.tscn"
 const BANNED_SCENE := "res://scenes/banned.tscn"
 const FRIENDS_SCENE := "res://scenes/friends.tscn"
+const IDEAS_SCENE := "res://scenes/ideas.tscn"
 const Achievements = preload("res://scripts/achievements.gd")
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
@@ -494,6 +495,11 @@ func goto_pixel_studio() -> void:
 func goto_friends() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(FRIENDS_SCENE)
+
+
+func goto_ideas() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(IDEAS_SCENE)
 
 
 func goto_achievements() -> void:

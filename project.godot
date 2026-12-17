@@ -27,6 +27,7 @@ Game="*res://scripts/game.gd"
 Sfx="*res://scripts/sfx.gd"
 Net="*res://scripts/net.gd"
 Chat="*res://scripts/chat.gd"
+Ideas="*res://scripts/ideas.gd"
 
 [display]
 

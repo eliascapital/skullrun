@@ -126,6 +126,7 @@ func _ready() -> void:
 	_build_trophy_button()
 	_build_credits_button()
 	_build_friends_button()
+	_build_ideas_button()
 	if str(Game.current_skin().get("id", "")) == "team_calvin":
 		_build_studio_button()
 	_build_help()
@@ -319,6 +320,24 @@ func _build_friends_button() -> void:
 
 
 ## The team, by department (elias's list; keep the names spelled as he gave them).
+## IDEAS, top right under FRIENDS: send ideas to the owner (scripts/ui/ideas_menu.gd).
+## The owner sees how many new ideas are waiting.
+func _build_ideas_button() -> void:
+	var waiting := Ideas.new_count() if Chat.is_owner() else 0
+	var b := UI.make_button("IDEAS" if waiting == 0 else "IDEAS (%d)" % waiting, false, 200)
+	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_GOLD, 0.7 if waiting > 0 else 0.4)))
+	if waiting > 0:
+		b.add_theme_color_override("font_color", Config.COLOR_GOLD)
+	b.add_theme_font_size_override("font_size", 18)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	b.offset_left = -216
+	b.offset_right = -16
+	b.offset_top = 184
+	b.offset_bottom = 232
+	b.pressed.connect(Game.goto_ideas)
+	add_child(b)
+
+
 const CREDITS := [
 	["CO-CEOS", ["Elias", "Ben", "Thomas", "Rishaan"]],
 	["ADVERTISING", ["In person: Noah, Chance", "Online: Jett"]],
