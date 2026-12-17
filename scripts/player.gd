@@ -23,6 +23,7 @@ const TrainShot = preload("res://scripts/objects/train_shot.gd")
 const UfoBlast = preload("res://scripts/objects/ufo_blast.gd")
 const SkullArt = preload("res://scripts/skull_art.gd")
 const LookArt = preload("res://scripts/look_art.gd")
+const MorphMenu = preload("res://scripts/ui/morph_menu.gd")
 
 # --- movement tuning (1 tile = 32 pixels) -----------------------------
 const RUN_SPEED := 250.0
@@ -141,6 +142,7 @@ var _warp_scale := 1.0
 ## The skin the player picked (Translutional Morph can change what the skull
 ## is wearing right now, `_skin`, and back).
 var _base_skin: Dictionary = _skin
+var _morph_menu: CanvasLayer = null  # Translutional Morph's picker while it's open
 ## Skin abilities (scripts/abilities.gd): the ones the skull has right now, the
 ## key each one sits on (id -> 0, 1 or 2), seconds until each can be used
 ## again, and seconds left for the ones that last a while (Skull Rain...).
@@ -614,7 +616,8 @@ func _use_ability(id: String) -> void:
 			_throw("bread")
 			Sfx.play("jump", 0.7)
 		"morph":
-			_morph_next()
+			cooldowns.erase("morph")  # the wait starts once it really morphs
+			_open_morph_menu()
 		"rain":
 			Sfx.play("win", 1.2)
 			_burst(Color("ffd166"), 22)
@@ -711,13 +714,39 @@ func _end_ability(id: String) -> void:
 		_burst(Color("7a9a4a"), 10)
 
 
-## Translutional Morph: the next skin in the base skin's "morph" list, then back.
-func _morph_next() -> void:
-	var forms: Array = [_base_skin["id"]] + (_base_skin.get("morph", []) as Array)
-	var i := forms.find(_skin.get("id", ""))
-	var next := Skins.find(forms[(i + 1) % forms.size()])
+## Translutional Morph: opens the picker (scripts/ui/morph_menu.gd) with the
+## base skin and every skin in its "morph" list.
+func _open_morph_menu() -> void:
+	if is_instance_valid(_morph_menu):
+		return
+	var forms: Array = [_base_skin]
+	for id in _base_skin.get("morph", []):
+		var s := Skins.find(id)
+		if not s.is_empty():
+			forms.append(s)
+	var menu := MorphMenu.new()
+	menu.forms = forms
+	for i in forms.size():
+		if forms[i].get("id", "") == _skin.get("id", ""):
+			menu.current = i
+	# a multiplayer game can't wait: the skull just stands still meanwhile
+	menu.pauses = Game.mode != "race"
+	if not menu.pauses and not frozen:
+		frozen = true
+		menu.tree_exited.connect(func(): frozen = false)
+	menu.picked.connect(_morph_into)
+	_morph_menu = menu
+	add_child(menu)  # a CanvasLayer: the skull's position doesn't move it
+
+
+## Turns the skull into the skin `id` (its own picked skin for the base id).
+func _morph_into(id: String) -> void:
+	if id == _skin.get("id", ""):
+		return
+	var next := _base_skin if id == _base_skin.get("id", "") else Skins.find(id)
 	_skin = next if not next.is_empty() else _base_skin
 	_set_abilities()
+	cooldowns["morph"] = Abilities.info("morph").get("cooldown", 0.0)
 	Sfx.play("morph")
 	_squash = Vector2(0.6, 1.4)
 	_burst(Color("c77dff"), 18)
