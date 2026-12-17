@@ -310,7 +310,7 @@ strikes, a charge back and forth, and **ghost horses** galloping across (a flyin
 
 ### THE HORDE (GAMEMODE on the title screen)
 
-**GAMEMODE** has three choices: **CLASSIC** (the levels, the same as PLAY), **THE HORDE** and **MULTIPLAYER**.
+**GAMEMODE** has four choices: **CLASSIC** (the levels, the same as PLAY), **THE HORDE**, **MULTIPLAYER** and **IRON HEART** (a boss rush).
 In THE HORDE you're in one graveyard arena ([`levels/horde.txt`](levels/horde.txt)) and skeletons
 climb out of the ground in waves, with zombies too from wave 2 (they throw their heads, and turn
 skeletons into zombies) and gremlins from wave 3 (they pop up under you: jump on them). They walk after you, drop off ledges and hop up after you. In THE HORDE a
@@ -319,6 +319,15 @@ puts gems in your gem bag, **15 for wave 1** and 10 more for each wave after tha
 You have 3 lives, and clearing a wave gives one back too. Each wave has more of them, and they get faster. Your best
 number of kills is saved and shown on the GAMEMODE screen. The waves are in
 [`scripts/horde.gd`](scripts/horde.gd) (`KINDS` lists what the horde is made of).
+
+### IRON HEART (GAMEMODE on the title screen)
+
+A boss rush. Pick which worlds' bosses you want (each world is in only if you've got to one of its
+bosses), then fight them back to back on one clock: you start inside each boss's arena (no level
+to run through, no Reaper chase, no cages), and beating it takes you straight to the next one. You
+have **one life**: die and the rush is over, so you start again from the first boss. Finishing puts
+**25 gems per boss** in your gem bag, and your best time is saved for each pick of worlds. The level
+side is in [`scripts/iron_heart.gd`](scripts/iron_heart.gd).
 
 ### MULTIPLAYER (GAMEMODE on the title screen)
 
@@ -426,6 +435,7 @@ scripts/objects/       gems, checkpoints, enemies, platforms, hazards…
 scripts/ui/            menus and the in-game HUD
 levels/                level_01.txt … level_75.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
+scripts/iron_heart.gd  IRON HEART game mode: the boss rush (one life, one clock)
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
 scripts/chat.gd        FRIENDS chat: friend codes, requests, messages, signed owner messages (MQTT)
 scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues

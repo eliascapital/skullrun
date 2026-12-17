@@ -73,6 +73,7 @@ const Cog = preload("res://scripts/objects/cog.gd")
 const Watcher = preload("res://scripts/objects/watcher.gd")
 const William = preload("res://scripts/objects/william.gd")
 const Horde = preload("res://scripts/horde.gd")
+const IronHeart = preload("res://scripts/iron_heart.gd")
 const Pet = preload("res://scripts/objects/pet.gd")
 const Race = preload("res://scripts/race.gd")
 
@@ -132,6 +133,7 @@ var pet2: Pet  # a "pair" pet's second animal (MJ and Moon), or null
 var _pet_chip := 0  # pet hits on the boss since its last lost heart
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
+var iron: IronHeart  # IRON HEART (Game.mode == "rush", scripts/iron_heart.gd): the boss rush
 var race: Race  # multiplayer (Game.mode == "race", scripts/net.gd): the other skulls
 var _stunned := {}  # enemy -> [seconds left, its process mode before] (Goat Bleat, Troll Thump)
 var _stun_stars: Node2D
@@ -170,6 +172,8 @@ func _ready() -> void:
 		time = Game.builder_time
 	data = LevelData.load_level(path)
 	grid = data["grid"]
+	if Game.mode == "rush":
+		grid = IronHeart.strip(grid)  # no chases, cages or story people in a boss rush
 	_map = grid.duplicate()
 	_cover_hidden_things()
 	width = data["width"]
@@ -179,6 +183,9 @@ func _ready() -> void:
 	_build_background()
 	_build_tiles()
 	var start := _build_objects()
+	if Game.mode == "rush" and boss:
+		start = IronHeart.arena_start(self, boss_home)  # straight into the boss's arena
+		time = Game.rush_time  # one clock for the whole rush
 	_build_player(start)
 	_apply_paintings()
 	if colors.get("dark", false):
@@ -192,7 +199,9 @@ func _ready() -> void:
 	hud.race = Game.mode == "race"
 	hud.coop = hud.race and Net.is_coop()
 	add_child(hud)
-	if is_custom:
+	if Game.mode == "rush":
+		hud.set_level_name("IRON HEART %d/%d  •  %s" % [Game.rush_stage + 1, Game.rush_levels.size(), boss_name])
+	elif is_custom:
 		hud.set_level_name("MY LEVEL  •  %s" % data["name"])
 	elif hud.race:
 		hud.set_level_name("%s %d/%d  •  %s" % ["CO-OP" if Net.is_coop() else "RACE", Net.stage + 1,
@@ -229,6 +238,15 @@ func _ready() -> void:
 			Net.stage + 1, Net.levels.size(), (data["name"] as String).to_upper()], 2.0, 30)
 	elif is_custom:
 		hud.show_banner((data["name"] as String).to_upper(), 2.0, 30)
+	elif Game.mode == "rush":
+		iron = IronHeart.new()
+		iron.level = self
+		iron.player = player
+		iron.hud = hud
+		add_child(iron)
+		hud.show_banner("IRON HEART  •  BOSS %d OF %d\n%s" % [Game.rush_stage + 1, Game.rush_levels.size(),
+			boss_name], 2.4, 30)
+		return  # (no level banner: it's straight to the fight)
 	else:
 		var world_tag := "" if Game.world_of(index) == 0 else Game.world_label(Game.world_of(index)) + "  •  "
 		hud.show_banner("%sLEVEL %d\n%s" % [world_tag, Game.level_number(index), (data["name"] as String).to_upper()], 2.0, 30)
@@ -1131,6 +1149,9 @@ func _on_boss_defeated() -> void:
 	if boss_beaten:
 		return
 	boss_beaten = true
+	if iron:
+		iron.boss_down()  # IRON HEART: on to the next boss
+		return
 	if race and Net.is_coop():
 		Net.coop_boss_beaten()  # beaten for the whole team
 	var text := "%s IS DEFEATED!\nThe way out is open." % boss_name
@@ -1454,6 +1475,9 @@ func open_builder() -> void:
 		return
 	if horde:
 		hud.show_banner("No building in THE HORDE!", 1.4, 24)
+		return
+	if iron:
+		hud.show_banner("No building in IRON HEART!", 1.4, 24)
 		return
 	if Game.mode == "custom":
 		Game.open_editor(Game.custom_path)

@@ -6,6 +6,7 @@ const UI = preload("res://scripts/ui/ui.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 const Skins = preload("res://scripts/skins.gd")
 const DailyWheel = preload("res://scripts/ui/daily_wheel.gd")
+const IronHeart = preload("res://scripts/iron_heart.gd")
 
 var _title: Label
 var _help_layer: Control
@@ -17,6 +18,11 @@ var _mode_layer: Control  # GAMEMODE: CLASSIC or THE HORDE
 var _worlds_layer: Control  # WORLDS: CLASSIC or the SHADOW REALM
 var _worlds_first: Button
 var _mode_first: Button
+var _iron_layer: Control  # IRON HEART: pick the worlds whose bosses are in the rush
+var _iron_box: VBoxContainer
+var _iron_pick := {}  # world index -> in the rush
+var _iron_start: Button
+var _iron_info: Label
 var _code_layer: Control
 var _code_edit: LineEdit
 var _code_message: Label
@@ -126,6 +132,7 @@ func _ready() -> void:
 	_build_credits()
 	_build_code()
 	_build_modes()
+	_build_iron()
 	_build_worlds()
 	_wheel_layer = DailyWheel.new()
 	_wheel_layer.closed.connect(_wheel_closed)
@@ -195,7 +202,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _wheel_layer.visible:
 		return
-	if _mode_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+	if _iron_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+		_show_iron(false)
+		get_viewport().set_input_as_handled()
+	elif _mode_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
 		_show_modes(false)
 		get_viewport().set_input_as_handled()
 	elif _credits_layer.visible and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
@@ -442,7 +452,7 @@ func _build_modes() -> void:
 	add_child(_mode_layer)
 	var center := UI.make_center()
 	_mode_layer.add_child(center)
-	var panel := UI.make_panel(880)
+	var panel := UI.make_panel(920)
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -450,7 +460,7 @@ func _build_modes() -> void:
 	box.add_child(UI.make_title("GAMEMODE", 50))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 10)
 	box.add_child(row)
 	var best := "Best: %d kills" % Game.horde_best if Game.horde_best > 0 else "Can you beat wave 5?"
 	_mode_first = _mode_card(row, "CLASSIC",
@@ -459,6 +469,8 @@ func _build_modes() -> void:
 		"Skeletons and zombies\nkeep coming! Clear a wave\nto win gems (more each wave)!", best, Game.start_horde)
 	_mode_card(row, "MULTIPLAYER",
 		"Play online with friends!\nRACE to the end, or team\nup in CO-OP!", "Host a game with a PIN", Game.goto_multiplayer)
+	_mode_card(row, "IRON HEART",
+		"Every boss, one after\nanother, on one clock.\nDie once and start over!", "A boss rush!", _show_iron.bind(true))
 	var back := UI.make_button("BACK", false, 160)
 	back.pressed.connect(_show_modes.bind(false))
 	box.add_child(_centered(back))
@@ -466,20 +478,153 @@ func _build_modes() -> void:
 
 func _mode_card(row: HBoxContainer, title: String, text: String, extra: String, start: Callable) -> Button:
 	var card := VBoxContainer.new()
-	card.custom_minimum_size = Vector2(250, 0)
+	card.custom_minimum_size = Vector2(212, 0)
 	card.add_theme_constant_override("separation", 8)
 	row.add_child(card)
-	var desc := UI.make_label(text, 16, Config.COLOR_BONE)
+	var desc := UI.make_label(text, 15, Config.COLOR_BONE)
 	desc.custom_minimum_size.y = 72
 	desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	card.add_child(desc)
 	card.add_child(UI.make_label(extra if extra != "" else " ", 15, Config.COLOR_GOLD))
-	var b := UI.make_button(title, true, 230)
+	var b := UI.make_button(title, true, 205)
 	b.custom_minimum_size.y = 52
-	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_font_size_override("font_size", 21)
 	b.pressed.connect(start)
 	card.add_child(_centered(b))
 	return b
+
+
+## IRON HEART (scripts/iron_heart.gd): tap the worlds whose bosses you want in
+## the rush, then START. Only bosses you've got to are in it.
+func _build_iron() -> void:
+	_iron_layer = ColorRect.new()
+	(_iron_layer as ColorRect).color = Color(0, 0, 0, 0.75)
+	_iron_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_iron_layer.visible = false
+	add_child(_iron_layer)
+	var center := UI.make_center()
+	_iron_layer.add_child(center)
+	var panel := UI.make_panel(640)
+	center.add_child(panel)
+	_iron_box = VBoxContainer.new()
+	_iron_box.add_theme_constant_override("separation", 10)
+	panel.add_child(_iron_box)
+
+
+func _fill_iron() -> void:
+	for c in _iron_box.get_children():
+		c.queue_free()
+	_iron_box.add_child(UI.make_title("IRON HEART", 50))
+	_iron_box.add_child(UI.make_label("Beat the bosses back to back, as fast as you can.\nYou only get ONE life!",
+		16, Config.COLOR_MUTED))
+	_iron_box.add_child(UI.make_label("Which worlds' bosses do you want?", 18, Config.COLOR_BONE))
+	var first: Button = null
+	for w in Game.rush_worlds():
+		var n: int = (w["levels"] as Array).size()
+		var idx: int = w["world"]
+		if not _iron_pick.has(idx):
+			_iron_pick[idx] = n > 0
+		if n == 0:
+			_iron_pick[idx] = false
+		var b := UI.make_button("", false, 440)
+		b.toggle_mode = true
+		b.disabled = n == 0
+		b.button_pressed = _iron_pick[idx]
+		b.add_theme_stylebox_override("pressed", UI.style_box(Color(Config.COLOR_ACCENT, 0.9), Config.COLOR_GOLD, 3))
+		b.add_theme_stylebox_override("hover_pressed", UI.style_box(Config.COLOR_ACCENT.lightened(0.1), Config.COLOR_GOLD, 3))
+		_iron_text(b, w)
+		b.toggled.connect(func(on: bool):
+			_iron_pick[idx] = on
+			_iron_text(b, w)
+			_iron_update())
+		_iron_box.add_child(_centered(b))
+		var names: Array = []
+		for i in w["levels"]:
+			names.append(_boss_of(i))
+		var who := UI.make_label(", ".join(names) if n > 0 else "Get to a boss in this world first!", 13,
+			Config.COLOR_MUTED)
+		who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		who.custom_minimum_size.x = 560
+		_iron_box.add_child(who)
+		if first == null and n > 0:
+			first = b
+	_iron_info = UI.make_label(" ", 17, Config.COLOR_GOLD)
+	_iron_box.add_child(_iron_info)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	_iron_box.add_child(row)
+	_iron_start = UI.make_button("START RUSH", true, 220)
+	_iron_start.pressed.connect(_start_iron)
+	row.add_child(_iron_start)
+	var back := UI.make_button("BACK", false, 160)
+	back.pressed.connect(_show_iron.bind(false))
+	row.add_child(back)
+	_iron_update()
+	if not _iron_start.disabled:
+		_iron_start.grab_focus.call_deferred()
+	elif first:
+		first.grab_focus.call_deferred()
+	else:
+		back.grab_focus.call_deferred()
+
+
+func _iron_text(b: Button, w: Dictionary) -> void:
+	var n: int = (w["levels"] as Array).size()
+	var on: bool = _iron_pick.get(w["world"], false)
+	b.text = "%s   •   %d BOSS%s   %s" % [w["label"], n, "" if n == 1 else "ES", "(IN)" if on else "(OUT)"]
+
+
+## The boss of a level, by its map character (IronHeart.BOSSES).
+func _boss_of(index: int) -> String:
+	var path: String = Game.level_paths[index]
+	var text := FileAccess.get_file_as_string(path)
+	var map := text.substr(text.find("\n---"))
+	for line in map.split("\n"):
+		if line.begins_with(";"):
+			continue
+		for ch in IronHeart.BOSSES:
+			if line.contains(ch):
+				return IronHeart.BOSSES[ch]
+	return Game.level_name(index).to_upper()
+
+
+## The levels and the key (which worlds) of the rush as picked now.
+func _iron_choice() -> Array:
+	var levels: Array = []
+	var picked: Array = []
+	for w in Game.rush_worlds():
+		if _iron_pick.get(w["world"], false):
+			levels.append_array(w["levels"])
+			picked.append(str(w["world"]))
+	return [levels, ",".join(picked)]
+
+
+func _iron_update() -> void:
+	var choice := _iron_choice()
+	var n: int = (choice[0] as Array).size()
+	_iron_start.disabled = n == 0
+	if n == 0:
+		_iron_info.text = "Pick at least one world!"
+	elif Game.iron_best.has(choice[1]):
+		_iron_info.text = "%d bosses   •   Best: %s" % [n, Game.format_time(float(Game.iron_best[choice[1]]))]
+	else:
+		_iron_info.text = "%d boss%s   •   Win %d gems if you make it!" % [n, "" if n == 1 else "es",
+			n * Game.IRON_GEMS_PER_BOSS]
+
+
+func _start_iron() -> void:
+	var choice := _iron_choice()
+	Game.start_rush(choice[0], choice[1])
+
+
+func _show_iron(show: bool) -> void:
+	_iron_layer.visible = show
+	_mode_layer.visible = not show  # BACK goes back to GAMEMODE
+	if show:
+		_fill_iron()
+	else:
+		_mode_first.grab_focus()
 
 
 func _play_text() -> String:

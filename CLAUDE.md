@@ -604,6 +604,24 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   so the new zombie is part of the wave (the skeleton gives no gems).
 - The HUD (`hud.horde`) shows wave, gems earned, hearts (lives) and kills instead.
 
+### IRON HEART (title screen → GAMEMODE → IRON HEART): the boss rush
+- elias's idea: a speedrun of the bosses, one life (die = start the rush again), and a picker for which
+  worlds' bosses are in it. The picker (`title_screen.gd` `_build_iron`/`_fill_iron`) lists
+  `Game.rush_worlds()`: each world's boss levels (`level_headers[i]["boss"]`) the player has got to
+  (`i < unlocked`); a world with none can't be picked. Boss names come from `IronHeart.BOSSES` (by map
+  character): **a new boss goes there too**.
+- `Game.start_rush(levels, key)` → `Game.mode == "rush"`, `rush_levels`/`rush_stage`/`rush_time`;
+  `rush_key` = the picked worlds ("0", "0,1"), `iron_best[key]` = best time (saved in `[progress]`).
+  `restart_level()` always starts from the first boss.
+- `level.gd` in a rush: the map loses `IronHeart.SKIP` (`Y Z r q & $`: chases, the Reaper's fight,
+  Alexandra's cages, story people), the skull starts `START_IN` tiles in from the arena's left wall on the
+  boss's row (`IronHeart.arena_start`), the clock starts at `Game.rush_time`, and `scripts/iron_heart.gd`
+  is added: `player.stay_dead` (one life; Sam's hearts don't count), `boss_down()` from
+  `_on_boss_defeated` (no exit portal: banner, then `Game.rush_next()`), the HUD's `show_iron_over` /
+  `show_iron_done`. A new boss must start fighting when the skull is dropped in its arena.
+- Finishing: `Game.finish_rush` gives `IRON_GEMS_PER_BOSS` (25, my pick, not the owner's) per boss and the
+  stats `iron_hearts` / `iron_bosses` (achievements `iron_1`, `iron_all`). Nothing else is saved or unlocked.
+
 ### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER): RACE or CO-OP
 - `scenes/multiplayer.tscn` (`multiplayer_menu.gd`): username (`Game.username`, saved in `[settings]`;
   `Net.clean_name`, RANDOM NAME for phones), HOST A GAME / JOIN A GAME (6-digit PIN, a number pad for
