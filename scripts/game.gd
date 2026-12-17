@@ -42,7 +42,7 @@ var builder_form := ""  # the skin a morphed skull was wearing
 var level_paths: PackedStringArray = []
 var level_headers: Array = []
 var current_level := 0
-var mode := "classic"  # "classic" (the levels), "horde", "custom" (a level you made), "builder" or "race" (multiplayer, scripts/net.gd)
+var mode := "classic"  # "classic" (the levels), "horde", "rush" (IRON HEART), "custom" (a level you made), "builder" or "race" (multiplayer, scripts/net.gd)
 var username := ""  # your name in multiplayer (asked for the first time)
 ## The level you made that's being played or edited (a file in MY_LEVELS_DIR).
 var custom_path := ""
@@ -204,6 +204,8 @@ func restart_level() -> void:
 		get_tree().reload_current_scene()
 	elif mode == "horde":
 		start_horde()
+	elif mode == "rush":
+		start_rush(rush_levels, rush_key)  # one life: always from the first boss
 	elif mode == "custom":
 		play_custom(custom_path)
 	elif mode == "builder":
@@ -236,6 +238,73 @@ func add_horde_gems(gems: int) -> void:
 func finish_horde(kills: int) -> bool:
 	var best := kills > horde_best
 	horde_best = maxi(horde_best, kills)
+	save_progress()
+	return best
+
+
+# ---------------------------------------------------------------------
+#  IRON HEART (title screen → GAMEMODE → IRON HEART): every boss of the worlds
+#  you pick, back to back, against one clock, with one life
+#  (scripts/iron_heart.gd does the level side).
+# ---------------------------------------------------------------------
+## Gems for each boss in a finished rush (nothing if you die).
+const IRON_GEMS_PER_BOSS := 25
+var rush_levels: Array = []  # the boss levels of this rush, in order
+var rush_stage := 0  # which of them is being fought
+var rush_time := 0.0  # the clock so far (the bosses already beaten)
+var rush_key := ""  # which worlds are in it ("0", "0,1"...): best times are kept per pick
+var rush_gems_added := 0  # what the last finished rush put in the gem bag
+var iron_best := {}  # rush_key -> the fastest finished rush (saved)
+
+
+## The worlds for the IRON HEART picker: [{"world", "label", "levels"}], where
+## "levels" are the world's boss levels you've got to (so a world you haven't
+## reached a boss in has none and can't be picked).
+func rush_worlds() -> Array:
+	var out: Array = []
+	for w in world_count():
+		var levels: Array = []
+		for i in range(world_first(w), world_end(w)):
+			if i < unlocked and i < level_headers.size() and level_headers[i].get("boss", false):
+				levels.append(i)
+		out.append({"world": w, "label": world_label(w), "levels": levels})
+	return out
+
+
+## Starts a rush from its first boss. `key` names the worlds in it.
+func start_rush(levels: Array, key: String) -> void:
+	if levels.is_empty():
+		return
+	rush_levels = levels.duplicate()
+	rush_key = key
+	rush_stage = 0
+	rush_time = 0.0
+	_rush_stage()
+
+
+## The boss of this stage is beaten: on to the next one.
+func rush_next() -> void:
+	rush_stage += 1
+	_rush_stage()
+
+
+func _rush_stage() -> void:
+	mode = "rush"
+	current_level = int(rush_levels[clampi(rush_stage, 0, rush_levels.size() - 1)])
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LEVEL_SCENE)
+
+
+## Every boss beaten: gems in the bag, the time kept if it's the best for
+## these worlds. Returns true if it's a new best.
+func finish_rush(time: float) -> bool:
+	var best := not iron_best.has(rush_key) or time < float(iron_best[rush_key])
+	if best:
+		iron_best[rush_key] = time
+	rush_gems_added = IRON_GEMS_PER_BOSS * rush_levels.size()
+	gem_bag += rush_gems_added
+	add_stat("iron_hearts")  # for ACHIEVEMENTS
+	best_stat("iron_bosses", rush_levels.size())
 	save_progress()
 	return best
 
@@ -1133,6 +1202,7 @@ func save_progress() -> void:
 	cfg.set_value("progress", "owned_skins", owned_skins)
 	cfg.set_value("progress", "used_gem_codes", used_gem_codes)
 	cfg.set_value("progress", "horde_best", horde_best)
+	cfg.set_value("progress", "iron_best", iron_best)
 	cfg.set_value("progress", "last_spin", last_spin)
 	cfg.set_value("progress", "got_pets", got_pets)
 	cfg.set_value("progress", "active_pets", active_pets)
@@ -1180,6 +1250,8 @@ func load_progress() -> void:
 	var used = cfg.get_value("progress", "used_gem_codes", [])
 	used_gem_codes = used if typeof(used) == TYPE_ARRAY else []
 	horde_best = maxi(int(cfg.get_value("progress", "horde_best", 0)), 0)
+	var iron = cfg.get_value("progress", "iron_best", {})
+	iron_best = iron if typeof(iron) == TYPE_DICTIONARY else {}
 	last_spin = str(cfg.get_value("progress", "last_spin", ""))
 	got_pets = _pet_list(cfg.get_value("progress", "got_pets", []))
 	active_pets = _pet_list(cfg.get_value("progress", "active_pets", []))

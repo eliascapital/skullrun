@@ -310,7 +310,7 @@ func _build_pause(root: Control) -> void:
 	_pause_first = UI.make_button("RESUME", true)
 	_pause_first.pressed.connect(set_paused.bind(false))
 	box.add_child(_pause_first)
-	var restart := UI.make_button("START AGAIN" if horde else "RESTART LEVEL")
+	var restart := UI.make_button("START AGAIN" if horde or Game.mode == "rush" else "RESTART LEVEL")
 	restart.pressed.connect(func(): restart_requested.emit())
 	box.add_child(restart)
 	if coop:
@@ -372,6 +372,8 @@ func _build_exit_confirm(root: Control) -> void:
 	var why := "You'll go back to the main menu\nand lose your progress in this level."
 	if horde:
 		why = "You'll go back to the main menu.\nYour gems are already in the bag!"
+	elif Game.mode == "rush":
+		why = "You'll go back to the main menu\nand your boss rush will end."
 	elif custom:
 		why = "You'll go back to the level editor."
 	elif coop:
@@ -505,6 +507,50 @@ func show_horde_over(kills: int, gems_earned: int, wave: int, best: int, new_bes
 	spacer.custom_minimum_size.y = 6
 	_complete_box.add_child(spacer)
 	var again := UI.make_button("PLAY AGAIN", true)
+	again.pressed.connect(func(): restart_requested.emit())
+	_complete_box.add_child(again)
+	var menu := UI.make_button("MAIN MENU")
+	menu.pressed.connect(func(): menu_requested.emit())
+	_complete_box.add_child(menu)
+	_complete_layer.visible = true
+	_complete_layer.modulate.a = 0.0
+	create_tween().tween_property(_complete_layer, "modulate:a", 1.0, 0.4)
+	again.grab_focus()
+
+
+## IRON HEART (scripts/iron_heart.gd): the skull died, so the rush is over.
+func show_iron_over(beaten: int, total: int, time: float, boss: String) -> void:
+	var rows := [["Bosses beaten", "%d of %d" % [beaten, total]], ["Beaten by", boss],
+		["Time", Game.format_time(time)]]
+	_iron_panel("YOUR IRON HEART BROKE!", "One life only! Start the rush again.", rows, "TRY AGAIN")
+
+
+## IRON HEART: every boss beaten!
+func show_iron_done(time: float, total: int, best: float, new_best: bool, gems_won: int) -> void:
+	var rows := [["Time", Game.format_time(time) + ("   NEW BEST!" if new_best else "")],
+		["Best", Game.format_time(best)], ["Bosses", str(total)],
+		["Gems", "+%d   (%s in the bag)" % [gems_won, Game.gem_text().to_lower()]]]
+	_iron_panel("IRON HEART!", "You beat every boss without dying!", rows, "RUSH AGAIN")
+
+
+func _iron_panel(title: String, text: String, rows: Array, again_text: String) -> void:
+	_is_complete = true
+	_exit_button.visible = false
+	for c in _complete_box.get_children():
+		c.queue_free()
+	_complete_box.add_child(UI.make_title(title, 44))
+	_complete_box.add_child(UI.make_label(text, 16, Config.COLOR_MUTED))
+	var stats := GridContainer.new()
+	stats.columns = 2
+	stats.add_theme_constant_override("h_separation", 30)
+	stats.add_theme_constant_override("v_separation", 4)
+	for pair in rows:
+		stats.add_child(UI.make_label(pair[0], 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
+		stats.add_child(UI.make_label(pair[1], 18, Config.COLOR_BONE, HORIZONTAL_ALIGNMENT_LEFT))
+	var center := CenterContainer.new()
+	center.add_child(stats)
+	_complete_box.add_child(center)
+	var again := UI.make_button(again_text, true)
 	again.pressed.connect(func(): restart_requested.emit())
 	_complete_box.add_child(again)
 	var menu := UI.make_button("MAIN MENU")

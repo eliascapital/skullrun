@@ -116,6 +116,12 @@ const LIST := [
 	# the level editor
 	{"id": "make_level", "parent": "first_level", "name": "Level Maker", "text": "Make your own level (CREATE).",
 		"icon": "hammer", "gems": 50, "goal": ["made", 1], "at": Vector2(1, 15)},
+
+	# IRON HEART (the boss rush)
+	{"id": "iron_1", "parent": "first_level", "name": "Iron Heart", "text": "Finish an IRON HEART boss rush.",
+		"icon": "iron", "gems": 150, "goal": ["iron_hearts", 1], "at": Vector2(1, 16)},
+	{"id": "iron_all", "parent": "iron_1", "name": "Heart of Steel", "text": "Beat every boss in one IRON HEART rush.",
+		"icon": "iron", "gems": 500, "goal": ["iron_bosses", -1], "at": Vector2(2, 16)},
 ]
 
 ## Achievements with this many gems or more get the big, spiky frame.
@@ -190,6 +196,16 @@ static func draw_icon(ci: CanvasItem, kind: String, c: Vector2, r: float, lit: b
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.76, -r * 0.08),
 				c + Vector2(r * 0.76, -r * 0.08), c + Vector2(0, r * 0.8)]), red)
 			ci.draw_circle(c + Vector2(-r * 0.4, -r * 0.32), r * 0.12, Color(1, 1, 1, 0.5 if lit else 0.1))
+		"iron":
+			var steel := Color("aab4c3") if lit else Color("4a4456")
+			ci.draw_circle(c + Vector2(-r * 0.36, -r * 0.2), r * 0.42, steel)
+			ci.draw_circle(c + Vector2(r * 0.36, -r * 0.2), r * 0.42, steel)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.76, -r * 0.08),
+				c + Vector2(r * 0.76, -r * 0.08), c + Vector2(0, r * 0.8)]), steel)
+			ci.draw_line(c + Vector2(-r * 0.15, -r * 0.45), c + Vector2(r * 0.1, -r * 0.05), dark, r * 0.1)
+			ci.draw_line(c + Vector2(r * 0.1, -r * 0.05), c + Vector2(-r * 0.1, r * 0.3), dark, r * 0.1)
+			for p in [Vector2(-0.5, -0.25), Vector2(0.5, -0.25), Vector2(0, 0.5)]:
+				ci.draw_circle(c + p * r, r * 0.08, red)
 		"gem":
 			var pts := PackedVector2Array([c + Vector2(0, -r * 0.8), c + Vector2(r * 0.62, -r * 0.1),
 				c + Vector2(0, r * 0.85), c + Vector2(-r * 0.62, -r * 0.1)])
