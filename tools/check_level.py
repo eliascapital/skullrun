@@ -31,7 +31,7 @@ SLAM = 1100.0
 PAD = -1000.0
 HW, HH = 10.0, 13.0  # half size of the skull
 
-SOLID = set("#Im?=*HX")
+SOLID = set("#Im?=*HX,")  # glitch blocks `,` count as solid (wait for them to blink on)
 
 
 def header_beat(path):

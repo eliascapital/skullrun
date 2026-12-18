@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 80 classic levels and the dark Shadow Realm,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 100 classic levels and the dark Shadow Realm,
 collect soul gems, face eight bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
@@ -136,6 +136,16 @@ menu (it asks first).
 | 78 | Warp Maze | Rooms with walls too tall to climb: find the portal to each next room (one is high up, one at the top of two flaming shafts, one past a crumbling bridge), plus a secret gem room |
 | 79 | Edge of the Void | Everything together: watchers, shadow flames, flame jets, a double flaming shaft, a portal to a crumbling ledge, a flaming tunnel and rides over the void |
 | 80 | William the Warp Demon | **Boss**: hop through William's **warp gates** (portals over the goo, a shadow flame, a ride and crumbling stones under a watcher), then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON. Beat him and you face a choice: the way out, or a strange portal... (the Shadow Realm opens) |
+| 81 | The Edit Realm | Into **the Edit God's world**, a half-built world made of editor blocks. **Glitch blocks** blink on and off together (solid for 2.4 s, gone for 1.6 s): bridges over pink static, floating steps, glitch stairs over spikes, ghosts on a long bridge |
+| 82 | Copy and Paste | Bits copied from old worlds: flame jets, crumbling blocks over static, an ice slide, skull spitters, mixed with glitch blocks |
+| 83 | Glitch Shafts | Wall-jump shafts, glitch steps over spikes, and witches over the static to bounce off (or hop the glitch steps) |
+| 84 | Remix Caves | Copied caves: falling stalactites, cave trolls, snakes and olives on glitch bridges |
+| 85 | Missing Pieces | Vanishing blocks over the static, hidden magma, a fake wall with a secret tunnel, vanishing and glitch blocks together |
+| 86 | Key Errors | Keys and locked doors past zombies and gremlins, a key carried across a glitch bridge |
+| 87 | Bugs in the Code | Spider gates, sticky webs, black widows, spider eggs in a low tunnel |
+| 88 | Red Blue Buffer | Copied from the clockworks: levers swap the red and blue blocks, cogs roll round floating islands |
+| 89 | Watcher Code | Watchers, shadow flames in a shaft and along a glitch bridge, cannons over the static |
+| 90 | The Edit God | **Boss**: glitch steps up to the throne of **the Edit God**. He turns into every boss you've beaten (with his cursor crown on) and uses two of their moves, then drags a **DELETE** box over you and crashes: jump on him then! 6 stages: normal (1-2), angry (3-4, faster, more bosses a round) and insane (5-6, he flips between bosses after every move, two DELETE boxes) |
 | 91 | Backstage Pass | Into **Charlotte's concert hall**: speaker-box stacks, little electric pools, **spotlight beams** (flame jets), a crumbling bridge, a watcher bounce, skeletons |
 | 92 | On the Beat | **Beat blocks**: the red and blue blocks swap **by themselves** on the beat (every 2 seconds), with three ticks before each swap. Beat bridges with stone posts to wait on, beat walls, beat stairs |
 | 93 | Speaker Stacks | Climb the speaker stacks: wall-jump shafts under hanging columns, jump pads, and stone ledges with beat ledges between them |
@@ -287,6 +297,23 @@ After the sixth crack: **EVENT HORIZON**. In a dark room William kneels over his
 whispers "no, ... it's not over yet"... then he becomes a black hole that pulls you in for 10
 seconds while bits of the arena fly at you. Dying there only restarts the black hole.
 
+### The Edit God's world (levels 81–90)
+
+Past William's void the normal way, the skull finds a world that isn't finished: **the Edit God's
+world**, made of glowing editor blocks, floating palettes and giant cursor arrows, with pink static
+for lava. **Glitch blocks** blink on and off, all at the same time: solid for 2.4 seconds (they
+flicker just before they go), then gone for 1.6. The Edit God copied bits of every world into his
+own, so the levels mix old things together: flame jets, ice, witches, trolls, vanishing blocks,
+keys, spiders, levers and watchers.
+
+At the top waits **the Edit God**: a robed god with a computer screen for a face, a crown of cursor
+arrows and a giant pencil. He can turn into **any boss**: the Bone King (bones, charge), Mortis
+(soul bolts, soul rain), Alethea (pies, unicycle), Jett (sickle, hops), Alexandra (stars, zoom), Ben
+(belly flops, heads), King Goliath (webs, hyper beam), William (a ring of spikes, a black hole) and
+the Reaper (homing skulls, grave hands). After every round he drags a **DELETE** box over the floor
+where you are (get out!), then **crashes** with ERROR on his screen: that's the only time jumping on
+him hurts him. He has **6 stages**, one per hit: NORMAL (1-2), ANGRY (3-4: more bosses a round,
+faster) and INSANE (5-6: he flips between bosses after every move and makes two DELETE boxes).
 ### Charlotte's concert hall (levels 91–100)
 
 Theme `stage`: a dark concert hall with neon lights, a cheering crowd far off, speaker-box blocks
@@ -318,9 +345,9 @@ At 3 hits left she goes into **DISCO FRENZY** ("ALL RIGHT! A real challenge! IT'
 
 ### Worlds, and the Shadow Realm
 
-The main menu's **WORLDS** button picks a world: **CLASSIC** (the 80 levels above) or the
+The main menu's **WORLDS** button picks a world: **CLASSIC** (the 100 levels above) or the
 **SHADOW REALM**, a new world with its own levels, numbered from 1, and its own level menu.
-The Shadow Realm stays locked until you beat William the Warp Demon. When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
+The Shadow Realm stays locked until you beat William the Warp Demon (classic level 80; CLASSIC goes on after him the normal way, and each world keeps its own progress). When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
 strange dark portal. Everything goes black ("You are faced with a choice...") and you're back on the
 title screen: **NEW WORLD UNLOCKED! SHADOW REALM** (GO IN starts its first level).
 
@@ -331,6 +358,11 @@ title screen: **NEW WORLD UNLOCKED! SHADOW REALM** (GO IN starts its first level
 | 3 | Lamplight Leaps | Big leaps between lamp-lit pillars, shadow flames (fire lights up the dark when it shoots), a watcher over a pit, crumbling steps, a flaming shaft |
 | 4 | The Phantom's Road | The Phantom Rider's soldiers: skeleton riders with flaming swords in the dark, shades over steps, shadow flames, watchers over pillars, a long climb |
 | 5 | The Phantom Rider | **Boss**: **the Phantom Rider**, a red rider on a ghost horse with a glowing green lightsaber. Jump his saber waves, dodge his thrown saber and his vanishing strike, double jump over his charge. When his horse throws him off at the wall, jump on him! 6 hits, furious at 3 (ghost horses too) |
+| 6 | Bone Barracks | **The Skeleton Commander's soldiers**: in the dark, skeletons glow in weird colours. Soldiers on bunks and steps, pits between them, a walkway over spikes, a parade ground |
+| 7 | Guard Posts | Skeleton guards in weird colours: on posts, between spikes, on top of a tower, at a gate with a shade, after pit leaps |
+| 8 | Fort of Flames | Flame jets in the yard, a shadow-flame corridor with soldiers, watchers over a gap, an armoury of skeletons and guards, a crumbling climb |
+| 9 | The Army Marches | The whole army: skeleton riders on the road, a crumbling bridge under a watcher, guards on the steps, a dark hall with a shade, riders and flames |
+| 10 | The Skeleton Commander | **Boss**: **the Skeleton Commander** calls up skeletons and guards in weird colours, rains bone arrows, sends bone spikes along the floor and charges with his shield. When he crashes into the wall he's dizzy: jump on him! 6 hits, furious at 3 |
 
 The Shadow Realm is all purple and black, and **so dark** you only see about two blocks round the
 skull. Glowing things shine through the dark: gems (follow them!), lanterns, portals, fire and enemies'
@@ -346,6 +378,17 @@ don't jump into it), **vanishes** into the dark and strikes down on a red mark u
 him off: he sits dazed on the floor, and that's the only time jumping on him hurts him. 6 hits; at 3
 he gets **furious**: faster, two waves become three (the middle one high: stay down), two vanishing
 strikes, a charge back and forth, and **ghost horses** galloping across (a flying one to stay under).
+
+Deeper in waits **the Skeleton Commander** (an idea from elias), and in the dark his soldiers glow in
+weird colours: green, pink, cyan, orange, violet and yellow skeletons and skeleton guards. He's a big
+armoured skeleton with a red plume, a bone sword and a round shield, and his glowing eyes light up his
+arena a little. He blows his **war horn** (skeletons climb out of the ground and walk at you), plants
+his sword to raise **two guards**, shouts **"ARCHERS!"** (red marks on the floor, then bone arrows rain
+down on them: stand between the marks), stabs the floor so a **line of bone spikes** bursts up towards
+you (jump it), and every round ends with a **shield charge** (jump over him). When he crashes into the
+wall he sits down dizzy: that's the only time jumping on him hurts him (his helmet bounces you off any
+other time). A hit clears his soldiers away. 6 hits; at 3 he gets **furious**: faster, more soldiers,
+two volleys, two spike lines, and a charge across, back and across again before he crashes.
 
 ### THE HORDE (GAMEMODE on the title screen)
 

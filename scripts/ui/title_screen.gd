@@ -323,7 +323,7 @@ func _build_friends_button() -> void:
 ## IDEAS, top right under FRIENDS: send ideas to the owner (scripts/ui/ideas_menu.gd).
 ## The owner sees how many new ideas are waiting.
 func _build_ideas_button() -> void:
-	var waiting := Ideas.new_count() if Chat.is_owner() else 0
+	var waiting := Ideas.new_count() if Chat.is_owner() else Ideas.unread_replies
 	var b := UI.make_button("IDEAS" if waiting == 0 else "IDEAS (%d)" % waiting, false, 200)
 	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_GOLD, 0.7 if waiting > 0 else 0.4)))
 	if waiting > 0:
@@ -647,7 +647,7 @@ func _show_iron(show: bool) -> void:
 
 
 func _play_text() -> String:
-	if Game.unlocked <= 1:
+	if not Game.has_progress():
 		return "PLAY"
 	var i := Game.continue_level()
 	if Game.world_of(i) == 0:
@@ -682,7 +682,7 @@ func _build_worlds() -> void:
 		card.custom_minimum_size = Vector2(260, 0)
 		card.add_theme_constant_override("separation", 8)
 		row.add_child(card)
-		var text: String = Game.WORLDS[w]["text"] if open else "Locked!\nBeat William the Warp Demon\nat the end of CLASSIC."
+		var text: String = Game.WORLDS[w]["text"] if open else "Locked!\nBeat William the Warp Demon\nin CLASSIC level %d." % int(Game.WORLDS[w].get("gate", 80))
 		var desc := UI.make_label(text, 16, Config.COLOR_BONE if open else Config.COLOR_MUTED)
 		desc.custom_minimum_size.y = 72
 		desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

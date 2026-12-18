@@ -2,6 +2,7 @@ name: Light Rig
 theme: stage
 about: Ride the light rig over electric pools between spotlight beams
 abilities: jump double dash wall slam
+s_time: 23.0
 banner: THE LIGHT RIG\nRide the rigs, dodge the spotlights!
 ; Map key:  . air   # ground   - wooden ledge   X crumbling block   I ice   ^ spikes   ~ electric pool
 ;           o soul gem   P start   E exit   C checkpoint   S skeleton   z zombie   Q witch   " watcher

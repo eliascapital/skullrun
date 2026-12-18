@@ -2,6 +2,7 @@ name: Backstage Pass
 theme: stage
 about: Charlotte's concert hall: speaker stacks, spotlight beams and electric pools
 abilities: jump double dash wall slam
+s_time: 28.5
 banner: CHARLOTTE'S CONCERT HALL\nThe Music Goddess plays tonight.\nSneak in through the back!
 ; Map key:  . air   # ground   - wooden ledge   X crumbling block   I ice   ^ spikes   ~ electric pool
 ;           o soul gem   P start   E exit   C checkpoint   S skeleton   z zombie   Q witch   " watcher

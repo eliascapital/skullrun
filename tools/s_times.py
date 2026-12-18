@@ -63,6 +63,8 @@ BOSS_TIME = {
     "p": 140.0,  # William: 6 effigy cracks, each after 5 attacks, 2 phase changes, the dark room, a 10 s black hole
     "\\": 150.0,  # Charlotte: 6 hits, each after 5 attacks and her voice going (4 s), the frenzy speech (a test run took 150 s)
     "(": 100.0,  # the Phantom Rider: 6 hits, each after a round of 3-4 attacks and a charge (a test run took 114 s)
+    "`": 130.0,  # the Edit God: 6 hits, each after a round of copied boss moves, DELETE and his crash
+    "_": 90.0,  # the Skeleton Commander: 6 hits, each after a round of 4 attacks and a shield charge
 }
 # Bosses that move the skull somewhere else when they're done (no walking):
 # the Reaper throws you to Jett's arena; Alexandra zaps you to hers.
@@ -255,7 +257,7 @@ def s_time(path, verbose=False):
 
     # the route: P, then each boss (or the cages before Alexandra), then E
     stops = [("P", find("P")[0])]
-    for c in "qKLAruOnjp(\\":
+    for c in "qKLAruOnjp(_`\\":
         cells = find(c)
         if cells:
             stops.append((c, cells[0]))

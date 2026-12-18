@@ -512,6 +512,44 @@ func _draw() -> void:
 					# a chain hanging off it into the dark
 					for k in 6:
 						draw_rect(Rect2(c + Vector2(w * 0.5 - 3, w * 0.25 + k * 12.0), Vector2(6, 8)), color.lightened(0.08))
+		"glitch":
+			# the Edit God's world: a huge faint grid with floating editor
+			# panels far off; cursor arrows, half-drawn blocks and loose
+			# pixels up close
+			if depth < 0.5:
+				var gl := Color(Color("5ff2ff"), 0.06)
+				for i in 17:
+					draw_rect(Rect2(i * SEGMENT / 16.0, -400, 2, h + 800), gl)
+				for j in 14:
+					draw_rect(Rect2(0, -100 + j * 64.0, SEGMENT, 2), gl)
+				for i in 3:
+					# a floating palette panel with little tiles on it
+					var c := Vector2((i + 0.5) * SEGMENT / 3.0 + rng.randf_range(-90, 90), rng.randf_range(h * 0.12, h * 0.5))
+					var w := rng.randf_range(110, 170)
+					draw_rect(Rect2(c - Vector2(w * 0.5, 40), Vector2(w, 80)), color.lightened(0.06))
+					draw_rect(Rect2(c - Vector2(w * 0.5, 40), Vector2(w, 10)), Color(Color("5ff2ff"), 0.16))
+					for k in int(w / 26.0):
+						var tc: Color = [Color("ff5fd2"), Color("5ff2ff"), Color("ffd166"), Color("6bff8f")][k % 4]
+						draw_rect(Rect2(c + Vector2(-w * 0.5 + 8 + k * 26, -18), Vector2(18, 18)), Color(tc, 0.16))
+						draw_rect(Rect2(c + Vector2(-w * 0.5 + 8 + k * 26, 8), Vector2(18, 18)), Color(tc, 0.1))
+			else:
+				for i in 4:
+					# a giant cursor arrow
+					var c := Vector2(rng.randf_range(40, SEGMENT - 80), rng.randf_range(h * 0.15, h * 0.55))
+					var s := rng.randf_range(0.8, 1.4)
+					draw_colored_polygon(PackedVector2Array([c, c + Vector2(0, 54) * s, c + Vector2(14, 42) * s,
+						c + Vector2(24, 62) * s, c + Vector2(32, 58) * s, c + Vector2(22, 38) * s, c + Vector2(40, 38) * s]), color)
+				for i in 5:
+					# a half-drawn block: just its corners
+					var b := Vector2(rng.randf_range(0, SEGMENT - 60), rng.randf_range(h * 0.1, h * 0.7))
+					var bs := rng.randf_range(30, 56)
+					draw_rect(Rect2(b, Vector2(bs * 0.4, 4)), color.lightened(0.1))
+					draw_rect(Rect2(b, Vector2(4, bs * 0.4)), color.lightened(0.1))
+					draw_rect(Rect2(b + Vector2(bs * 0.6, bs - 4), Vector2(bs * 0.4, 4)), color.lightened(0.1))
+					draw_rect(Rect2(b + Vector2(bs - 4, bs * 0.6), Vector2(4, bs * 0.4)), color.lightened(0.1))
+				for i in 30:
+					var px := Vector2(rng.randf_range(0, SEGMENT), rng.randf_range(0, h * 0.8))
+					draw_rect(Rect2(px, Vector2(4, 4)), Color(Color("ff5fd2") if i % 3 == 0 else Color("5ff2ff"), 0.12))
 		"stage":
 			# Charlotte's concert hall: a crowd waving glowsticks and light beams far
 			# off; stage trusses with spotlights and speaker stacks up close
