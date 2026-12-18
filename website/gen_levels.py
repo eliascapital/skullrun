@@ -18,8 +18,15 @@ THEME_COLORS = {
     "serpent": "#c8a040", "olive": "#8fa032",
     "cave": "#6ad8e8", "hollow": "#ffb23e", "plains": "#c9a35a", "castle": "#a898e0",
     "dungeon": "#8fc46a", "sewer": "#5ad8b0", "nest": "#d9d4e8",
-    "clockwork": "#e0a050", "void": "#c38cff", "shadow": "#a855ff",
+    "clockwork": "#e0a050", "void": "#c38cff", "shadow": "#a855ff", "glitch": "#5ff2ff",
+    "stage": "#ff4fd8",
 }
+
+
+def level_number(path):
+    """level_100.txt sorts after level_99.txt (the game sorts by number too)."""
+    digits = "".join(ch for ch in os.path.basename(path) if ch.isdigit())
+    return int(digits or 0)
 
 
 def read_level(path):
@@ -32,7 +39,7 @@ def read_level(path):
             in_map = True
             continue
         if in_map:
-            if not line.startswith(";") and any(b in line for b in "KLAOunjp(_"):  # the bosses
+            if not line.startswith(";") and any(b in line for b in "KLAOunjp(_`\\"):  # the bosses
                 is_boss = True
         elif ":" in line and not line.startswith(";"):
             key, value = line.split(":", 1)
@@ -48,7 +55,7 @@ def main():
     text = open(page, encoding="utf-8").read()
     total = 0
     for folder, mark in (("", "<!-- LEVEL_LIST -->"), ("shadow", "<!-- SHADOW_LIST -->")):
-        items = level_items(sorted(glob.glob(os.path.join(root, "levels", folder, "level_*.txt"))))
+        items = level_items(sorted(glob.glob(os.path.join(root, "levels", folder, "level_*.txt")), key=level_number))
         text = text.replace(mark, "\n".join(items))
         total += len(items)
     text = text.replace("{{LEVEL_COUNT}}", str(total))

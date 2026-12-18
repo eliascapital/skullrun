@@ -131,6 +131,11 @@ func is_picked(id: String) -> bool:
 static func check(text: String) -> String:
 	if text.length() < 4:
 		return "Tell us a bit more!"
+	return check_words(text)
+
+
+## The kind-words part of check() (LEVEL SHARE checks level names and signs with it).
+static func check_words(text: String) -> String:
 	var low := text.to_lower()
 	if low.contains("http") or low.contains("www") or low.contains("@") \
 			or RegEx.create_from_string("\\.(com|net|org|io|gg|co|uk|tv|me|xyz)\\b").search(low):

@@ -28,6 +28,8 @@ const LIST := [
 		"icon": "portal", "gems": 350, "goal": ["levels", 50], "at": Vector2(4, 0)},
 	{"id": "levels_75", "parent": "levels_50", "name": "Unstoppable", "text": "Beat 75 levels.",
 		"icon": "crown", "gems": 600, "goal": ["levels", 75], "at": Vector2(5, 0)},
+	{"id": "levels_100", "parent": "levels_75", "name": "One Hundred!", "text": "Beat 100 levels.",
+		"icon": "crown", "gems": 750, "goal": ["levels", 100], "at": Vector2(6, 0)},
 
 	# ranks
 	{"id": "rank_a", "parent": "levels_5", "name": "Speedy", "text": "Get an A rank (or better) on a level.",
@@ -116,6 +118,10 @@ const LIST := [
 	# the level editor
 	{"id": "make_level", "parent": "first_level", "name": "Level Maker", "text": "Make your own level (CREATE).",
 		"icon": "hammer", "gems": 50, "goal": ["made", 1], "at": Vector2(1, 15)},
+	{"id": "share_level", "parent": "make_level", "name": "Sharing Is Caring", "text": "SHARE one of your levels.",
+		"icon": "flag", "gems": 50, "goal": ["shared", 1], "at": Vector2(2, 15)},
+	{"id": "top_level", "parent": "share_level", "name": "Top Level!", "text": "Get your level picked as the TOP LEVEL.",
+		"icon": "crown", "gems": 300, "goal": ["top_level", 1], "at": Vector2(3, 15)},
 
 	# IRON HEART (the boss rush)
 	{"id": "iron_1", "parent": "first_level", "name": "Iron Heart", "text": "Finish an IRON HEART boss rush.",

@@ -8,6 +8,7 @@ const LevelData = preload("res://scripts/level_data.gd")
 
 var _list: VBoxContainer
 var _new_button: Button
+var _note: Label
 
 
 func _ready() -> void:
@@ -23,7 +24,9 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 14)
 	margin.add_child(box)
 	box.add_child(UI.make_title("MY LEVELS", 58))
-	box.add_child(UI.make_label("Build your own levels, then play them!", 16, Config.COLOR_MUTED))
+	_note = UI.make_label("Build your own levels, then play them! SHARE gives you a code for your friends.", 16,
+		Config.COLOR_MUTED)
+	box.add_child(_note)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -46,6 +49,9 @@ func _ready() -> void:
 	_new_button = UI.make_button("NEW LEVEL", true, 220)
 	_new_button.pressed.connect(func(): Game.open_editor(Game.new_my_level()))
 	bottom.add_child(_new_button)
+	var share := UI.make_button("LEVEL SHARE", false, 220)
+	share.pressed.connect(Game.goto_level_share)
+	bottom.add_child(share)
 	_fill()
 	_new_button.grab_focus()
 
@@ -80,14 +86,27 @@ func _row(path: String) -> Control:
 	title.clip_text = true
 	title.custom_minimum_size.x = 330
 	words.add_child(title)
-	words.add_child(UI.make_label("World: " + str(head.get("theme", "crypt")).to_upper(), 14, Config.COLOR_MUTED,
-		HORIZONTAL_ALIGNMENT_LEFT))
+	var sub := "World: " + str(head.get("theme", "crypt")).to_upper()
+	if Share.code_of(path) != "":
+		sub += "   ·   Code: " + Share.code_of(path)
+	words.add_child(UI.make_label(sub, 14, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	var play := _button("PLAY", true, 100)
 	play.pressed.connect(Game.play_custom.bind(path))
 	row.add_child(play)
 	var edit := _button("EDIT", false, 100)
 	edit.pressed.connect(Game.open_editor.bind(path))
 	row.add_child(edit)
+	var share := _button("SHARE", false, 100)
+	share.pressed.connect(func():
+		var out := Share.share_level(path)
+		if out.has("why"):
+			_note.text = out["why"]
+			_note.add_theme_color_override("font_color", Config.COLOR_ACCENT)
+			return
+		_note.text = "Shared! Your code is %s. Tell your friends!" % out["code"]
+		_note.add_theme_color_override("font_color", Config.COLOR_GOLD)
+		_fill())
+	row.add_child(share)
 	var del := _button("DELETE", false, 110)
 	del.pressed.connect(func():
 		if del.text != "SURE?":
