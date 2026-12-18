@@ -114,11 +114,19 @@ func _start() -> void:
 	var topics := [TOPIC_ROOT + "u/" + my_code + "/+", TOPIC_ROOT + "all"]
 	topics.append_array(Ideas.topics(is_owner()))  # IDEAS rides on the same connection
 	topics.append_array(Clans.topics())  # and so do CLANS
+	topics.append_array(Share.topics(is_owner()))  # and so does LEVEL SHARE
 	for url in brokers:
 		var c := Client.new(str(url), topics)
 		c.on_message = _on_message
 		c.on_ready = _on_ready.bind(c)
 		_clients.append(c)
+
+
+## Listens to one more topic from now on (LEVEL SHARE uses it to fetch a level
+## by its code: the server sends the retained level straight away).
+func watch(topic: String) -> void:
+	for c in _clients:
+		c.add_topic(topic)
 
 
 func online() -> bool:
@@ -393,15 +401,18 @@ func _on_ready(c: Client) -> void:
 			_clients = keep
 	Ideas.on_ready(c)
 	Clans.on_ready(c)
+	Share.on_ready(c)
 
 
 # ---------------------------------------------------------------------
 #  Receiving
 # ---------------------------------------------------------------------
 func _on_message(topic: String, payload: PackedByteArray) -> void:
-	if payload.is_empty() or payload.size() > 20000 or not topic.begins_with(TOPIC_ROOT):
+	if payload.is_empty() or not topic.begins_with(TOPIC_ROOT):
 		return
 	var rel := topic.substr(TOPIC_ROOT.length())
+	if payload.size() > (Share.MAX_PAYLOAD if rel.begins_with("share/") else 20000):
+		return
 	var d = JSON.parse_string(payload.get_string_from_utf8())
 	if typeof(d) != TYPE_DICTIONARY:
 		return
@@ -413,6 +424,8 @@ func _on_message(topic: String, payload: PackedByteArray) -> void:
 		return
 	if rel.begins_with("clans/"):
 		Clans.on_message(rel, d)
+	if rel.begins_with("share/"):
+		Share.on_message(rel, d)
 		return
 	var parts := rel.split("/")
 	if parts.size() != 3 or parts[0] != "u" or parts[1] != my_code:
@@ -720,6 +733,16 @@ class Client:
 			_ws.close()
 		_ws = null
 		up = false
+
+	func add_topic(topic: String) -> void:
+		if topic in _topics:
+			return
+		_topics.append(topic)
+		if up:
+			var sub := PackedByteArray([0x00, 0x02])
+			sub.append_array(_str(topic))
+			sub.append(0)
+			_ws.send(_packet(0x82, sub))
 
 	func publish(topic: String, payload: PackedByteArray, retain: bool) -> void:
 		if not up:

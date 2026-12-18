@@ -306,7 +306,7 @@ func _refresh_lobby() -> void:
 				sb.content_margin_bottom = 2
 				b.add_theme_stylebox_override(state, sb)
 			b.tooltip_text = Game.level_name(i)
-			b.disabled = i >= Game.unlocked  # only levels you've unlocked
+			b.disabled = not Game.is_unlocked(i)  # only levels you've unlocked
 			b.pressed.connect(_toggle_level.bind(i))
 			grid.add_child(b)
 			_level_buttons.append(b)

@@ -61,7 +61,9 @@ BOSS_TIME = {
     "n": 62.0,  # Ben the Zombie: 6 hits, a WALK/FLOP/CALL/THROW round each (shorter when angry), dodging 5 split heads
     "j": 70.0,  # King Goliath: 5 hits, each after a round of 3 attacks and the start of his refill
     "p": 140.0,  # William: 6 effigy cracks, each after 5 attacks, 2 phase changes, the dark room, a 10 s black hole
+    "\\": 150.0,  # Charlotte: 6 hits, each after 5 attacks and her voice going (4 s), the frenzy speech (a test run took 150 s)
     "(": 100.0,  # the Phantom Rider: 6 hits, each after a round of 3-4 attacks and a charge (a test run took 114 s)
+    "`": 130.0,  # the Edit God: 6 hits, each after a round of copied boss moves, DELETE and his crash
     "_": 90.0,  # the Skeleton Commander: 6 hits, each after a round of 4 attacks and a shield charge
 }
 # Bosses that move the skull somewhere else when they're done (no walking):
@@ -176,6 +178,15 @@ def fastest(lv, start, goals, progs, kprogs, keys=(), doors=(), verbose=False):
             dist[st] = cost
             heapq.heappush(heap, (cost, next(order), px, py, kt, do, fl))
 
+        if lv.beat > 0:
+            # beat blocks: wait half a beat (on average) for the swap
+            w = Sim(lv, x, y, 0, carrying > 0, not flip)
+            for _ in range(120):
+                w.step((0, False, False, False, False))
+                if w.on_floor or w.dead:
+                    break
+            if not w.dead and w.on_floor:
+                push(d + int(lv.beat * 30), w.x, w.y, ktaken, dopen, not flip)
         for name, dd, prog in (kprogs if carrying else progs):
             s = Sim(lv, x, y, dd * RUN, carrying > 0, flip)
             s.levers = lv.levers_touching(x - cl.HW, y - cl.HH, x + cl.HW, y + cl.HH)
@@ -236,6 +247,7 @@ def s_time(path, verbose=False):
     Sim.can_dash = "dash" in abilities
     Sim.can_wall = "wall" in abilities
     lv = cl.Level(cl.load(path))
+    lv.beat = cl.header_beat(path)
     lv.cannons = True
     progs = make_programs(abilities, False)
     kprogs = make_programs(abilities, True)
@@ -245,7 +257,7 @@ def s_time(path, verbose=False):
 
     # the route: P, then each boss (or the cages before Alexandra), then E
     stops = [("P", find("P")[0])]
-    for c in "qKLAruOnjp(_":
+    for c in "qKLAruOnjp(_`\\":
         cells = find(c)
         if cells:
             stops.append((c, cells[0]))

@@ -30,6 +30,7 @@ Net="*res://scripts/net.gd"
 Chat="*res://scripts/chat.gd"
 Ideas="*res://scripts/ideas.gd"
 Clans="*res://scripts/clans.gd"
+Share="*res://scripts/level_share.gd"
 
 [display]
 

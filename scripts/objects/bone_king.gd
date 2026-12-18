@@ -269,10 +269,6 @@ func reset() -> void:
 #  Drawing
 # ---------------------------------------------------------------------
 func _draw() -> void:
-	var bone := Color("e6dcc4")
-	var dark := Color("120c18")
-	var cape := Color("5a1a3a")
-	var gold := Config.COLOR_GOLD
 	var eye := Config.COLOR_ACCENT.lerp(Color.WHITE, 0.15 * phase() + 0.1 * sin(_t * 8.0))
 
 	if state == State.DEAD:
@@ -296,24 +292,6 @@ func _draw() -> void:
 	if state == State.WINDUP:
 		head += Vector2(-facing * 4.0, 4.0 + sin(_t * 30.0) * 1.5)
 
-	# aura
-	draw_circle(Vector2(0, -6), 60.0, Color(Config.COLOR_ACCENT, 0.05 + 0.03 * phase()))
-	# cape
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-18, -14), Vector2(18, -14), Vector2(26 - facing * 8, 36 + sin(_t * 3.0) * 3.0),
-		Vector2(8, 30), Vector2(-4, 38), Vector2(-16, 30), Vector2(-26 - facing * 8, 36)]), cape)
-	# legs
-	draw_line(Vector2(-9, 16), Vector2(-11 + walk * 8.0, HALF_HEIGHT), bone, 7.0)
-	draw_line(Vector2(9, 16), Vector2(11 - walk * 8.0, HALF_HEIGHT), bone, 7.0)
-	# pelvis, spine, ribs
-	draw_rect(Rect2(-15, 10, 30, 9), bone)
-	draw_line(Vector2(0, -14), Vector2(0, 14), bone, 7.0)
-	for i in 4:
-		var y := -10.0 + i * 5.5
-		var w := 19.0 - i * 2.5
-		draw_line(Vector2(-w, y), Vector2(w, y), bone, 4.0)
-	draw_line(Vector2(-24, -14), Vector2(24, -14), bone, 7.0)
-	# arms
 	var arm_front := Vector2(facing * 32.0, 10.0 - walk * 6.0)
 	if state == State.THROW:
 		arm_front = Vector2(facing * 20.0, -52.0) if fmod(_state_time, 0.32) < 0.16 else Vector2(facing * 38.0, -20.0)
@@ -321,11 +299,42 @@ func _draw() -> void:
 		arm_front = Vector2(facing * 26.0, -50.0)
 	elif stunned:
 		arm_front = Vector2(facing * 26.0, 26.0)
-	draw_line(Vector2(facing * 22.0, -14), arm_front, bone, 6.0)
-	draw_line(Vector2(-facing * 22.0, -14), Vector2(-facing * 30.0, 12.0 + walk * 6.0), bone, 6.0)
+	draw_bone_king(self, facing, _t, walk, arm_front, head, stunned, sleeping, phase(), eye)
+	draw_set_transform(Vector2.ZERO)
+
+
+## The Bone King, drawn round his middle (feet at y = HALF_HEIGHT). `walk`
+## -1 … 1 swings his legs, `arm_front` is his front hand, `head` is where his
+## skull sits. Also used by the Edit God (who can turn into him).
+static func draw_bone_king(ci: CanvasItem, facing: float, t: float, walk: float, arm_front: Vector2, head: Vector2,
+		stunned: bool, sleeping: bool, phase_n: int, eye: Color) -> void:
+	var bone := Color("e6dcc4")
+	var dark := Color("120c18")
+	var cape := Color("5a1a3a")
+	var gold := Config.COLOR_GOLD
+	# aura
+	ci.draw_circle(Vector2(0, -6), 60.0, Color(Config.COLOR_ACCENT, 0.05 + 0.03 * phase_n))
+	# cape
+	ci.draw_colored_polygon(PackedVector2Array([
+		Vector2(-18, -14), Vector2(18, -14), Vector2(26 - facing * 8, 36 + sin(t * 3.0) * 3.0),
+		Vector2(8, 30), Vector2(-4, 38), Vector2(-16, 30), Vector2(-26 - facing * 8, 36)]), cape)
+	# legs
+	ci.draw_line(Vector2(-9, 16), Vector2(-11 + walk * 8.0, HALF_HEIGHT), bone, 7.0)
+	ci.draw_line(Vector2(9, 16), Vector2(11 - walk * 8.0, HALF_HEIGHT), bone, 7.0)
+	# pelvis, spine, ribs
+	ci.draw_rect(Rect2(-15, 10, 30, 9), bone)
+	ci.draw_line(Vector2(0, -14), Vector2(0, 14), bone, 7.0)
+	for i in 4:
+		var y := -10.0 + i * 5.5
+		var w := 19.0 - i * 2.5
+		ci.draw_line(Vector2(-w, y), Vector2(w, y), bone, 4.0)
+	ci.draw_line(Vector2(-24, -14), Vector2(24, -14), bone, 7.0)
+	# arms
+	ci.draw_line(Vector2(facing * 22.0, -14), arm_front, bone, 6.0)
+	ci.draw_line(Vector2(-facing * 22.0, -14), Vector2(-facing * 30.0, 12.0 + walk * 6.0), bone, 6.0)
 	# skull
 	var eye_col := Color(eye, 0.25) if sleeping else eye
-	SkullArt.draw_skull(self, head, 19.0, bone, eye_col, facing, dark)
+	SkullArt.draw_skull(ci, head, 19.0, bone, eye_col, facing, dark)
 	# crown
 	var cy := head.y - 19.0 * 1.05
 	var crown := PackedVector2Array([
@@ -335,18 +344,17 @@ func _draw() -> void:
 	if stunned:
 		for i in crown.size():
 			crown[i] = crown[i].rotated(0.25 * facing) + Vector2(facing * 8.0, 4.0)
-	draw_colored_polygon(crown, gold)
-	draw_circle(Vector2(head.x, cy - 2), 3.0, Config.COLOR_ACCENT)
+	ci.draw_colored_polygon(crown, gold)
+	ci.draw_circle(Vector2(head.x, cy - 2), 3.0, Config.COLOR_ACCENT)
 	# dazed stars / sleepy Zs
 	if stunned:
 		for i in 3:
-			var a := _t * 4.0 + i * TAU / 3.0
+			var a := t * 4.0 + i * TAU / 3.0
 			var sp := head + Vector2(cos(a) * 24.0, -30.0 + sin(a) * 6.0)
-			draw_circle(sp, 3.5, gold)
+			ci.draw_circle(sp, 3.5, gold)
 	if sleeping:
 		var font := ThemeDB.fallback_font
 		for i in 3:
-			var k := fmod(_t * 0.6 + i / 3.0, 1.0)
-			draw_string(font, head + Vector2(18 + k * 20.0, -24 - k * 40.0), "z", HORIZONTAL_ALIGNMENT_LEFT,
+			var k := fmod(t * 0.6 + i / 3.0, 1.0)
+			ci.draw_string(font, head + Vector2(18 + k * 20.0, -24 - k * 40.0), "z", HORIZONTAL_ALIGNMENT_LEFT,
 				-1, int(12 + k * 10), Color(Config.COLOR_BONE, 1.0 - k))
-	draw_set_transform(Vector2.ZERO)

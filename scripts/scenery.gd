@@ -512,6 +512,80 @@ func _draw() -> void:
 					# a chain hanging off it into the dark
 					for k in 6:
 						draw_rect(Rect2(c + Vector2(w * 0.5 - 3, w * 0.25 + k * 12.0), Vector2(6, 8)), color.lightened(0.08))
+		"glitch":
+			# the Edit God's world: a huge faint grid with floating editor
+			# panels far off; cursor arrows, half-drawn blocks and loose
+			# pixels up close
+			if depth < 0.5:
+				var gl := Color(Color("5ff2ff"), 0.06)
+				for i in 17:
+					draw_rect(Rect2(i * SEGMENT / 16.0, -400, 2, h + 800), gl)
+				for j in 14:
+					draw_rect(Rect2(0, -100 + j * 64.0, SEGMENT, 2), gl)
+				for i in 3:
+					# a floating palette panel with little tiles on it
+					var c := Vector2((i + 0.5) * SEGMENT / 3.0 + rng.randf_range(-90, 90), rng.randf_range(h * 0.12, h * 0.5))
+					var w := rng.randf_range(110, 170)
+					draw_rect(Rect2(c - Vector2(w * 0.5, 40), Vector2(w, 80)), color.lightened(0.06))
+					draw_rect(Rect2(c - Vector2(w * 0.5, 40), Vector2(w, 10)), Color(Color("5ff2ff"), 0.16))
+					for k in int(w / 26.0):
+						var tc: Color = [Color("ff5fd2"), Color("5ff2ff"), Color("ffd166"), Color("6bff8f")][k % 4]
+						draw_rect(Rect2(c + Vector2(-w * 0.5 + 8 + k * 26, -18), Vector2(18, 18)), Color(tc, 0.16))
+						draw_rect(Rect2(c + Vector2(-w * 0.5 + 8 + k * 26, 8), Vector2(18, 18)), Color(tc, 0.1))
+			else:
+				for i in 4:
+					# a giant cursor arrow
+					var c := Vector2(rng.randf_range(40, SEGMENT - 80), rng.randf_range(h * 0.15, h * 0.55))
+					var s := rng.randf_range(0.8, 1.4)
+					draw_colored_polygon(PackedVector2Array([c, c + Vector2(0, 54) * s, c + Vector2(14, 42) * s,
+						c + Vector2(24, 62) * s, c + Vector2(32, 58) * s, c + Vector2(22, 38) * s, c + Vector2(40, 38) * s]), color)
+				for i in 5:
+					# a half-drawn block: just its corners
+					var b := Vector2(rng.randf_range(0, SEGMENT - 60), rng.randf_range(h * 0.1, h * 0.7))
+					var bs := rng.randf_range(30, 56)
+					draw_rect(Rect2(b, Vector2(bs * 0.4, 4)), color.lightened(0.1))
+					draw_rect(Rect2(b, Vector2(4, bs * 0.4)), color.lightened(0.1))
+					draw_rect(Rect2(b + Vector2(bs * 0.6, bs - 4), Vector2(bs * 0.4, 4)), color.lightened(0.1))
+					draw_rect(Rect2(b + Vector2(bs - 4, bs * 0.6), Vector2(4, bs * 0.4)), color.lightened(0.1))
+				for i in 30:
+					var px := Vector2(rng.randf_range(0, SEGMENT), rng.randf_range(0, h * 0.8))
+					draw_rect(Rect2(px, Vector2(4, 4)), Color(Color("ff5fd2") if i % 3 == 0 else Color("5ff2ff"), 0.12))
+		"stage":
+			# Charlotte's concert hall: a crowd waving glowsticks and light beams far
+			# off; stage trusses with spotlights and speaker stacks up close
+			if depth < 0.5:
+				for i in 5:
+					var x := (i + 0.5) * SEGMENT / 5.0
+					var a := rng.randf_range(-0.4, 0.4)
+					var col: Color = [Color("ff4fd8"), Color("39e6ff"), Color("d9f24a"), Color("2fd35b")][i % 4]
+					draw_colored_polygon(PackedVector2Array([Vector2(x - 6, -40), Vector2(x + 6, -40),
+						Vector2(x + 90 + a * 400, ground), Vector2(x - 90 + a * 400, ground)]), Color(col, 0.06))
+				for i in 46:
+					var x := i * SEGMENT / 46.0 + rng.randf_range(-6, 6)
+					var hy := ground - 26.0 - rng.randf_range(0, 14)
+					draw_circle(Vector2(x, hy), 9.0, color)
+					draw_rect(Rect2(x - 11, hy + 6, 22, 40), color)
+					if rng.randf() < 0.3:
+						var col: Color = [Color("ff4fd8"), Color("39e6ff"), Color("d9f24a"), Color("2fd35b")][rng.randi() % 4]
+						var s := -1.0 if rng.randf() < 0.5 else 1.0
+						draw_line(Vector2(x + s * 6, hy + 4), Vector2(x + s * 14, hy - 22), Color(col, 0.7), 3.0)
+			else:
+				# a truss along the top with hanging lights
+				draw_rect(Rect2(0, 30, SEGMENT, 6), color)
+				draw_rect(Rect2(0, 54, SEGMENT, 6), color)
+				for k in 32:
+					var x := k * SEGMENT / 32.0
+					draw_line(Vector2(x, 33), Vector2(x + SEGMENT / 64.0, 57), color, 3.0)
+				for i in 6:
+					var x := rng.randf_range(20, SEGMENT - 20)
+					draw_rect(Rect2(x - 8, 60, 16, 18), color)
+					draw_rect(Rect2(x - 5, 76, 10, 3), Color(Color("ffd23f"), 0.35))
+				for i in 2:
+					# a stack of speaker boxes
+					var x := rng.randf_range(0, SEGMENT - 80)
+					for k in 3:
+						draw_rect(Rect2(x, ground - 60 - k * 56, 70, 54), color)
+						draw_arc(Vector2(x + 35, ground - 33 - k * 56), 16.0, 0.0, TAU, 16, color.lightened(0.08), 3.0)
 		"shadow":
 			# the Shadow Realm: purple mist, thorny black trees far off;
 			# thorn vines hanging down close by

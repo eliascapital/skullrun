@@ -48,7 +48,7 @@
       <a class="btn btn-primary" href="play/">&#9654;&nbsp; Play in your browser</a>
       <a class="btn" href="https://github.com/eliascapital/skullrun/archive/refs/heads/main.zip">Download for Godot</a>
     </div>
-    <p class="facts">Free &nbsp;•&nbsp; {{LEVEL_COUNT}} levels &nbsp;•&nbsp; eight boss fights &nbsp;•&nbsp; a horde mode &nbsp;•&nbsp; a boss rush &nbsp;•&nbsp; online races and co-op with friends &nbsp;•&nbsp; clans &nbsp;•&nbsp; a level editor &nbsp;•&nbsp; keyboard, gamepad or touch screen</p>
+    <p class="facts">Free &nbsp;•&nbsp; {{LEVEL_COUNT}} levels &nbsp;•&nbsp; eleven boss fights &nbsp;•&nbsp; a horde mode &nbsp;•&nbsp; a boss rush &nbsp;•&nbsp; online races and co-op with friends &nbsp;•&nbsp; clans &nbsp;•&nbsp; a level editor with Level Share &nbsp;•&nbsp; keyboard, gamepad or touch screen</p>
     <figure class="hero-shot">
       <img src="img/boss.webp" alt="The skull facing the Bone King in his throne room" width="1280" height="720">
     </figure>
@@ -60,7 +60,7 @@
   <p class="section-lead">Every level teaches something new, then mixes it with everything you already know.
     Each one takes a few minutes, with checkpoints, hidden soul gems to find, and hint signs... until you catch the witch who's been putting them up.
     Race the clock too: every level gives you a rank from <b>S</b> to <b>F</b> for your time. Use all your powers (and spam that dash!) to get an S. Better ranks give you more gems: an S is worth 75!
-    Beat William the Warp Demon at the end of the Classic levels, and a strange portal opens a whole new world: the dark Shadow Realm. Pick it with the WORLDS button on the main menu.</p>
+    Beat William the Warp Demon in Classic level 80, and a strange portal opens a whole new world: the dark Shadow Realm. Pick it with the WORLDS button on the main menu.</p>
 
   <div class="gallery">
     <button class="shot" data-full="img/crypt.webp"><img src="img/crypt.webp" alt="The Crypt" loading="lazy"><span>The Crypt</span></button>
@@ -105,6 +105,9 @@
     <button class="shot" data-full="img/shadow.webp"><img src="img/shadow.webp" alt="The skull in the dark Shadow Realm, with glowing lamps and gems" loading="lazy"><span>Into the Shadows</span></button>
     <button class="shot" data-full="img/shades.webp"><img src="img/shades.webp" alt="A shade with red eyes floating in the dark" loading="lazy"><span>Red Eyes</span></button>
     <button class="shot" data-full="img/phantom.webp"><img src="img/phantom.webp" alt="The Phantom Rider with his green lightsaber" loading="lazy"><span>The Phantom Rider</span></button>
+    <button class="shot" data-full="img/stage.webp"><img src="img/stage.webp" alt="The skull in Charlotte's neon concert hall" loading="lazy"><span>Backstage Pass</span></button>
+    <button class="shot" data-full="img/beat.webp"><img src="img/beat.webp" alt="Red and blue beat blocks over an electric pool" loading="lazy"><span>On the Beat</span></button>
+    <button class="shot" data-full="img/charlotte.webp"><img src="img/charlotte.webp" alt="Charlotte the Music Goddess and her laser lightshow" loading="lazy"><span>Char's Big Show</span></button>
   </div>
 
   <ol class="levels">
@@ -159,10 +162,12 @@
     <span><b>Spider eggs</b> jump on them quick, before they hatch</span>
     <span><b>Levers</b> run into one to swap the red and blue blocks: only one colour is solid at a time</span>
     <span><b>Shadow flames</b> fire that shoots sideways out of the walls, so jump over it or wait for it to stop</span>
+    <span><b>Glitch blocks</b> they blink on and off together, so cross them while they're solid</span>
     <span><b>The Reaper's chase</b> don't stop running</span>
     <span><b>The Shadow Realm</b> a whole new world, so dark you only see a little way, so follow the glowing gems</span>
     <span><b>Shadow lamps</b> touch one and it lights up the dark around it</span>
     <span><b>Glowing soldiers</b> in the Shadow Realm the Skeleton Commander's skeletons and guards glow in weird colours</span>
+    <span><b>Beat blocks</b> in Charlotte's concert hall the red and blue blocks swap by themselves on the beat, so listen for the ticks</span>
   </div>
 </section>
 
@@ -196,8 +201,10 @@
     <article class="boss-card full"><img src="img/e_ben.webp" alt=""><div><h3>Ben the Zombie</h3><p>The biggest zombie in the sewers, and the gremlins are his pets. He belly flops, calls up gremlins and throws his own head at you, and it splits into five chomping heads that hop after you! While his head is off, his body can't find it: stomp him then. Six times, and at three he gets angry.</p></div></article>
     <article class="boss-card full"><img src="img/e_goliath.webp" alt=""><div><h3>King Goliath of the Nest</h3><p>A giant spider king with a golden crown. He shoots webs that make you slow, then spits poison that splits in two when it misses! When his eyes turn red he goes into NEST MODE: he lays eggs from the ceiling, fires a red brain beam that swaps left and right, traps you in a cage of silk and smashes the floor with his fangs. After three attacks he runs out of silk: jump on him then! Five times.</p></div></article>
     <article class="boss-card full"><img src="img/e_william.webp" alt=""><div><h3>William the Warp Demon</h3><p>A giant shadow devil whose hands turn into anything: blades, a hammer, a flail. You can't hurt him, but every five attacks he gets tired and drops his effigy. Jump on it to crack it! Every two cracks he changes: his eyes go red (flames, claps, watchers and warps), then white, and his face cracks open (horn spikes, a spinning sword, moons, a pentacle and a black hole). Crack it six times... and then survive his EVENT HORIZON.</p></div></article>
+    <article class="boss-card full"><img src="img/e_edit_god.webp" alt=""><div><h3>The Edit God</h3><p>The boss of level 90, who built his own world out of editor blocks. He can turn into ANY boss you've beaten and use their powers: the Bone King's bones, Mortis's soul rain, Alethea's pies, Jett's sickle, Alexandra's zoom, Ben's belly flop, King Goliath's beam, William's black hole and the Reaper's grave hands. After each round he drags a DELETE box over you, so get out of it! Then he crashes with ERROR on his screen: jump on him! He has six stages: normal, then angry, then INSANE, where he flips between bosses after every move.</p></div></article>
     <article class="boss-card full"><img src="img/e_phantom_rider.webp" alt=""><div><h3>The Phantom Rider</h3><p>The first boss of the Shadow Realm: a red rider on a ghost horse with a burning mane, holding a glowing green lightsaber. He slashes green waves along the floor, throws his saber like a boomerang, vanishes into the dark and strikes where you stand, and charges across his arena. When his horse crashes into the wall it throws him off: jump on him then! Six times, and at three he gets furious and calls up ghost horses.</p></div></article>
     <article class="boss-card full"><img src="img/e_skeleton_commander.webp" alt=""><div><h3>The Skeleton Commander</h3><p>The boss of the Shadow Realm's army: a big armoured skeleton with a red plume, a bone sword and a shield. He blows his war horn and skeletons in weird glowing colours climb out of the ground, plants his sword to call up skeleton guards, shouts "ARCHERS!" for a rain of bone arrows, and sends bone spikes bursting up along the floor. Then he charges with his shield up! When he crashes into the wall he's dizzy: jump on him then! Six times, and at three he gets furious.</p></div></article>
+    <article class="boss-card full"><img src="img/e_charlotte.webp" alt=""><div><h3>Charlotte the Music Goddess</h3><p>Char rocks her stage at the end of the classic world. She drops mics from the ceiling, fires lasers from her finger, throws CDs that bounce off the walls and ten glowsticks in a row. After five attacks she loses her voice: jump on her then! Six times, and at three she goes into DISCO FRENZY: a disco ball full of lasers, a giant subwoofer, DJ faders shooting out of the floor, a beat drop in the dark and her ENCORE!</p></div></article>
   </div>
 </section>
 
@@ -322,6 +329,9 @@
   <p class="section-lead">Press CREATE on the title screen to open the level editor.
     Drag ground, spikes, enemies, portals and even bosses into your level, then press PLAY
     at the top to try it. Your levels are saved, so you can come back and make them even better!</p>
+  <p class="section-lead"><b>Level Share:</b> press SHARE next to your level to get a code, and tell it to your friends.
+    They type it in LEVEL SHARE and play your level! Every week one level is picked as the
+    <b>TOP LEVEL</b>, and everyone can play it. Could yours be next?</p>
   <figure class="hero-shot">
     <img src="img/editor.webp" alt="The level editor: a snake being dragged into a level" width="1280" height="720" loading="lazy">
   </figure>
