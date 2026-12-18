@@ -207,12 +207,16 @@ func _draw() -> void:
 		if not blink:
 			Skins.draw_skin(self, at + Vector2(0, 0.5), 12.5, Net.player_skin(id), _time,
 				float(p.get("facing", 1.0)))
-		_draw_name(at, Net.player_name(id))
+		_draw_name(at, Net.player_name(id), Net.player_clan(id))
 
 
-func _draw_name(at: Vector2, nick: String) -> void:
+## A name over a skull, with its clan badge in front (a crown for last week's top clan).
+func _draw_name(at: Vector2, nick: String, clan := {}) -> void:
 	var w := FONT.get_string_size(nick, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	var pos := at + Vector2(-w * 0.5, -26)
+	var badge := 0.0 if clan.is_empty() else 16.0
+	var pos := at + Vector2(-(w + badge) * 0.5 + badge, -26)
+	if not clan.is_empty():
+		Clans.draw_badge(self, pos + Vector2(-9, -5), 6.0, clan["c"], clan["i"], clan["crown"])
 	draw_string_outline(FONT, pos, nick, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Config.COLOR_BG)
 	draw_string(FONT, pos, nick, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Config.COLOR_GOLD)
 

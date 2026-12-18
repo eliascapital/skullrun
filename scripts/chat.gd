@@ -113,6 +113,7 @@ func _start() -> void:
 		return
 	var topics := [TOPIC_ROOT + "u/" + my_code + "/+", TOPIC_ROOT + "all"]
 	topics.append_array(Ideas.topics(is_owner()))  # IDEAS rides on the same connection
+	topics.append_array(Clans.topics())  # and so do CLANS
 	topics.append_array(Share.topics(is_owner()))  # and so does LEVEL SHARE
 	for url in brokers:
 		var c := Client.new(str(url), topics)
@@ -399,6 +400,7 @@ func _on_ready(c: Client) -> void:
 			_send_envelope(code)
 			_clients = keep
 	Ideas.on_ready(c)
+	Clans.on_ready(c)
 	Share.on_ready(c)
 
 
@@ -420,6 +422,8 @@ func _on_message(topic: String, payload: PackedByteArray) -> void:
 	if rel.begins_with("ideas/"):
 		Ideas.on_message(rel, d)
 		return
+	if rel.begins_with("clans/"):
+		Clans.on_message(rel, d)
 	if rel.begins_with("share/"):
 		Share.on_message(rel, d)
 		return
@@ -750,7 +754,8 @@ class Client:
 	func _open() -> void:
 		_ws = WebSocketPeer.new()
 		_ws.supported_protocols = PackedStringArray(["mqtt"])
-		_ws.inbound_buffer_size = 1 << 18
+		_ws.inbound_buffer_size = 1 << 20  # CLANS: every clan player's message comes in at once
+		_ws.max_queued_packets = 16384
 		_ws.outbound_buffer_size = 1 << 18
 		_said_connect = false
 		_in.clear()

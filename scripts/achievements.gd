@@ -128,6 +128,12 @@ const LIST := [
 		"icon": "iron", "gems": 150, "goal": ["iron_hearts", 1], "at": Vector2(1, 16)},
 	{"id": "iron_all", "parent": "iron_1", "name": "Heart of Steel", "text": "Beat every boss in one IRON HEART rush.",
 		"icon": "iron", "gems": 500, "goal": ["iron_bosses", -1], "at": Vector2(2, 16)},
+
+	# CLANS
+	{"id": "clan_join", "parent": "first_level", "name": "Clan Up", "text": "Make or join a CLAN.",
+		"icon": "hands", "gems": 50, "goal": ["clan_joined", 1], "at": Vector2(1, 17)},
+	{"id": "clan_crown", "parent": "clan_join", "name": "Top Clan", "text": "Be in the clan that wins the week.",
+		"icon": "crown", "gems": 250, "goal": ["clan_crowns", 1], "at": Vector2(2, 17)},
 ]
 
 ## Achievements with this many gems or more get the big, spiky frame.
