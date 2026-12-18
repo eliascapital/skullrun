@@ -164,8 +164,12 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 ## How the game is put together
 
 Everything is drawn in code with `_draw()` (no sprite art), and sounds are generated in
-code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Autoloads: `Config` (colours, themes,
-title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Net` (multiplayer), `Chat` (FRIENDS chat).
+code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Music is the exception: elias's own tracks are OGGs in
+`assets/music/` (converted from his WAV/MP3s, loudness evened out to about -14 LUFS), played by the
+`Music` autoload (`scripts/music.gd`): `base` everywhere, and a boss's track while its boss bar shows
+(`BOSS_TRACKS`, matched by the bar's name: Mortis, Alethea, Jett; a new boss track goes there).
+Tracks cross-fade and carry on where they stopped. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
+title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat).
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
   are placed left to right, bottom-aligned, min height 20), `tile_chunk.gd` draws tiles in
@@ -232,7 +236,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   "don't make it too OP": it averages ~45 gems a day (less than one S rank), so keep prizes small.
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
   seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin, got_pets, active_pets, dead_pets, pet_army,
-  stats, achievements) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username, pet). `Game.save_progress()` writes both.
+  stats, achievements) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username, pet, music_on). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
 Jump ≈ 4 tiles (plan for 3), + double jump ≈ 7 (plan for 6), dash+double clears 9–10 tiles.
