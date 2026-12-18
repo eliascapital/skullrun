@@ -427,6 +427,13 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	var rows := [["Time", time_text], ["Soul gems", gem_text], ["Gem bag", bag_text], ["Deaths", str(deaths)]]
 	if custom:
 		rows.remove_at(2)  # gems in your own levels don't go in the bag
+	else:
+		# BATTLE PASS stars (each level gives them twice a day)
+		var bp := Game.BattlePass
+		var star_text := "+%d   (tier %d of %d)" % [Game.stars_added, bp.tiers_reached(Game.bp_stars), bp.tier_count()]
+		if Game.stars_added == 0:
+			star_text = "full pass!" if Game.bp_stars >= bp.max_stars() else "none (try another level today)"
+		rows.insert(3, ["Pass stars", star_text])
 	for pair in rows:
 		stats.add_child(UI.make_label(pair[0], 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
 		stats.add_child(UI.make_label(pair[1], 18, Config.COLOR_BONE, HORIZONTAL_ALIGNMENT_LEFT))

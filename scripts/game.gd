@@ -22,6 +22,8 @@ const IDEAS_SCENE := "res://scenes/ideas.tscn"
 const CLANS_SCENE := "res://scenes/clans.tscn"
 const LEVEL_SHARE_SCENE := "res://scenes/level_share.tscn"
 const Achievements = preload("res://scripts/achievements.gd")
+const BattlePass = preload("res://scripts/battle_pass.gd")
+const BATTLE_PASS_SCENE := "res://scenes/battle_pass.tscn"
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
 ## text file each, in the same format as the game's own levels.
@@ -94,6 +96,12 @@ var active_pets: Array = []  # pets you paid to activate (scripts/pets.gd)
 var pet_id := ""  # the pet that comes with you ("" = none)
 var dead_pets: Array = []  # pets that were beaten (they need reviving)
 var pet_army: Array = []  # the Shapeshifter's hypnotized enemies (their kinds)
+var bp_season := ""  # BATTLE PASS: the season ("YYYY-MM") the stars below belong to
+var bp_stars := 0  # stars earned this season
+var bp_claimed: Array = []  # tiers (0-based) whose rewards you took this season
+var bp_runs := {}  # {"day": "YYYY-MM-DD", level index (String): times it gave stars today}
+var stars_added := 0  # stars the last finished level gave (for the HUD)
+var season_news := {}  # rewards from last month you didn't claim, given at the switch (shown once)
 var last_spin := ""  # the day (YYYY-MM-DD, the player's own clock) of the last DAILY SPIN
 ## Counters for ACHIEVEMENTS (scripts/achievements.gd): stat name -> number, or a
 ## list of level indices for "flawless" (finished without dying) and "all_gems".
@@ -315,6 +323,7 @@ static func horde_wave_gems(wave: int) -> int:
 ## A wave of THE HORDE is cleared: its gems go straight in the bag.
 func add_horde_gems(gems: int) -> void:
 	gem_bag += gems
+	add_season_stars(BattlePass.STAR_HORDE_WAVE)
 	Clans.add_points(gems)
 	save_progress()
 
@@ -388,6 +397,7 @@ func finish_rush(time: float) -> bool:
 		iron_best[rush_key] = time
 	rush_gems_added = IRON_GEMS_PER_BOSS * rush_levels.size()
 	gem_bag += rush_gems_added
+	add_season_stars(BattlePass.STAR_RUSH_BOSS * rush_levels.size())
 	Clans.add_points(rush_gems_added)
 	add_stat("iron_hearts")  # for ACHIEVEMENTS
 	best_stat("iron_bosses", rush_levels.size())
@@ -582,6 +592,11 @@ func goto_ideas() -> void:
 	get_tree().change_scene_to_file(IDEAS_SCENE)
 
 
+func goto_battle_pass() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(BATTLE_PASS_SCENE)
+
+
 func goto_achievements() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(ACHIEVEMENTS_SCENE)
@@ -656,6 +671,7 @@ func complete_level(index: int, time: float, gems: int, deaths: int = -1, total:
 	rank_gems_added = rank_gems(rank_for(index, time))
 	gems_added = gems + rank_gems_added + int(pet_buff("gems"))
 	gem_bag += gems_added
+	stars_added = season_level_stars(index, rank_for(index, time))
 	Clans.add_points(gems_added)  # every gem you win is a point for your clan
 	save_progress()
 
@@ -1112,6 +1128,7 @@ func claim_spin(index: int) -> Dictionary:
 		return {}
 	last_spin = today()
 	add_stat("spins")
+	add_season_stars(BattlePass.STAR_SPIN)
 	var slice: Dictionary = WHEEL[index]
 	var out := {}
 	if slice.get("pack", false):
@@ -1123,6 +1140,107 @@ func claim_spin(index: int) -> Dictionary:
 		gem_bag += out["gems"]
 	save_progress()
 	return out
+
+
+# ---------------------------------------------------------------------
+#  BATTLE PASS (title screen → BATTLE PASS; the track is scripts/battle_pass.gd)
+# ---------------------------------------------------------------------
+## A new month is a new season: rewards you reached last month but didn't
+## claim are given now (season_news says what, for the title screen), then the
+## stars start again. Returns true if the season changed (save afterwards).
+func check_season() -> bool:
+	var now := BattlePass.season_of(today())
+	if bp_season == now:
+		return false
+	if bp_season != "":
+		var news := {"season": bp_season, "gems": 0, "skins": [], "packs": 0}
+		for t in BattlePass.tiers_reached(bp_stars):
+			if t in bp_claimed:
+				continue
+			var got := _give_tier(bp_season, t)
+			news["gems"] += int(got.get("gems", 0)) + int(got.get("refund", 0))
+			if got.has("skin"):
+				news["skins"].append(got["skin"])
+			if got.has("pack"):
+				news["packs"] += 1
+		if news["gems"] > 0 or not news["skins"].is_empty() or news["packs"] > 0:
+			season_news = news
+	bp_season = now
+	bp_stars = 0
+	bp_claimed = []
+	return true
+
+
+## Adds BATTLE PASS stars (doesn't save). Returns how many were added.
+func add_season_stars(n: int) -> int:
+	check_season()
+	var before := bp_stars
+	bp_stars = mini(bp_stars + maxi(n, 0), BattlePass.max_stars())
+	best_stat("bp_tier", BattlePass.tiers_reached(bp_stars))  # for ACHIEVEMENTS
+	return bp_stars - before
+
+
+## Stars for finishing a level: each level gives them RUNS_PER_DAY times a
+## day, and the first level of the day gives a bonus.
+func season_level_stars(index: int, rank: String) -> int:
+	var day := today()
+	if str(bp_runs.get("day", "")) != day:
+		bp_runs = {"day": day}
+	var key := str(index)
+	var runs := int(bp_runs.get(key, 0))
+	if runs >= BattlePass.RUNS_PER_DAY:
+		return 0
+	var n := BattlePass.level_stars(rank)
+	if bp_runs.size() == 1:  # only "day": the first level finished today
+		n += BattlePass.STAR_DAY_BONUS
+	bp_runs[key] = runs + 1
+	return add_season_stars(n)
+
+
+func season_tier_ready(t: int) -> bool:
+	return t < BattlePass.tiers_reached(bp_stars) and not t in bp_claimed
+
+
+func season_claimable_count() -> int:
+	var n := 0
+	for t in BattlePass.tier_count():
+		if season_tier_ready(t):
+			n += 1
+	return n
+
+
+## Takes a tier's reward. Returns what it gave ({"gems"}, {"skin"} or the
+## pack's {"id", "new", "refund", "pack"}), or {} if it isn't ready.
+func claim_season_tier(t: int) -> Dictionary:
+	check_season()
+	if not season_tier_ready(t):
+		return {}
+	bp_claimed.append(t)
+	var out := _give_tier(bp_season, t)
+	save_progress()
+	return out
+
+
+## Gives tier `t` of `season`'s track (doesn't save or mark it claimed).
+func _give_tier(season: String, t: int) -> Dictionary:
+	var tier: Dictionary = BattlePass.TIERS[t]
+	if tier.has("gems"):
+		gem_bag += int(tier["gems"])
+		return {"gems": int(tier["gems"])}
+	if tier.has("skin"):
+		var id := BattlePass.tier_skin(season, t)
+		if not owns_skin(id):
+			owned_skins.append(id)
+			add_stat("skins")
+		return {"skin": id}
+	if tier.get("pack", "") == "pet":
+		var out := open_pet_pack(true)
+		out["pack"] = "pet"
+		return out
+	var pack: Dictionary = Skins.PACKS[randi() % Skins.PACKS.size()]
+	var got := open_pack(pack["id"], true)
+	got["pack"] = pack["id"]
+	return got
 
 
 func can_afford(cost: int) -> bool:
@@ -1266,7 +1384,7 @@ func try_collab_code(code: String) -> int:
 		return -1
 	var added := 0
 	for s in Skins.SKINS:
-		if s.get("collab", collab) != collab or s.has("team"):
+		if s.get("collab", collab) != collab or s.has("team") or s.has("bp"):
 			continue
 		if not owns_skin(s["id"]):
 			owned_skins.append(s["id"])
@@ -1333,6 +1451,10 @@ func save_progress() -> void:
 	cfg.set_value("progress", "horde_best", horde_best)
 	cfg.set_value("progress", "iron_best", iron_best)
 	cfg.set_value("progress", "last_spin", last_spin)
+	cfg.set_value("progress", "bp_season", bp_season)
+	cfg.set_value("progress", "bp_stars", bp_stars)
+	cfg.set_value("progress", "bp_claimed", bp_claimed)
+	cfg.set_value("progress", "bp_runs", bp_runs)
 	cfg.set_value("progress", "got_pets", got_pets)
 	cfg.set_value("progress", "active_pets", active_pets)
 	cfg.set_value("progress", "dead_pets", dead_pets)
@@ -1390,6 +1512,16 @@ func load_progress() -> void:
 	var iron = cfg.get_value("progress", "iron_best", {})
 	iron_best = iron if typeof(iron) == TYPE_DICTIONARY else {}
 	last_spin = str(cfg.get_value("progress", "last_spin", ""))
+	bp_season = str(cfg.get_value("progress", "bp_season", ""))
+	bp_stars = clampi(int(cfg.get_value("progress", "bp_stars", 0)), 0, BattlePass.max_stars())
+	bp_claimed = []
+	var bpc = cfg.get_value("progress", "bp_claimed", [])
+	if typeof(bpc) == TYPE_ARRAY:
+		for t in bpc:
+			if int(t) >= 0 and int(t) < BattlePass.tier_count() and not int(t) in bp_claimed:
+				bp_claimed.append(int(t))
+	var runs = cfg.get_value("progress", "bp_runs", {})
+	bp_runs = runs if typeof(runs) == TYPE_DICTIONARY else {}
 	got_pets = _pet_list(cfg.get_value("progress", "got_pets", []))
 	active_pets = _pet_list(cfg.get_value("progress", "active_pets", []))
 	dead_pets = _pet_list(cfg.get_value("progress", "dead_pets", []))
@@ -1424,7 +1556,8 @@ func load_progress() -> void:
 	skin_id = str(cfg.get_value("settings", "skin", "classic"))
 	if not owns_skin(skin_id) or not Skins.exists(skin_id):
 		skin_id = "classic"
-	if reset_gems or revoked:
+	var new_season := check_season()
+	if reset_gems or revoked or new_season:
 		save_progress()
 
 
