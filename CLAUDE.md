@@ -33,15 +33,15 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
   card counts as one). Skins with a `"season"` go on the SEASONAL tab under that season's
-  heading (`SEASONS`: Thanksgiving and Christmas, 3 each, side by side; keep the tab 6 wide).
+  heading (`SEASONS`: Christmas, 3 skins; Thanksgiving is off sale (elias asked to delete it, its skins stay for owners)).
   When a season is over, set its "on sale" flag in `SEASONS` to false; never delete its skins
   (owners keep them on the BOUGHT tab, which lists every skin you own).
-- **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack, The Skullsons, Meme, Space, Robot and Dino Packs) can't be
+- **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack, The Skullsons, Meme, Space, Robot, Dino and Video Game Packs) can't be
   bought alone; opening the pack picks one by its `"chance"` (%, the owner gives these) and
   `"rarity"` (`RARITIES`, colours from the owner's slides). They're pixel art: an `"art"` painter
   in `scripts/pixel_skins.gd` (a small grid, head radius 8 px, shaded and outlined, cached as runs).
   Re-render `website/img/packs.webp` (every pack, names and chances, transparent, 900 wide; the
-  Meme, Space, Robot and Dino Packs are 4×2 blocks stacked under the first two; 900×1401 now). The shop
+  Meme, Space, Robot, Dino and Video Game Packs are 4×2 blocks stacked under the first two; 900×1673 now). The shop
   shows packs two to a row.
 - **Legendary powers** (a skin's `"power"`, `Skins.POWERS`, `POWER_COOLDOWN` 15 s, in `player.gd`
   under "Legendary skin powers"): `fire` (Dragon): C / gamepad Y / a touch fire button shoots
@@ -57,7 +57,9 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   (Velociraptor, Dino Pack): 8 s of `player.reveals_hidden()`, which `magma_block.gd` (full glow),
   `vanish_block.gd` (fully shown) and `fake_wall.gd` (see-through with an orange outline) check. `spin`
   (the Dino Pack's epic T. Rex, the only epic with a power; 0.5 s, 6 s cooldown): `level.slam_near` within
-  `SPIN_REACH` every frame. The HUD shows a power badge with the seconds left.
+  `SPIN_REACH` every frame. `soul` (Skullrun, the Video Game Pack's legendary; 6 s): `_speed` × `SOUL_SPEED` (1.5)
+  and `player._soul_pull` flies every gem (group `soul_gem`) within `SOUL_REACH` (10 tiles) to the skull.
+  The Video Game Pack's skins are original skull homages to popular games: no copied art, logos or names. The HUD shows a power badge with the seconds left.
 - **Pets** (shop → PETS; `scripts/pets.gd` `PETS`, `PACK` 300 gems; art `scripts/pet_art.gd`, pixel art on
   `PixelSkins.Canvas`, feet at (0, 0), facing right; in levels `scripts/objects/pet.gd`, added by `level._add_pet()`):
   open the pack (`Game.open_pet_pack`, `"chance"` %) → `got_pets`; pay `"cost"` to activate (`activate_pet`) →
