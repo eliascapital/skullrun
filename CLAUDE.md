@@ -724,6 +724,26 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   `ideas/reply/<friend code>`; the player's game verifies them, shows them in gold under that idea, banners
   "THE OWNER REPLIED TO YOUR IDEA!", and the title button shows `unread_replies`.
 
+### LEVEL SHARE (title screen → CREATE → SHARE / LEVEL SHARE)
+- `Share` autoload (`scripts/level_share.gd`), screen `scenes/level_share.tscn` (`scripts/ui/level_share_menu.gd`),
+  saved in `user://skullrun_share.cfg`; fetched levels in `user://shared_levels/<CODE>.txt`. Rides on `Chat`'s MQTT
+  connection (`Chat._start` adds `Share.topics()`, `_on_message` hands `share/...` to `Share.on_message`, payloads up to
+  `MAX_PAYLOAD`; `Chat.watch(topic)` subscribes on the fly, which is how a code is fetched: the retained level arrives).
+- SHARE (My Levels row) → `share_level(path)`: `clean_level()` (known map chars, no `NOT_SHARED` story chars, size caps,
+  `Ideas.check_words` on name/banner/signs, needs `P` and `E`), a 6-char code (`Chat.CODE_CHARS`) kept per path in `mine`
+  (sharing again updates the same code), retained `share/lvl/<CODE>` (deflated + base64) and `share/info/<CODE>`; all of
+  `mine` is re-sent on every connect. Playing: `Game.play_shared(path)` = `"custom"` mode with `Game.shared_play`
+  (BACK goes to LEVEL SHARE, no Master Builder, no gems). LIKE (level-complete screen and the list) = retained
+  `share/like/<CODE>/<friend code>`; makers watch their own codes' likes, the owner watches all.
+- Kid-safe by design: no browsing other players' levels; only a code you were given or the TOP LEVEL.
+- TOP LEVEL: the owner (owner code) sees ALL shared levels (most liked first), must PLAY one before PICK
+  (`pick_top`): signed retained `share/top` with the last `KEEP_TOP` picks and the newest pick's level itself (checked by
+  hash), so nobody can swap it. "OF THE WEEK" while under 7 days old; the owner gets a reminder after that. The maker's game
+  (`who` = `Ideas.who_of(code)`) shows a banner and bumps stat `top_level` (achievement "Top Level!", 300 gems; `shared`
+  → "Sharing Is Caring", 50: my picks, not the owner's).
+- Limit: anyone can publish to a public MQTT topic, so a code's level could be overwritten by someone who knows the code
+  (the TOP LEVEL can't: it's signed). Tests: same as IDEAS (local aedes broker, test owner key).
+
 ### The level editor (title screen → CREATE)
 - `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /
   PLAY / EDIT / DELETE. They're text files in `Game.MY_LEVELS_DIR` (`user://my_levels/level_NNN.txt`),

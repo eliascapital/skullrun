@@ -322,7 +322,7 @@ func _build_pause(root: Control) -> void:
 		var friend := UI.make_button("GO TO A FRIEND")
 		friend.pressed.connect(func(): friend_requested.emit())
 		box.add_child(friend)
-	var menu := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "MAIN MENU")
+	var menu := UI.make_button(_custom_word() if custom else _leave_word() if race else "MAIN MENU")
 	menu.pressed.connect(func(): menu_requested.emit())
 	box.add_child(menu)
 	var music := UI.make_button(_music_word())
@@ -335,6 +335,10 @@ func _build_pause(root: Control) -> void:
 		var move := UI.make_button("MOVE TOUCH BUTTONS")
 		move.pressed.connect(_move_controls)
 		box.add_child(move)
+
+
+func _custom_word() -> String:
+	return "BACK TO LEVEL SHARE" if Game.shared_play else "BACK TO EDITOR"
 
 
 func _music_word() -> String:
@@ -390,7 +394,7 @@ func _build_exit_confirm(root: Control) -> void:
 	elif Game.mode == "rush":
 		why = "You'll go back to the main menu\nand your boss rush will end."
 	elif custom:
-		why = "You'll go back to the level editor."
+		why = "You'll go back to LEVEL SHARE." if Game.shared_play else "You'll go back to the level editor."
 	elif coop:
 		why = "You'll leave the game\nand your team will play on without you."
 	elif race:
@@ -399,7 +403,7 @@ func _build_exit_confirm(root: Control) -> void:
 	_exit_first = UI.make_button("KEEP PLAYING", true)
 	_exit_first.pressed.connect(show_exit_confirm.bind(false))
 	box.add_child(_exit_first)
-	var leave := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "MAIN MENU")
+	var leave := UI.make_button(_custom_word() if custom else _leave_word() if race else "MAIN MENU")
 	leave.pressed.connect(func(): menu_requested.emit())
 	box.add_child(leave)
 
@@ -447,9 +451,19 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	var retry := UI.make_button("PLAY AGAIN", is_last and not custom)
 	retry.pressed.connect(func(): restart_requested.emit())
 	if custom:
-		first = UI.make_button("BACK TO EDITOR", true)
+		first = UI.make_button(_custom_word(), true)
 		first.pressed.connect(func(): menu_requested.emit())
 		_complete_box.add_child(first)
+	var code := Game.custom_path.get_file().get_basename()
+	if custom and Game.shared_play and Share.played.has(code):
+		# LEVEL SHARE: like the level you just played (the owner sees the likes)
+		var like := UI.make_button("", false)
+		var show_like := func(): like.text = "YOU LIKE IT!" if Share.played[code]["liked"] else "LIKE THIS LEVEL"
+		show_like.call()
+		like.pressed.connect(func():
+			Share.like(code, not Share.played[code]["liked"])
+			show_like.call())
+		_complete_box.add_child(like)
 	_complete_box.add_child(retry)
 	var menu := UI.make_button("MAIN MENU")
 	menu.visible = not custom

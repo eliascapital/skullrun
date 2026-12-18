@@ -1553,6 +1553,9 @@ func open_builder() -> void:
 	if iron:
 		hud.show_banner("No building in IRON HEART!", 1.4, 24)
 		return
+	if Game.mode == "custom" and Game.shared_play:
+		hud.show_banner("No building in shared levels!", 1.4, 24)
+		return
 	if Game.mode == "custom":
 		Game.open_editor(Game.custom_path)
 		return

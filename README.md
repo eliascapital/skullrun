@@ -385,6 +385,13 @@ Your levels are saved as you build them, as text files in the same format as the
 The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pictures are in
 [`scripts/ui/editor_icons.gd`](scripts/ui/editor_icons.gd).
 
+**LEVEL SHARE**: press **SHARE** next to one of your levels to get a 6-letter code (press it again
+after you change the level to send the new version under the same code). Friends type the code in
+**LEVEL SHARE** (the button at the bottom of MY LEVELS) to play it, and can **LIKE** it. Every week
+the owner picks a **TOP LEVEL** that every player sees there. There's no way to browse strangers'
+levels: only a code you were given, or the TOP LEVEL. It runs over the same public servers as
+FRIENDS chat ([`scripts/level_share.gd`](scripts/level_share.gd)).
+
 ## Editing the game
 
 * **Title-screen text**: change `GAME_TITLE`, `TAGLINE` and `DESCRIPTION` at the top
