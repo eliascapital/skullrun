@@ -170,7 +170,8 @@ code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Music is the exception: elia
 `assets/music/` (converted from his WAV/MP3s, loudness evened out to about -14 LUFS), played by the
 `Music` autoload (`scripts/music.gd`): `base` everywhere, and a boss's track while its boss bar shows
 (`BOSS_TRACKS`, matched by the bar's name: Mortis, Alethea, Jett; a new boss track goes there).
-Tracks cross-fade and carry on where they stopped. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
+Tracks cross-fade and carry on where they stopped. The music players use `PLAYBACK_TYPE_STREAM`: Godot 4.3's web default ("sample") unpacks a whole
+track into browser memory (~70 MB a track, plus ~70 MB of JS heap), which crashed Chrome ("Aw, Snap!"); keep long sounds streamed. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
 title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat).
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
