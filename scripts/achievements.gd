@@ -122,6 +122,14 @@ const LIST := [
 		"icon": "iron", "gems": 150, "goal": ["iron_hearts", 1], "at": Vector2(1, 16)},
 	{"id": "iron_all", "parent": "iron_1", "name": "Heart of Steel", "text": "Beat every boss in one IRON HEART rush.",
 		"icon": "iron", "gems": 500, "goal": ["iron_bosses", -1], "at": Vector2(2, 16)},
+
+	# BATTLE PASS (the most tiers reached in one month)
+	{"id": "pass_5", "parent": "first_level", "name": "Star Catcher", "text": "Reach tier 5 of a BATTLE PASS.",
+		"icon": "star", "gems": 50, "goal": ["bp_tier", 5], "at": Vector2(1, 17)},
+	{"id": "pass_10", "parent": "pass_5", "name": "Pass Climber", "text": "Reach tier 10 of a BATTLE PASS.",
+		"icon": "star", "gems": 150, "goal": ["bp_tier", 10], "at": Vector2(2, 17)},
+	{"id": "pass_20", "parent": "pass_10", "name": "Pass Master", "text": "Finish a whole BATTLE PASS (tier 20) in one month.",
+		"icon": "star", "gems": 350, "goal": ["bp_tier", 20], "at": Vector2(3, 17)},
 ]
 
 ## Achievements with this many gems or more get the big, spiky frame.
@@ -273,6 +281,12 @@ static func draw_icon(ci: CanvasItem, kind: String, c: Vector2, r: float, lit: b
 			ci.draw_line(c + Vector2(-r * 0.2, r * 0.5), c + Vector2(r * 0.2, r * 0.5), gold, r * 0.22)
 			ci.draw_circle(c + Vector2(-r * 0.5, -r * 0.12), r * 0.07, dark)
 			ci.draw_circle(c + Vector2(r * 0.3, -r * 0.12), r * 0.07, dark)
+		"star":
+			var pts := PackedVector2Array()
+			for i in 10:
+				var a := i * PI / 5.0 - PI * 0.5
+				pts.append(c + Vector2(cos(a), sin(a)) * r * (0.85 if i % 2 == 0 else 0.38))
+			ci.draw_colored_polygon(pts, gold)
 		"hammer":
 			ci.draw_line(c + Vector2(-r * 0.55, r * 0.75), c + Vector2(r * 0.25, -r * 0.2), Color("a07850") if lit else bone, r * 0.18)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.05, -r * 0.75), c + Vector2(r * 0.85, r * 0.0),

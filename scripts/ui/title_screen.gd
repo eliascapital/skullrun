@@ -31,6 +31,7 @@ var _wheel_layer: DailyWheel
 var _spin_button: Button
 var _spin_icon: DailyWheel.Icon
 var _trophy_button: Button  # ACHIEVEMENTS, top left
+var _pass_button: Button  # BATTLE PASS, under it
 var _typed := ""  # letters typed on the title screen, to catch the secret code
 var _time := 0.0
 
@@ -127,6 +128,7 @@ func _ready() -> void:
 	_build_credits_button()
 	_build_friends_button()
 	_build_ideas_button()
+	_build_pass_button()
 	if str(Game.current_skin().get("id", "")) == "team_calvin":
 		_build_studio_button()
 	_build_help()
@@ -142,6 +144,9 @@ func _ready() -> void:
 	if Game.world_news >= 0:
 		_show_world_news(Game.world_news)
 		Game.world_news = -1
+	elif not Game.season_news.is_empty():
+		_show_season_news(Game.season_news)
+		Game.season_news = {}
 
 
 ## "NEW WORLD UNLOCKED! SHADOW REALM", after the choice at the end of the classic levels.
@@ -198,6 +203,8 @@ func _process(delta: float) -> void:
 	# ACHIEVEMENTS glows too while there are gems to claim
 	if _trophy_button.has_meta("ready"):
 		_trophy_button.add_theme_color_override("font_color", Config.COLOR_GOLD.lerp(Color.WHITE, glow * 0.5))
+	if _pass_button.has_meta("ready"):
+		_pass_button.add_theme_color_override("font_color", Config.COLOR_GOLD.lerp(Color.WHITE, glow * 0.5))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -272,7 +279,72 @@ func _build_trophy_button() -> void:
 	add_child(_trophy_button)
 
 
-## PIXEL STUDIO, top left under ACHIEVEMENTS, only while wearing Calvin the Comic.
+## BATTLE PASS, top left under ACHIEVEMENTS (scripts/ui/battle_pass_menu.gd),
+## in this month's colour, with how many rewards are ready to claim.
+func _build_pass_button() -> void:
+	Game.check_season()
+	var ready := Game.season_claimable_count()
+	var col: Color = Game.BattlePass.info(Game.bp_season)["color"]
+	_pass_button = UI.make_button("BATTLE PASS" if ready == 0 else "BATTLE PASS (%d)" % ready, false, 200)
+	_pass_button.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(col, 0.7 if ready > 0 else 0.4)))
+	_pass_button.add_theme_color_override("font_color", col)
+	_pass_button.add_theme_font_size_override("font_size", 18)
+	_pass_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_pass_button.offset_left = 16
+	_pass_button.offset_right = 236
+	_pass_button.offset_top = 72
+	_pass_button.offset_bottom = 120
+	if ready > 0:
+		_pass_button.set_meta("ready", true)
+	_pass_button.pressed.connect(Game.goto_battle_pass)
+	add_child(_pass_button)
+
+
+## Last month's pass ended with rewards you hadn't claimed: they were given
+## to you at the switch (Game.check_season), so say what you got.
+func _show_season_news(news: Dictionary) -> void:
+	var layer := ColorRect.new()
+	layer.color = Color(0, 0, 0, 0.82)
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	var center := UI.make_center()
+	layer.add_child(center)
+	var panel := UI.make_panel(520)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	box.add_child(UI.make_title("A NEW BATTLE PASS!", 44))
+	var old: Dictionary = Game.BattlePass.info(str(news["season"]))
+	var lines := ["%s is over. You still had rewards to claim, so here they are:" % old["name"]]
+	if int(news["gems"]) > 0:
+		lines.append("+%s gems" % Skins.format_gems(int(news["gems"])))
+	for id in news["skins"]:
+		lines.append("the %s skin" % Skins.find(id).get("name", ""))
+	if int(news["packs"]) > 0:
+		lines.append("%d free pack%s (look in the shop's BOUGHT and PETS tabs)" % [news["packs"], "" if news["packs"] == 1 else "s"])
+	var now: Dictionary = Game.BattlePass.info(Game.bp_season)
+	lines.append("\nNow it's %s, with new skins to win!" % now["name"])
+	var text := UI.make_label("\n".join(lines), 17, Config.COLOR_BONE)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(text)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var go := UI.make_button("SEE THE PASS", true, 200)
+	go.pressed.connect(Game.goto_battle_pass)
+	row.add_child(go)
+	var later := UI.make_button("LATER", false, 150)
+	later.pressed.connect(func():
+		layer.queue_free()
+		_play_button.grab_focus())
+	row.add_child(later)
+	Sfx.play("unlock")
+	go.grab_focus()
+
+
+## PIXEL STUDIO, top left under BATTLE PASS, only while wearing Calvin the Comic.
 func _build_studio_button() -> void:
 	var b := UI.make_button("PIXEL STUDIO", false, 200)
 	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color("ffe14d", 0.7)))
@@ -281,8 +353,8 @@ func _build_studio_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	b.offset_left = 16
 	b.offset_right = 236
-	b.offset_top = 72
-	b.offset_bottom = 120
+	b.offset_top = 128
+	b.offset_bottom = 176
 	b.pressed.connect(Game.goto_pixel_studio)
 	add_child(b)
 

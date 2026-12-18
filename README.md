@@ -402,6 +402,12 @@ The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pi
 * **Daily spin**: the **DAILY SPIN** button (top right of the title screen) turns a prize wheel
   once a day (by the player's own clock): 10 to 100 gems, or (3% of spins) a free pack.
   The slices and chances are `Game.WHEEL`; on average it's about 45 gems a day.
+* **Battle Pass**: the **BATTLE PASS** button (top left of the title screen) is a free reward
+  track that changes every month (by the player's own clock). Playing earns stars (levels, with
+  more for better ranks and a bonus for the first level of the day; the daily spin, HORDE waves,
+  IRON HEART and races); every 75 stars opens one of 20 rewards: 850 gems in all, a free skin
+  pack, a free pet pack, and two skins you can only get from that month's pass (24 in all, one
+  pair per month). Unclaimed rewards are given when the month ends. `scripts/battle_pass.gd`.
 * **Friends**: the **FRIENDS** button (top right of the title screen) shows your friend code;
   add friends by theirs, and chat once they say yes (friends only: strangers can only send a
   request; MUTE and BLOCK). New messages slide down at the top of the screen like a phone's text
