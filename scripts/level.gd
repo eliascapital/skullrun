@@ -69,6 +69,8 @@ const SpiderEgg = preload("res://scripts/objects/spider_egg.gd")
 const BlackWidow = preload("res://scripts/objects/black_widow.gd")
 const Spider = preload("res://scripts/objects/spider.gd")
 const SwitchBlocks = preload("res://scripts/objects/switch_blocks.gd")
+const GlitchBlocks = preload("res://scripts/objects/glitch_blocks.gd")
+const EditGod = preload("res://scripts/objects/edit_god.gd")
 const Lever = preload("res://scripts/objects/lever.gd")
 const Cog = preload("res://scripts/objects/cog.gd")
 const Watcher = preload("res://scripts/objects/watcher.gd")
@@ -118,6 +120,7 @@ var stalactites: Array = []
 var fake_walls: Node2D
 var vanish_blocks: Node2D
 var switch_blocks: SwitchBlocks  # red `{` and blue `}` blocks, flipped by levers `/`
+var glitch_blocks: GlitchBlocks  # `,` blocks that blink on and off on one rhythm
 var cogs: Array = []
 var cages: Array = []  # baby unicorns locked up in the Reaper's castle (level 50)
 var cracked := {}  # Vector2i cell -> cracked block
@@ -330,6 +333,8 @@ func is_solid_at(world_pos: Vector2) -> bool:
 	var c: String = (grid[y] as String)[x]
 	if c == "{" or c == "}":
 		return switch_blocks != null and switch_blocks.is_on(c)
+	if c == ",":
+		return glitch_blocks != null and glitch_blocks.on
 	return c == "#" or c == "-" or c == "X" or c == "I" or c == "H" or c == "m" or c == "?" or c == "=" or c == "*"
 
 
@@ -495,6 +500,12 @@ func _build_objects() -> Vector2:
 			switch_blocks.grid = grid
 			add_child(switch_blocks)
 			break
+	for row in grid:
+		if (row as String).contains(","):
+			glitch_blocks = GlitchBlocks.new()
+			glitch_blocks.grid = grid
+			add_child(glitch_blocks)
+			break
 	var warps := {}  # letter -> portals
 	var chase_from := -1.0
 	var chase_to := -1.0
@@ -533,7 +544,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_":
+				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_", "`":
 					boss_home = center
 					if c == "K":
 						boss = BoneKing.new()
@@ -555,6 +566,10 @@ func _build_objects() -> Vector2:
 						boss = William.new()
 						boss.position = center + Vector2(0, 16.0)
 						boss_name = William.BOSS_NAME
+					elif c == "`":
+						boss = EditGod.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = EditGod.BOSS_NAME
 					elif c == "(":
 						boss = PhantomRider.new()
 						boss.position = center + Vector2(0, 16.0)
@@ -978,6 +993,8 @@ func _build_player(start: Vector2) -> void:
 		sd.player = player
 	for cg in cogs:
 		cg.player = player
+	if glitch_blocks:
+		glitch_blocks.player = player
 	if switch_blocks:
 		switch_blocks.player = player
 		player.respawned.connect(switch_blocks.restore)
@@ -1205,13 +1222,12 @@ func _on_boss_defeated() -> void:
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## True on the last level of a world with another world after it (level 80),
-## played for real: beating its boss ends the world with a choice.
+## True on the level that opens another world (classic level 80, William),
+## played for real: beating its boss ends with a choice.
 func _ends_world() -> bool:
 	if race or not (Game.mode == "classic" or Game.mode == "builder"):
 		return false
-	var w := Game.world_of(Game.current_level)
-	return w + 1 < Game.world_count() and Game.current_level == Game.world_first(w + 1) - 1
+	return Game.world_gated_by(Game.current_level) > 0
 
 
 ## The skull looks at the way out and at a dark portal, then it all goes black
@@ -1230,7 +1246,7 @@ func _start_world_choice() -> void:
 
 func _finish_world() -> void:
 	running = false
-	var next := Game.world_of(Game.current_level) + 1
+	var next := Game.world_gated_by(Game.current_level)
 	var was_open := Game.world_unlocked(next)
 	Game.complete_level(Game.current_level, time, gems, deaths, total_gems)
 	if not was_open and Game.world_unlocked(next):

@@ -96,7 +96,7 @@ func _fill_grid() -> Button:
 
 
 func _level_button(i: int) -> Button:
-	var locked := i >= Game.unlocked
+	var locked := not Game.is_unlocked(i)
 	var b := UI.make_button("", i == Game.continue_level() and not locked, 160)
 	b.custom_minimum_size = Vector2(168, 104)
 	b.disabled = locked
@@ -124,7 +124,7 @@ func _level_button(i: int) -> Button:
 
 
 func _button_text(i: int) -> String:
-	if i >= Game.unlocked:
+	if not Game.is_unlocked(i):
 		return "%d\nLOCKED" % Game.level_number(i)
 	var text := "%d\n%s" % [Game.level_number(i), Game.level_name(i)]
 	if Game.speedrun_menu:
