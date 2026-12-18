@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 80 levels, SHADOW REALM: 5 so far), nine bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 90 levels, SHADOW REALM: 10 so far), eleven bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(` and `_`)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_` and `` ` ``)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,7 +28,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Phantom Rider and the Skeleton Commander as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider and the Skeleton Commander as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -561,6 +561,33 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   pets' chips crack the effigy like other bosses' hearts. Level 80 has warp gates (portals `a`, `b`) before his arena,
   not a Reaper chase (elias: the chase is level 20's, keep it there only).
 
+### Levels 81–90 (theme `glitch`: the Edit God's half-built world, past William the normal way)
+- Theme `glitch`: dark blue editor tiles with a glowing grid line and cyan tops (`"style": "grid"`,
+  `TileChunk._draw_grid_block`, rects only), pink static `~`, no moon, scenery `glitch` (a faint grid and floating
+  palette panels far off; giant cursor arrows, half-drawn blocks and loose pixels near). 2-row ceiling, floor at
+  row 18. The levels remix old worlds' things (flame jets, ice, witches, trolls, vanishing blocks, keys, spiders,
+  levers, watchers) with glitch blocks. Levels were laid out with a small python generator (40-wide blocks).
+- `,` glitch block (`glitch_blocks.gd`, one node for all of them, like `switch_blocks.gd`, `level.glitch_blocks`):
+  every glitch block blinks on one shared rhythm, `CYCLE` 4 s: solid for `ON_TIME` 2.4 s (flickering for the last
+  `WARN` 0.7 s), then gone (a dotted outline). One collision shape per run; one that comes back with the skull
+  inside waits until it's out. `level.is_solid_at` follows `on`. Bridges are flush with the floor over a 1-row
+  static pit (`.` at row 18, `~` at row 19). `check_level.py`/`s_times.py` count them as solid (wait for them).
+- `` ` `` the Edit God (`edit_god.gd`, `draw_edit_god`, `draw_cursor_crown`). elias's idea: he changes into any boss
+  and uses their powers, 6 stages "normal, angry and insane" (Claude's reading: one stage per hit, 1-2 NORMAL,
+  3-4 ANGRY, 5-6 INSANE; `STAGES`). `position` = the bottom of his robe on the floor; `_lift` floats him, `_hop`
+  for hops/leaps. He copies a boss (`FORMS`: name, two moves, lift, body box) by drawing it with that boss's own
+  `static func draw_*` on a child node (`_body`, so their own transforms work; `BoneKing.draw_bone_king` was split
+  out of bone_king.gd for this) under a little cursor crown (`_over`), and its moves reuse the bosses' projectile
+  scripts (boss_bone, soul_bolt/soul_rain, clown_prop pies, sickle, boss_shockwave, unicorn_star, zombie_head,
+  goliath_web, hyper_beam (needs `eye_point()`), shadow_orb, reaper_skull, grave_hand; William's pull is
+  `player.drift`). A round (`_make_round`): 2 copies × 2 moves (normal), 3 × 2 (angry), 5-6 single moves from
+  different copies (insane), then his own DELETE (a selection box over the floor round the skull, 6×4 tiles, two
+  when insane: grows, flashes, hurts for 0.3 s) → CRASH (`CRASH_TIME` 2.8/2.4/2.0 s, ERROR on his screen): the only
+  stompable state. MORPH (glitchy swap, `MORPH_TIME`) between looks, MOVE = cut and paste (fade out, pop up across
+  the arena). Landing on him any other time bounces you off; charges/zooms (`_hot`) just hurt. Each hit → HURT →
+  SHIFT (a banner: stage n, ANGRY at 4 HP, INSANE at 2). Arena like level 90's: 32 wide, ceiling 16 up. A test
+  fight hitting him at every crash took ~130 s (`BOSS_TIME` 130).
+
 ### Worlds (title screen → WORLDS: CLASSIC or SHADOW REALM) and the Shadow Realm (theme `shadow`)
 - elias: the Shadow Realm is NOT levels 81+: it's its own world, picked with the WORLDS button on the home
   screen, with its own level numbers (1, 2, 3...) and level menu. Files: classic levels in `levels/level_XX.txt`,
@@ -570,9 +597,15 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   `world_end(w)`, `world_unlocked(w)` (= `unlocked > world_first(w)`), `world_label(w)`, `level_number(i)` (1-based
   inside its world), `level_tag(i)` ("12" or "S3", used by the multiplayer lobby). `Game.world` is the picked world
   (saved in `[settings]` "world"; `set_world`); the level menu, PLAY/CONTINUE and `next_level` stay inside it
-  (`is_last_level` = last of its world). **Adding classic levels moves every Shadow Realm index**: saves would then
-  need a migration (shift `best_times` keys and `unlocked` past the old classic count).
-- Beating the boss of a world's last level (`level._ends_world()`: classic/builder mode only) plays
+  (`is_last_level` = last of its world). **Adding classic levels moves every Shadow Realm index**: the save keeps
+  `classic_count`, and `Game._load_opened` shifts `best_times`/`best_gems` keys and the `flawless`/`all_gems` stat
+  lists past the old count by the number of new levels, so nothing else is needed.
+- Progress is per world: `Game.opened[w]` = how many of world w's levels you can play (0 = locked; saved as
+  `opened`, older saves' single `unlocked` count is moved over). Use `Game.is_unlocked(i)`, `world_unlocked(w)`,
+  `open_count(w)`, `has_progress()`, never a global count. A world opens when its `"gate"` (in `Game.WORLDS`: the
+  CLASSIC level number, 80 for the Shadow Realm) is beaten; CLASSIC goes on after the gate the normal way. On load,
+  every beaten level opens the next one (so new levels after your last one open) and a used code opens everything.
+- Beating the boss of a world's gate level (`level._ends_world()` = `Game.world_gated_by()`, level 80; classic/builder mode only) plays
   `world_choice.gd` instead of opening the way out: the skull looks at the exit ("the normal way") and
   a `shadow_portal.gd` mirrored across the boss's cell (`level.boss_home`), fade to black, "You are
   faced with a choice...", then `level._finish_world()` calls `complete_level` and goes to the title
@@ -738,7 +771,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BUILD paints the brush, a press on a placed object drags it (dropping it on the palette deletes it,
   a tap on a sign edits its words), ERASE, MOVE pans (right/middle drag, arrows/WASD, wheel zoom too).
   Every stroke is one undo step (a snapshot of the grid and settings) and saves the file. Rules kept by
-  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p`), one `Y`/`Z`, two
+  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p ( `` ` ``), one `Y`/`Z`, two
   portals per letter, signs numbered 1-9. Building near the right end adds 20 columns; SETTINGS
   changes name, theme, abilities, height (20-40, rows added at the top) and the start banner.
 - PLAY saves, keeps the camera in `Game.editor_view`, and calls `Game.play_custom()`: `Game.mode` is
