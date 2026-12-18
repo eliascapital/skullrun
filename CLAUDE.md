@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p` and `(`)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(` and `_`)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,7 +28,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon and the Phantom Rider as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Phantom Rider and the Skeleton Commander as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -595,6 +595,18 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   (2 passes furious) → CRASH → DISMOUNTED (the only stompable state, `_rider` is where he sits) → REMOUNT.
   TROT moves him away from a skull within 5 tiles first. Landing on him while he rides bounces you off.
   A test fight with a stomp at every chance takes ~114 s (`BOSS_TIME` 100 in `s_times.py`).
+- Shadow Realm levels 6-10 (still theme `shadow`): the Skeleton Commander's army. In a `"dark"` theme every map
+  `S` skeleton and `D` guard gets a weird colour (`level._weird_colour`, from `SkeletonCommander.WEIRD`): their `glow`
+  tints them (`modulate`) and gives them a small `light()`. Level 9 is the army marching (riders, guards, shades).
+- `_` the Skeleton Commander (`skeleton_commander.gd`, `draw_commander`; elias's idea: summons lots of skeletons and
+  guards in all the weird colours, plus other cool attacks of my design). A Node2D, `position` = his feet. Arena ~30 wide,
+  ceiling 10+ up (`_top_y` is found for the arrows). 6 HP, `FURY_AT` 3. Rounds of RALLY (horn: skeletons with `chase`
+  `rise_up`, max `MAX_SKELETONS`), GUARDS (2 guards `rise()` beside the skull, max `MAX_GUARDS`), VOLLEY (red floor marks,
+  then `ShadowOrb` look `arrow`s fall from the ceiling; furious: 2 volleys) and SPIKES (a line of bone spikes running
+  along the floor, drawn and checked by the boss itself; furious: 2 lines), shuffled, then WINDUP → CHARGE (furious: 3
+  passes, so he crashes on the side he charged at first) → DAZED (the only stompable state). Landing on him otherwise
+  bounces you off. Every soldier is a `boss_projectile`, cleared on a hit. A bot fight with a stomp at every chance took
+  ~94 s (`BOSS_TIME` 90).
 
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then

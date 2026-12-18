@@ -5,6 +5,7 @@ extends Area2D
 ##   look "orb":   a purple ball with a dark middle
 ##   look "spike": a sharp white-violet spike pointing the way it flies
 ##   look "bolt":  a short white streak that fades out after `max_dist`
+##   look "arrow": a bone arrow with coloured feathers (the Skeleton Commander's volley)
 
 const Shapes = preload("res://scripts/shapes.gd")
 
@@ -84,6 +85,16 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([d * radius * 1.6, n * radius * 0.25 - d * radius * 0.4,
 				-n * radius * 0.25 - d * radius * 0.4]), Color(1, 0.95, 1))
 			draw_line(-d * radius, -d * radius * 2.6, Color(color, 0.4), 3.0)
+		"arrow":
+			var da := velocity.normalized() if velocity.length() > 1.0 else Vector2.DOWN
+			var na := Vector2(-da.y, da.x)
+			draw_line(-da * radius * 2.6, da * radius * 0.8, Color("e8e0cc"), 2.5)
+			draw_colored_polygon(PackedVector2Array([da * radius * 1.6, da * radius * 0.5 + na * 4.0,
+				da * radius * 0.5 - na * 4.0]), Color("f4efe0"))
+			for sd in [-1.0, 1.0]:
+				draw_colored_polygon(PackedVector2Array([-da * radius * 1.6, -da * radius * 2.8 + na * sd * 5.0,
+					-da * radius * 2.4]), color)
+			draw_line(-da * radius * 4.0, -da * radius * 2.6, Color(color, 0.35), 3.0)
 		"bolt":
 			var d2 := velocity.normalized() if velocity.length() > 1.0 else Vector2.RIGHT
 			var k := 1.0

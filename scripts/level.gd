@@ -50,6 +50,7 @@ const ReaperBoss = preload("res://scripts/objects/reaper_boss.gd")
 const WorldChoice = preload("res://scripts/objects/world_choice.gd")
 const Darkness = preload("res://scripts/darkness.gd")
 const PhantomRider = preload("res://scripts/objects/phantom_rider.gd")
+const SkeletonCommander = preload("res://scripts/objects/skeleton_commander.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
 const Griselda = preload("res://scripts/objects/griselda.gd")
@@ -521,7 +522,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n", "j", "p", "(":
+				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_":
 					boss_home = center
 					if c == "K":
 						boss = BoneKing.new()
@@ -547,6 +548,10 @@ func _build_objects() -> Vector2:
 						boss = PhantomRider.new()
 						boss.position = center + Vector2(0, 16.0)
 						boss_name = PhantomRider.BOSS_NAME
+					elif c == "_":
+						boss = SkeletonCommander.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = SkeletonCommander.BOSS_NAME
 					elif c == "j":
 						boss = KingGoliath.new()
 						boss.position = center + Vector2(0, 16.0)
@@ -651,6 +656,7 @@ func _build_objects() -> Vector2:
 					var sk := Skeleton.new()
 					sk.position = center
 					sk.is_solid = is_solid_at
+					sk.glow = _weird_colour(x, y)
 					objects.add_child(sk)
 				"X":
 					var cb := CrumbleBlock.new()
@@ -683,6 +689,7 @@ func _build_objects() -> Vector2:
 				"D":
 					var sg := SkeletonGuard.new()
 					sg.position = center
+					sg.glow = _weird_colour(x, y)
 					objects.add_child(sg)
 					guards.append(sg)
 				"m":
@@ -897,6 +904,14 @@ func _flame_length(x: int, y: int, run: int, dir: float) -> int:
 
 
 ## How far a sideways flame `|` reaches before something solid (at most FlameJet.MAX_TILES).
+## In the dark (the Shadow Realm) skeletons and guards are the Skeleton
+## Commander's soldiers: they come in weird colours and glow a little.
+func _weird_colour(x: int, y: int) -> Color:
+	if not colors.get("dark", false):
+		return Color(0, 0, 0, 0)
+	return SkeletonCommander.WEIRD[(x * 7 + y * 3) % SkeletonCommander.WEIRD.size()]
+
+
 func _side_flame_length(x: int, y: int, side: float) -> int:
 	var n := 1
 	while n < FlameJet.MAX_TILES:

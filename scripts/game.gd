@@ -160,7 +160,7 @@ const WORLDS := [
 	{"name": "CLASSIC", "dir": Config.LEVELS_DIR, "color": Color("e63946"),
 		"text": "Escape the Reaper,\nall the way down to\nWilliam the Warp Demon!"},
 	{"name": "SHADOW REALM", "dir": "res://levels/shadow", "color": Color("a855ff"),
-		"text": "So dark you only see\na little way... and the\nPhantom Rider waits!"},
+		"text": "So dark you only see\na little way... and an\narmy of skeletons waits!"},
 ]
 var _world_firsts: Array = []  # each world's first index in level_paths
 ## The world the PLAY button and the level menu are on (saved in [settings]).

@@ -26,10 +26,15 @@ var _t := 0.0
 var _dead := false
 var _grace := 0.0  # can't hurt the skull yet (just fell off a horse)
 var _hitbox: Area2D
+## A weird colour (the Skeleton Commander's soldiers, Shadow Realm skeletons):
+## tints it and makes it glow a little in the dark. Alpha 0 = a plain skeleton.
+var glow := Color(0, 0, 0, 0)
 
 
 func _ready() -> void:
 	add_to_group("zombie_food")
+	if glow.a > 0.0:
+		modulate = Color(glow.r, glow.g, glow.b).lerp(Color.WHITE, 0.25)
 	collision_layer = 0
 	collision_mask = 1
 	var shape := CollisionShape2D.new()
@@ -92,6 +97,13 @@ func _physics_process(delta: float) -> void:
 				return
 			if _grace <= 0.0:
 				body.hurt()
+
+
+## Light in the Shadow Realm's darkness (scripts/darkness.gd): a coloured one glows.
+func light() -> Vector3:
+	if glow.a <= 0.0 or _dead:
+		return Vector3.ZERO
+	return Vector3(global_position.x, global_position.y - 6.0, 46.0)
 
 
 ## A horse rider whose horse was knocked out tumbles off and walks on.
