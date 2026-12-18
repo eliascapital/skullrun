@@ -14,10 +14,11 @@ extends Node2D
 ##   shifter  turns into an enemy and hypnotizes it: it joins your army
 ##            (Game.pet_army, scripts/objects/pet_ally.gd), which comes with you
 ##            to every level. Can't be beaten.
-##   cats     MJ and Moon: two cats, one node each (`cat` = which one). They
-##            wander round the skull on their own, run at enemies and swipe
-##            them; DOWN on the ground calls them back for CALL_TIME seconds.
-##            Can't be beaten.
+##   cats     MJ and Moon: two cats, one node each (`cat` = which one). Once
+##            the skull has started moving they roam the whole level, each
+##            running to its nearest enemy (anywhere) and swiping it; when
+##            no enemies are left they come back to the skull. DOWN on the
+##            ground calls them back for CALL_TIME seconds. Can't be beaten.
 ##   angel    floats over you in THE HORDE (the lives are in scripts/horde.gd).
 ##   the rest just follow you around (their buffs are in Game.pet_buff).
 ## Pets with "scared" run off when a boss fight starts. The dinosaur, the
@@ -39,8 +40,7 @@ const WOOL_MAX := 3
 const EAT_WAIT := 5.0  # the sheep's wait between meals
 const OVERHEAT := 0.35  # the robot's chance to overheat on each shot
 const BABY_MAX := 4
-const CAT_ROAM := 9 * T  # how far from the skull the cats wander
-const CAT_SEE := 7 * T  # how far a cat spots an enemy
+const CAT_RUN := 360.0  # how fast the cats run
 const CALL_TIME := 4.0  # seconds the cats stay by you after you call them
 
 var level: Node2D
@@ -74,8 +74,6 @@ var _babies: Array = []
 var _walk := 0.0
 var _size := 1.5
 var _called := 0.0
-var _roam := Vector2.INF
-var _roam_t := 0.0
 var _swipe_t := 0.0
 
 
@@ -153,7 +151,6 @@ func _physics_process(delta: float) -> void:
 	_hot -= delta
 	_say_t -= delta
 	_called -= delta
-	_roam_t -= delta
 	_swipe_t -= delta
 	for b in _beams:
 		b[2] += delta
@@ -187,7 +184,7 @@ func _physics_process(delta: float) -> void:
 		Sfx.play("squeak", 1.3)
 		return
 	# far away (a warp, a cannon): pop over to the skull
-	if global_position.distance_to(player.global_position) > 14 * T:
+	if global_position.distance_to(player.global_position) > 14 * T and (id != "cats" or _state != "hunt"):
 		level._puff(center(), Color(Pets.rarity_color(id), 0.8))
 		_snap()
 	_move(delta)
@@ -204,7 +201,7 @@ func _physics_process(delta: float) -> void:
 func _move(delta: float) -> void:
 	var goal := _target() if id != "cats" else _cat_spot()
 	if _state == "hunt":
-		if not is_instance_valid(_hunt) or _hunt.is_queued_for_deletion() or _state_t > 2.5:
+		if not is_instance_valid(_hunt) or _hunt.is_queued_for_deletion() or (_state_t > 2.5 and id != "cats"):
 			_state = "follow"
 			_hunt = null
 		else:
@@ -214,6 +211,8 @@ func _move(delta: float) -> void:
 				if g != INF:
 					goal.y = g
 	var speed := 330.0 if _state == "hunt" else 280.0
+	if id == "cats":
+		speed = CAT_RUN
 	var d := goal - global_position
 	if absf(d.x) > 3.0:
 		face = signf(d.x)
@@ -403,27 +402,17 @@ func _lightning() -> void:
 # ---------------------------------------------------------------------
 #  MJ and Moon: two cats that go where they like and swipe at enemies
 # ---------------------------------------------------------------------
-## Where a cat is heading when it isn't chasing anything: by the skull if it
-## was called back, otherwise a spot of its own somewhere near the skull.
+## Where a cat is heading when it isn't chasing an enemy: the boss in a boss
+## fight, otherwise back by the skull.
 func _cat_spot() -> Vector2:
-	if _called > 0.0:
-		return _target()
 	var boss := fight_boss()
-	if boss:
+	if boss and _called <= 0.0:
 		var at: Vector2 = boss.global_position + Vector2((-1.0 if cat == data["pair"][0] else 1.0) * 20.0, 0)
 		var g := _ground_below(at + Vector2(0, -8), 6)
 		if g != INF:
 			at.y = g
 		return at
-	var feet: Vector2 = player.global_position + Vector2(0, 13)
-	if _roam == Vector2.INF or _roam_t <= 0.0 or _roam.distance_to(feet) > CAT_ROAM * 1.3:
-		var x := feet.x + randf_range(-CAT_ROAM, CAT_ROAM)
-		var g := _ground_below(Vector2(x, feet.y - 3 * T), 7)
-		_roam_t = randf_range(1.5, 4.0)
-		_roam = Vector2(x, g) if g != INF else Vector2.INF
-		if g == INF:
-			_roam_t = 0.2  # no floor there: try again soon
-	return _roam if _roam != Vector2.INF else _target()
+	return _target()
 
 
 func _cats() -> void:
@@ -435,7 +424,6 @@ func _cats() -> void:
 		_called = CALL_TIME
 		_hunt = null
 		_state = "follow"
-		_roam = Vector2.INF
 	if _state == "hunt" and is_instance_valid(_hunt) and _touching(_hunt, 12.0):
 		_swipe(_hunt.global_position)
 		level.smite(_hunt)
@@ -449,9 +437,11 @@ func _cats() -> void:
 		level.pet_hit_boss()
 		_cool = 1.2
 		return
-	if _state == "follow" and _called <= 0.0 and _cool <= 0.0:
-		var target := _nearest(CAT_SEE)
-		if target and target.global_position.distance_to(player.global_position) < CAT_ROAM + 3 * T:
+	# off across the level after the nearest enemy, once the skull has started
+	# moving (so the level isn't cleared before you play it)
+	if _state == "follow" and _called <= 0.0 and _cool <= 0.0 and player.has_moved:
+		var target := _nearest(INF)
+		if target:
 			_hunt = target
 			_state = "hunt"
 			_state_t = 0.0
