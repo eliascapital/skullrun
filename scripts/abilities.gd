@@ -35,6 +35,8 @@ const LIST := {
 		"cooldown": 15.0, "time": 8.0},
 	"spin": {"name": "Tail Spin", "how": "Press C to spin round and whack enemies next to you with your tail!",
 		"cooldown": 6.0, "time": 0.5},
+	"soul": {"name": "Soul Rush", "how": "Press C to burn with soul fire: run super fast for 6 seconds and soul gems fly to you!",
+		"cooldown": 15.0, "time": 6.0},
 	"morph": {"name": "Translutional Morph", "how": "Press B to pick who to turn into: any of the team (or back to Skull)!",
 		"cooldown": 1.0, "slot": 2},
 	"rain": {"name": "Skull Rain", "how": "Can't be hurt for 1 minute, and everything you touch is beaten. Even bosses!",
@@ -303,6 +305,16 @@ static func draw_icon(ci: CanvasItem, c: Vector2, s: float, id: String, a: float
 			ci.draw_arc(c, 7.0 * s, 0.0, 4.8, 16, Color(Color("5aa850"), a), 3.5 * s, true)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(7, -5) * s, c + Vector2(10, 1) * s,
 				c + Vector2(4, 0) * s]), Color(Color("5aa850"), a))
+		"soul":
+			# a soul gem with blue soul fire rushing up behind it
+			for i in 3:
+				var x := -5.0 + i * 5.0
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(x - 3, 2) * s, c + Vector2(x + 3, 2) * s,
+					c + Vector2(x, -10 + absf(x) * 0.4) * s]), Color(Color("39b6ff"), a))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5) * s, c + Vector2(5, 2) * s,
+				c + Vector2(0, 9) * s, c + Vector2(-5, 2) * s]), Color(Color("5ef2ff"), a))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -5) * s, c + Vector2(5, 2) * s,
+				c + Vector2(0, 2) * s]), Color(Color("d8fbff"), a))
 		"gnaw":
 			# two big beaver teeth and a bitten block
 			ci.draw_rect(Rect2(c + Vector2(1, -8) * s, Vector2(9, 16) * s), Color(Color("8a6a4a"), a))

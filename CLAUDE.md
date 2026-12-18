@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 90 levels, SHADOW REALM: 10 so far), eleven bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 100 levels, SHADOW REALM: 10 so far), twelve bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_` and `` ` ``)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` `` and `\`)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,20 +28,20 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider and the Skeleton Commander as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess and the Skeleton Commander as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
   card counts as one). Skins with a `"season"` go on the SEASONAL tab under that season's
-  heading (`SEASONS`: Thanksgiving and Christmas, 3 each, side by side; keep the tab 6 wide).
+  heading (`SEASONS`: Christmas, 3 skins; Thanksgiving is off sale (elias asked to delete it, its skins stay for owners)).
   When a season is over, set its "on sale" flag in `SEASONS` to false; never delete its skins
   (owners keep them on the BOUGHT tab, which lists every skin you own).
-- **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack, The Skullsons, Meme, Space, Robot and Dino Packs) can't be
+- **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack, The Skullsons, Meme, Space, Robot, Dino and Video Game Packs) can't be
   bought alone; opening the pack picks one by its `"chance"` (%, the owner gives these) and
   `"rarity"` (`RARITIES`, colours from the owner's slides). They're pixel art: an `"art"` painter
   in `scripts/pixel_skins.gd` (a small grid, head radius 8 px, shaded and outlined, cached as runs).
   Re-render `website/img/packs.webp` (every pack, names and chances, transparent, 900 wide; the
-  Meme, Space, Robot and Dino Packs are 4×2 blocks stacked under the first two; 900×1401 now). The shop
+  Meme, Space, Robot, Dino and Video Game Packs are 4×2 blocks stacked under the first two; 900×1673 now). The shop
   shows packs two to a row.
 - **Legendary powers** (a skin's `"power"`, `Skins.POWERS`, `POWER_COOLDOWN` 15 s, in `player.gd`
   under "Legendary skin powers"): `fire` (Dragon): C / gamepad Y / a touch fire button shoots
@@ -57,7 +57,9 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   (Velociraptor, Dino Pack): 8 s of `player.reveals_hidden()`, which `magma_block.gd` (full glow),
   `vanish_block.gd` (fully shown) and `fake_wall.gd` (see-through with an orange outline) check. `spin`
   (the Dino Pack's epic T. Rex, the only epic with a power; 0.5 s, 6 s cooldown): `level.slam_near` within
-  `SPIN_REACH` every frame. The HUD shows a power badge with the seconds left.
+  `SPIN_REACH` every frame. `soul` (Skullrun, the Video Game Pack's legendary; 6 s): `_speed` × `SOUL_SPEED` (1.5)
+  and `player._soul_pull` flies every gem (group `soul_gem`) within `SOUL_REACH` (10 tiles) to the skull.
+  The Video Game Pack's skins are original skull homages to popular games: no copied art, logos or names. The HUD shows a power badge with the seconds left.
 - **Pets** (shop → PETS; `scripts/pets.gd` `PETS`, `PACK` 300 gems; art `scripts/pet_art.gd`, pixel art on
   `PixelSkins.Canvas`, feet at (0, 0), facing right; in levels `scripts/objects/pet.gd`, added by `level._add_pet()`):
   open the pack (`Game.open_pet_pack`, `"chance"` %) → `got_pets`; pay `"cost"` to activate (`activate_pet`) →
@@ -172,7 +174,7 @@ code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Music is the exception: elia
 (`BOSS_TRACKS`, matched by the bar's name: Mortis, Alethea, Jett; a new boss track goes there).
 Tracks cross-fade and carry on where they stopped. The music players use `PLAYBACK_TYPE_STREAM`: Godot 4.3's web default ("sample") unpacks a whole
 track into browser memory (~70 MB a track, plus ~70 MB of JS heap), which crashed Chrome ("Aw, Snap!"); keep long sounds streamed. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
-title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat).
+title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat), `Ideas`, `Clans`, `Share`.
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
   are placed left to right, bottom-aligned, min height 20), `tile_chunk.gd` draws tiles in
@@ -587,6 +589,30 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   the arena). Landing on him any other time bounces you off; charges/zooms (`_hot`) just hurt. Each hit → HURT →
   SHIFT (a banner: stage n, ANGRY at 4 HP, INSANE at 2). Arena like level 90's: 32 wide, ceiling 16 up. A test
   fight hitting him at every crash took ~130 s (`BOSS_TIME` 130).
+### Levels 91–100 (theme `stage`: Charlotte the Music Goddess's concert hall)
+- Theme `stage`: dark purple, neon, `"style": "stage"` (`TileChunk._draw_stage_block`: speaker boxes with pixel
+  speaker cones or grilles, a neon strip on every top in `STAGE_NEON` order; rects only), electric cyan `~`, no moon,
+  scenery `stage` (a crowd with glowsticks and light beams far off; a truss with lights and speaker stacks near).
+  2-row ceiling, floor at row 18. Built with a python section builder (sections: pools, flames, beat bridges...).
+- Level files past 99 are `level_100.txt` etc.: `LevelData.list_level_files` and `gen_levels.py` sort by number.
+- **Beat blocks**: a `beat:` header line (seconds, `LevelData` → `data["beat"]` → `switch_blocks.beat`) makes the
+  red/blue blocks swap by themselves; the last `BEAT_WARN` (0.6 s) blinks and ticks 3 times; `restore()` restarts
+  the beat (red solid) on respawn. No levers in beat levels. `check_level.py`/`s_times.py` read `beat:`
+  (`header_beat`) and let the skull wait on any standing spot for the swap (s_times adds half a beat).
+- `\` Charlotte the Music Goddess (`charlotte.gd`; art in `charlotte_art.gd`: `draw_charlotte(ci, c, t, pose)`,
+  props `draw_mic`, `draw_cd`, `draw_glowstick`, `draw_subwoofer`, `draw_disco_ball`, `draw_fader`; shots in
+  `char_shot.gd`: "mic", "laser", "cd", "glow", "wave", "sub"). Her look and attacks are elias's. Feet at `position`,
+  ~112 px tall. 6 HP, `FRENZY_AT` 3 (RAGE: "ALL RIGHT! A real challenge! IT'S GAME ON!"). Can't be hurt while singing:
+  every `ATTACKS_PER_REST` (5) attacks → VOICELESS (`VOICELESS_TIME` 4 s, "..." bubble): the only stompable state.
+  Phase 1 rounds: MIC_DROP, SCREECH, CD_SPIN, GLOW_THROW shuffled + one more. Frenzy rounds: LIGHTSHOW (disco ball,
+  volleys of 4 beams, `BEAM_WARN` thin lines then `BEAM_FIRE`), SUBWOOFER (wave fans, then the thrown sub with
+  shockwaves), RAP (faders in alternating 2-tile stripes, `FADER_WARN` 2 s flashing, elias's number), BEAT_DROP
+  (`DARK_TIME` 5 s of dark with a yellow spotlight on the skull, then she zooms in with a flaming mic where the skull
+  was `SPOT_LAG` 1 s before), ENCORE (dims, dashes wall to wall at `DASH_SPEED`, confetti every `CONFETTI_GAP` that
+  fires a laser up after `CONFETTI_FUSE`). The dark is her own `darkness.gd` node (`_set_dark`). Arena effects
+  (beams, faders, confetti, spotlights) are drawn by the `_fx` child in world coordinates. MOVE struts away from a
+  skull within 6 tiles before an attack. A test fight with a stomp at every chance takes ~150 s (`BOSS_TIME`).
+  Level 100's arena: 32 wide, ceiling 12 up, entered through a gap in the left wall 5 tiles over the floor.
 
 ### Worlds (title screen → WORLDS: CLASSIC or SHADOW REALM) and the Shadow Realm (theme `shadow`)
 - elias: the Shadow Realm is NOT levels 81+: it's its own world, picked with the WORLDS button on the home
@@ -698,7 +724,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
 - `Game.MEDALS` (bronze 1.5×, silver 1.25×, gold 1.0×, skull 0.9× the level's S time; gems 5/10/15/25, my picks, once
   each), `medal_for`, `medal_of`, `medal_count`. Speedrun bests (`speed_best`, saved in `[progress]`) and ghosts
   (`user://ghosts/*.ghost`, compressed `store_var`) are keyed by `Game.level_key(i)` (the level's file), not its index.
-  Achievements `medal_1`, `medal_gold`, `medal_skull` (row 17).
+  Achievements `medal_1`, `medal_gold`, `medal_skull` (row 18).
 
 ### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER): RACE or CO-OP
 - `scenes/multiplayer.tscn` (`multiplayer_menu.gd`): username (`Game.username`, saved in `[settings]`;
@@ -772,6 +798,45 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   `KEEP_REPLIES` per player in `sent_replies` and publishes them (retained, each signed, `_reply_text`) on
   `ideas/reply/<friend code>`; the player's game verifies them, shows them in gold under that idea, banners
   "THE OWNER REPLIED TO YOUR IDEA!", and the title button shows `unread_replies`.
+
+### CLANS (title screen, top right under IDEAS)
+- elias picked it from a list ("players join a team, earn points together, and the top clan gets a badge"); the
+  details are my design. `Clans` autoload (`scripts/clans.gd`), screen `scenes/clans.tscn` (`scripts/ui/clans_menu.gd`),
+  saved in `user://skullrun_clan.cfg`. Rides on `Chat`'s MQTT connection (`Chat._start` adds `Clans.topics()`,
+  `_on_message` hands `clans/...` to `Clans.on_message`, `_on_ready` → `Clans.on_ready` sends ours again).
+- No server: every clan player keeps ONE retained message on `clans/m/<friend code>` (clan code, name word numbers
+  `n`, colour `c`, icon `i`, maker `by`, week `wk`, `pts`, `prev`); every game listens to `clans/m/+` and adds them up
+  (`board()`). Leaving sends `clan: ""`. Kid-safe: names are two picked words (`FIRST`, `SECOND`), never typed.
+- Points = gems won playing: `Game.complete_level` (gems + rank gems), `add_horde_gems`, `finish_rush` call
+  `Clans.add_points`. Weeks start Monday 00:00 UTC (`week_now()`). Joining/making a clan starts your points at 0.
+  `MAX_WEEK_POINTS` (15,000) caps one player's week. The clan with the most points LAST week has the crown
+  (`top_clan()`, `has_crown()`): drawn on `Clans.draw_badge` (also `Clans.Badge`, a Control; use it through
+  `preload("res://scripts/clans.gd").Badge`), the title button, the MULTIPLAYER lobby and race names
+  (`Net.player_clan`; the tag rides in the hello's custom dict as `"_clan"` so older hosts ignore it).
+  First time you see your clan crowned in a week: banner + `Game.stats` `clan_crowns`. Achievements `clan_join`, `clan_crown`.
+- Like chat, anyone can fake messages on a public server (an edited game could post a fake clan); the cap limits it.
+- Testing: the local aedes broker (see MULTIPLAYER), `Chat.brokers = [...]; Chat.restart()`, a different
+  `XDG_DATA_HOME` per instance; publish fake members with `Chat._publish(Chat.TOPIC_ROOT + "clans/m/<code>", ...)`.
+
+### LEVEL SHARE (title screen → CREATE → SHARE / LEVEL SHARE)
+- `Share` autoload (`scripts/level_share.gd`), screen `scenes/level_share.tscn` (`scripts/ui/level_share_menu.gd`),
+  saved in `user://skullrun_share.cfg`; fetched levels in `user://shared_levels/<CODE>.txt`. Rides on `Chat`'s MQTT
+  connection (`Chat._start` adds `Share.topics()`, `_on_message` hands `share/...` to `Share.on_message`, payloads up to
+  `MAX_PAYLOAD`; `Chat.watch(topic)` subscribes on the fly, which is how a code is fetched: the retained level arrives).
+- SHARE (My Levels row) → `share_level(path)`: `clean_level()` (known map chars, no `NOT_SHARED` story chars, size caps,
+  `Ideas.check_words` on name/banner/signs, needs `P` and `E`), a 6-char code (`Chat.CODE_CHARS`) kept per path in `mine`
+  (sharing again updates the same code), retained `share/lvl/<CODE>` (deflated + base64) and `share/info/<CODE>`; all of
+  `mine` is re-sent on every connect. Playing: `Game.play_shared(path)` = `"custom"` mode with `Game.shared_play`
+  (BACK goes to LEVEL SHARE, no Master Builder, no gems). LIKE (level-complete screen and the list) = retained
+  `share/like/<CODE>/<friend code>`; makers watch their own codes' likes, the owner watches all.
+- Kid-safe by design: no browsing other players' levels; only a code you were given or the TOP LEVEL.
+- TOP LEVEL: the owner (owner code) sees ALL shared levels (most liked first), must PLAY one before PICK
+  (`pick_top`): signed retained `share/top` with the last `KEEP_TOP` picks and the newest pick's level itself (checked by
+  hash), so nobody can swap it. "OF THE WEEK" while under 7 days old; the owner gets a reminder after that. The maker's game
+  (`who` = `Ideas.who_of(code)`) shows a banner and bumps stat `top_level` (achievement "Top Level!", 300 gems; `shared`
+  → "Sharing Is Caring", 50: my picks, not the owner's).
+- Limit: anyone can publish to a public MQTT topic, so a code's level could be overwritten by someone who knows the code
+  (the TOP LEVEL can't: it's signed). Tests: same as IDEAS (local aedes broker, test owner key).
 
 ### The level editor (title screen → CREATE)
 - `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /

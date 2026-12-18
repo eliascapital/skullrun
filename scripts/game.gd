@@ -19,6 +19,8 @@ const ACHIEVEMENTS_SCENE := "res://scenes/achievements.tscn"
 const BANNED_SCENE := "res://scenes/banned.tscn"
 const FRIENDS_SCENE := "res://scenes/friends.tscn"
 const IDEAS_SCENE := "res://scenes/ideas.tscn"
+const CLANS_SCENE := "res://scenes/clans.tscn"
+const LEVEL_SHARE_SCENE := "res://scenes/level_share.tscn"
 const Achievements = preload("res://scripts/achievements.gd")
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
@@ -47,6 +49,8 @@ var mode := "classic"  # "classic" (the levels), "speedrun" (the levels, timed, 
 var username := ""  # your name in multiplayer (asked for the first time)
 ## The level you made that's being played or edited (a file in MY_LEVELS_DIR).
 var custom_path := ""
+## True while custom_path is someone's level from LEVEL SHARE (BACK goes to LEVEL SHARE, no editor).
+var shared_play := false
 ## Where the editor's camera was for custom_path, so a test run comes back to the same spot.
 var editor_view := {}
 
@@ -287,7 +291,7 @@ func restart_level() -> void:
 	elif mode == "rush":
 		start_rush(rush_levels, rush_key)  # one life: always from the first boss
 	elif mode == "custom":
-		play_custom(custom_path)
+		play_custom(custom_path, shared_play)
 	elif mode == "builder":
 		builder_time = 0.0
 		play_builder()
@@ -313,6 +317,7 @@ static func horde_wave_gems(wave: int) -> int:
 ## A wave of THE HORDE is cleared: its gems go straight in the bag.
 func add_horde_gems(gems: int) -> void:
 	gem_bag += gems
+	Clans.add_points(gems)
 	save_progress()
 
 
@@ -385,6 +390,7 @@ func finish_rush(time: float) -> bool:
 		iron_best[rush_key] = time
 	rush_gems_added = IRON_GEMS_PER_BOSS * rush_levels.size()
 	gem_bag += rush_gems_added
+	Clans.add_points(rush_gems_added)
 	add_stat("iron_hearts")  # for ACHIEVEMENTS
 	best_stat("iron_bosses", rush_levels.size())
 	save_progress()
@@ -531,9 +537,10 @@ static func format_split(seconds: float) -> String:
 # ---------------------------------------------------------------------
 ## Plays a level you made (from the editor or MY LEVELS). Gems in your own
 ## levels don't go in the gem bag, and nothing is unlocked.
-func play_custom(path: String) -> void:
+func play_custom(path: String, shared: bool = false) -> void:
 	mode = "custom"
 	custom_path = path
+	shared_play = shared
 	get_tree().paused = false
 	get_tree().change_scene_to_file(LEVEL_SCENE)
 
@@ -563,8 +570,22 @@ func is_building() -> bool:
 	return custom_path == BUILDER_PATH
 
 
+## Plays a level from LEVEL SHARE (scripts/level_share.gd): like your own levels,
+## no gems for the bag and nothing unlocked.
+func play_shared(path: String) -> void:
+	play_custom(path, true)
+
+
+func goto_level_share() -> void:
+	mode = "classic"
+	shared_play = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LEVEL_SHARE_SCENE)
+
+
 func open_editor(path: String) -> void:
 	mode = "classic"
+	shared_play = false
 	custom_path = path
 	get_tree().paused = false
 	get_tree().change_scene_to_file(EDITOR_SCENE)
@@ -578,7 +599,9 @@ func goto_my_levels() -> void:
 
 ## Where a level's EXIT / MAIN MENU buttons go: back to the editor from your own level.
 func leave_level() -> void:
-	if mode == "custom":
+	if mode == "custom" and shared_play:
+		goto_level_share()
+	elif mode == "custom":
 		open_editor(custom_path)
 	elif mode == "race":
 		Net.leave()  # leaving a race leaves the game too
@@ -690,6 +713,11 @@ func goto_friends() -> void:
 	get_tree().change_scene_to_file(FRIENDS_SCENE)
 
 
+func goto_clans() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(CLANS_SCENE)
+
+
 func goto_ideas() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(IDEAS_SCENE)
@@ -770,6 +798,7 @@ func complete_level(index: int, time: float, gems: int, deaths: int = -1, total:
 	rank_gems_added = rank_gems(rank_for(index, time))
 	gems_added = gems + rank_gems_added + int(pet_buff("gems"))
 	gem_bag += gems_added
+	Clans.add_points(gems_added)  # every gem you win is a point for your clan
 	save_progress()
 
 

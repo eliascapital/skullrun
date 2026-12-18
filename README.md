@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 80 classic levels and the dark Shadow Realm,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 100 classic levels and the dark Shadow Realm,
 collect soul gems, face eight bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
@@ -146,6 +146,16 @@ menu (it asks first).
 | 88 | Red Blue Buffer | Copied from the clockworks: levers swap the red and blue blocks, cogs roll round floating islands |
 | 89 | Watcher Code | Watchers, shadow flames in a shaft and along a glitch bridge, cannons over the static |
 | 90 | The Edit God | **Boss**: glitch steps up to the throne of **the Edit God**. He turns into every boss you've beaten (with his cursor crown on) and uses two of their moves, then drags a **DELETE** box over you and crashes: jump on him then! 6 stages: normal (1-2), angry (3-4, faster, more bosses a round) and insane (5-6, he flips between bosses after every move, two DELETE boxes) |
+| 91 | Backstage Pass | Into **Charlotte's concert hall**: speaker-box stacks, little electric pools, **spotlight beams** (flame jets), a crumbling bridge, a watcher bounce, skeletons |
+| 92 | On the Beat | **Beat blocks**: the red and blue blocks swap **by themselves** on the beat (every 2 seconds), with three ticks before each swap. Beat bridges with stone posts to wait on, beat walls, beat stairs |
+| 93 | Speaker Stacks | Climb the speaker stacks: wall-jump shafts under hanging columns, jump pads, and stone ledges with beat ledges between them |
+| 94 | Mosh Pit | The crowd goes wild: skeletons, zombies, witches and watchers on stage, and cannon shots over the pit |
+| 95 | Light Rig | Ride the light rig (moving platforms) over long electric pools, between rows of spotlight beams |
+| 96 | Fast Tempo | The beat speeds up (a swap every 1.3 seconds): quick beat bridges, beat stairs and beat walls |
+| 97 | Warp Tour | Walls too tall to climb: warp portals take you from stage to stage, with beat bridges between |
+| 98 | Disco on Ice | A slippery dance floor (ice), cannons over electric pools and beat blocks |
+| 99 | Soundcheck | Everything in the concert hall one last time: shafts, portals, rides, witches, beat climbs, cannons |
+| 100 | Char's Big Show | **Boss**: **Charlotte the Music Goddess**. She drops mics from the ceiling, fires finger lasers, throws bouncing CDs and glowsticks. After 5 attacks she **loses her voice**: jump on her then! 6 hits, and at 3 she goes into **DISCO FRENZY** (laser lightshow, subwoofer smash, rap battle, beat drop, ENCORE!) |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -304,10 +314,38 @@ the Reaper (homing skulls, grave hands). After every round he drags a **DELETE**
 where you are (get out!), then **crashes** with ERROR on his screen: that's the only time jumping on
 him hurts him. He has **6 stages**, one per hit: NORMAL (1-2), ANGRY (3-4: more bosses a round,
 faster) and INSANE (5-6: he flips between bosses after every move and makes two DELETE boxes).
+### Charlotte's concert hall (levels 91–100)
+
+Theme `stage`: a dark concert hall with neon lights, a cheering crowd far off, speaker-box blocks
+with a neon strip on top and electric cyan pools. **Beat blocks**: in a level with a `beat:` line
+(seconds) the red `{` and blue `}` blocks swap by themselves on the beat, no lever needed. They blink
+and tick three times just before each swap, and the beat starts again from the top when you respawn.
+
+**Charlotte the Music Goddess** ("Char", elias's design and attacks) waits on her stage in level 100:
+big black hair like a visor, headphones with green notes, orange hair and a headset mic. She can't be
+hurt while she sings. **After every 5 attacks she loses her voice for 4 seconds**: that's the only
+time jumping on her hurts her (any other time she shrugs you off, and touching her hurts).
+
+- **Mic drop**: mini microphones drop from the ceiling (each one blinks first).
+- **Sondurus screech**: she points her finger at you and rapid-fires lasers.
+- **CD spin**: two CDs crossed at her chest, thrown at you: they rebound off the walls.
+- **Glowstick throw**: she throws 10 glowsticks at you, one after another. Keep moving!
+
+At 3 hits left she goes into **DISCO FRENZY** ("ALL RIGHT! A real challenge! IT'S GAME ON!"):
+
+- **Laser lightshow**: a disco ball drops from the ceiling and spits deadly lasers (thin flickering
+  lines show where they'll go first).
+- **Subwoofer smash**: sound-wave shotgun blasts, then she throws the giant subwoofer at you.
+- **Rap battle**: she raps into her mic and DJ faders shoot up out of the floor after a 2 second
+  flashing warning.
+- **Beat drop**: she glitches away and the room goes dark for 5 seconds, with a yellow spotlight on
+  you. When the light comes back she zooms in with a flaming mic where the spotlight was a second ago.
+- **ENCORE!**: the lights go down and a spotlight shines on her: she dashes madly across the stage
+  (double jump over her), leaving confetti that explodes into lasers shooting straight up.
 
 ### Worlds, and the Shadow Realm
 
-The main menu's **WORLDS** button picks a world: **CLASSIC** (the 90 levels above) or the
+The main menu's **WORLDS** button picks a world: **CLASSIC** (the 100 levels above) or the
 **SHADOW REALM**, a new world with its own levels, numbered from 1, and its own level menu.
 The Shadow Realm stays locked until you beat William the Warp Demon (classic level 80; CLASSIC goes on after him the normal way, and each world keeps its own progress). When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
 strange dark portal. Everything goes black ("You are faced with a choice...") and you're back on the
@@ -424,6 +462,13 @@ Your levels are saved as you build them, as text files in the same format as the
 The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pictures are in
 [`scripts/ui/editor_icons.gd`](scripts/ui/editor_icons.gd).
 
+**LEVEL SHARE**: press **SHARE** next to one of your levels to get a 6-letter code (press it again
+after you change the level to send the new version under the same code). Friends type the code in
+**LEVEL SHARE** (the button at the bottom of MY LEVELS) to play it, and can **LIKE** it. Every week
+the owner picks a **TOP LEVEL** that every player sees there. There's no way to browse strangers'
+levels: only a code you were given, or the TOP LEVEL. It runs over the same public servers as
+FRIENDS chat ([`scripts/level_share.gd`](scripts/level_share.gd)).
+
 ## Editing the game
 
 * **Title-screen text**: change `GAME_TITLE`, `TAGLINE` and `DESCRIPTION` at the top
@@ -446,14 +491,19 @@ The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pi
   request; MUTE and BLOCK). New messages slide down at the top of the screen like a phone's text
   banner, even in levels. The owner's messages (gold, with OWNER) are signed, so nobody can fake them;
   the owner can also send an **OWNER MESSAGE** to every player. `scripts/chat.gd`.
+* **Clans**: the **CLANS** button (top right, under IDEAS) lets you make a clan (pick two words,
+  a colour and an icon: names are never typed) or join one with its 6-letter clan code. Every gem
+  you win in levels, THE HORDE and IRON HEART is a point for your clan. Weeks start on Monday; the
+  clan with the most points last week wears the crown (on its badge, the title button, and next to
+  its players' names in MULTIPLAYER). `scripts/clans.gd`, over the same MQTT servers as chat.
 * **Achievements**: the **ACHIEVEMENTS** button (top left of the title screen) opens a tree of
   achievements (first level, first boss, 5 bosses, S ranks, skins, packs, pets, spins, THE HORDE,
   multiplayer, making a level...). Each one's gems are claimed on that screen once it's done.
   The list is `scripts/achievements.gd`; the counters are in `Game` (`stats`, `achievement_value`).
 * **Skins**: every gem you carry into an exit portal goes in your gem bag, and the **SHOP**
   on the title screen spends them on skull skins. **Make your own** (500,000 gems) opens the
-  skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Thanksgiving
-  and Christmas skins. The **PACKS** tab sells packs (the Medieval Pack, The Skullsons, the Meme Pack, the Space Pack, the Robot Pack and the Dino Pack) that
+  skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Christmas
+  skins. The **PACKS** tab sells packs (the Medieval Pack, The Skullsons, the Meme Pack, the Space Pack, the Robot Pack, the Dino Pack and the Video Game Pack) that
   give a random pixel-art skin, each with its own chance (Common to Legendary); a skin you already
   have gives back half the price. Legendary skins have a power with a 15-second cooldown: the
   Dragon breathes fire (**C**, or the fire button on phones) that beats an enemy like a stomp,
@@ -461,7 +511,8 @@ The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pi
   can triple jump on every level that has the double jump. The Ultimate Alien (Space Pack) calls a UFO
   that blasts away every enemy near you (**C**), Gigatron (Robot Pack) flies with a jetpack for 3 seconds
   (**C**, then hold **JUMP**), the Velociraptor (Dino Pack) clicks its claws (**C**) to show hidden magma,
-  fake walls and vanishing blocks for 8 seconds, and the Dino Pack's epic T. Rex does a tail spin (**C**). The **BOUGHT** tab shows every skin you own, so seasonal skins
+  fake walls and vanishing blocks for 8 seconds, and the Dino Pack's epic T. Rex does a tail spin (**C**). Skullrun, the Video Game Pack's legendary,
+  uses Soul Rush (**C**): 6 seconds of running 1.5× as fast while soul gems within 10 tiles fly to him. The **BOUGHT** tab shows every skin you own, so seasonal skins
   stay yours after their season ends. The skins, their prices, seasons and the maker's choices are in
   [`scripts/skins.gd`](scripts/skins.gd). Some secret codes fill the gem bag instead
   (once per save; `GEM_CODES` in `scripts/game.gd`, also kept only as hashes).
@@ -494,6 +545,7 @@ scripts/iron_heart.gd  IRON HEART game mode: the boss rush (one life, one clock)
 scripts/speedrun.gd    SPEEDRUN game mode: the big timer, ghost replays, splits, medals
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
 scripts/chat.gd        FRIENDS chat: friend codes, requests, messages, signed owner messages (MQTT)
+scripts/clans.gd       CLANS: making/joining clans, weekly points, the crown (rides on chat's MQTT)
 scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```

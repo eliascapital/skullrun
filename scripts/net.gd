@@ -89,6 +89,11 @@ func player_name(id: int) -> String:
 	return str(players.get(id, {}).get("name", "???"))
 
 
+## A player's clan tag ({} = no clan): {n, c, i, crown}, see Clans.tag().
+func player_clan(id: int) -> Dictionary:
+	return Clans.clean_tag(players.get(id, {}).get("clan", {}))
+
+
 ## The skin a player is wearing (see Game.current_skin()).
 func player_skin(id: int) -> Dictionary:
 	var p: Dictionary = players.get(id, {})
@@ -177,7 +182,14 @@ func is_coop() -> bool:
 func _my_info() -> Dictionary:
 	return {"name": Game.username, "skin": Game.skin_id,
 		"custom": Game.custom_skin if Game.skin_id == Skins.CUSTOM_ID else {},
-		"stage": 0, "kills": 0, "done": false, "exit": -1}
+		"stage": 0, "kills": 0, "done": false, "exit": -1, "clan": Clans.tag()}
+
+
+## Your custom skin, with your clan's tag tucked in (an older host just ignores it).
+func _hello_custom() -> Dictionary:
+	var c: Dictionary = Game.custom_skin.duplicate() if Game.skin_id == Skins.CUSTOM_ID else {}
+	c["_clan"] = Clans.tag()
+	return c
 
 
 func _fail(reason: String) -> void:
@@ -203,8 +215,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 func _on_connected_to_host() -> void:
 	status_changed.emit("Found the game! Saying hello...")
-	_hello.rpc_id(1, Game.username, Game.skin_id,
-		Game.custom_skin if Game.skin_id == Skins.CUSTOM_ID else {})
+	_hello.rpc_id(1, Game.username, Game.skin_id, _hello_custom())
 
 
 func _on_host_gone() -> void:
@@ -234,7 +245,7 @@ func _hello(pname: String, skin: String, custom: Dictionary) -> void:
 		n += 1
 	players[id] = {"name": nick, "skin": skin if Skins.exists(skin) else "classic",
 		"custom": Skins.clean_custom(custom) if skin == Skins.CUSTOM_ID else {},
-		"stage": 0, "kills": 0, "done": false, "exit": -1}
+		"stage": 0, "kills": 0, "done": false, "exit": -1, "clan": Clans.clean_tag(custom.get("_clan"))}
 	_send_lobby()
 	lobby_changed.emit()
 

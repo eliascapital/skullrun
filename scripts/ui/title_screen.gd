@@ -3,6 +3,7 @@ extends Control
 ## To change the words, edit scripts/config.gd.
 
 const UI = preload("res://scripts/ui/ui.gd")
+const ClansScript = preload("res://scripts/clans.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 const Skins = preload("res://scripts/skins.gd")
 const DailyWheel = preload("res://scripts/ui/daily_wheel.gd")
@@ -127,6 +128,7 @@ func _ready() -> void:
 	_build_credits_button()
 	_build_friends_button()
 	_build_ideas_button()
+	_build_clans_button()
 	if str(Game.current_skin().get("id", "")) == "team_calvin":
 		_build_studio_button()
 	_build_help()
@@ -319,6 +321,29 @@ func _build_friends_button() -> void:
 	add_child(b)
 
 
+## CLANS, top right under IDEAS: make or join a clan (scripts/ui/clans_menu.gd),
+## with your clan's badge on the button (and the crown if it won last week).
+func _build_clans_button() -> void:
+	var crown := Clans.has_crown()
+	var b := UI.make_button("CLANS", false, 200)
+	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_GOLD if crown else Config.COLOR_GEM, 0.7 if crown else 0.4)))
+	if crown:
+		b.add_theme_color_override("font_color", Config.COLOR_GOLD)
+	b.add_theme_font_size_override("font_size", 18)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	b.offset_left = -216
+	b.offset_right = -16
+	b.offset_top = 240
+	b.offset_bottom = 288
+	b.pressed.connect(Game.goto_clans)
+	add_child(b)
+	if Clans.in_clan():
+		var badge := ClansScript.Badge.new(Clans.clan["c"], Clans.clan["i"], crown, 40)
+		badge.position = Vector2(8, 4)
+		badge.size = Vector2(40, 40)
+		b.add_child(badge)
+
+
 ## The team, by department (elias's list; keep the names spelled as he gave them).
 ## IDEAS, top right under FRIENDS: send ideas to the owner (scripts/ui/ideas_menu.gd).
 ## The owner sees how many new ideas are waiting.
@@ -441,7 +466,7 @@ func _build_help() -> void:
 		["Ground slam", "S / Down arrow in mid-air  (from level 12)"],
 		["Pause", "ESC / P"],
 		["Restart level", "R"],
-		["Legendary skins", "C: fire, UFO, jetpack, claws, tail spin.  Donut: UP at a wall.  Pepe: triple jump"],
+		["Legendary skins", "C: fire, UFO, jetpack, claws, tail spin, soul rush.  Donut: UP at a wall.  Pepe: triple jump"],
 		["Touch screen", "Joystick to move (down in mid-air to slam), buttons to\njump and dash (and fire). Move them: pause, MOVE TOUCH BUTTONS"],
 	]
 	var grid := GridContainer.new()
