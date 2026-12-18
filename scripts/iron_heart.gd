@@ -22,6 +22,7 @@ const BOSSES := {
 	"O": "JETT THE SCARECROW", "u": "ALEXANDRA THE UNICORN", "n": "BEN THE ZOMBIE",
 	"j": "KING GOLIATH", "p": "WILLIAM THE WARP DEMON", "(": "THE PHANTOM RIDER",
 	"`": "THE EDIT GOD",
+	"_": "THE SKELETON COMMANDER",
 }
 
 var level: Node

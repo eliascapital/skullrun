@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 90 levels, SHADOW REALM: 5 so far), ten bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 90 levels, SHADOW REALM: 10 so far), eleven bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(` and `` ` ``)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_` and `` ` ``)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,7 +28,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God and the Phantom Rider as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider and the Skeleton Commander as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -70,9 +70,11 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   enemy into `Game.pet_army` (max 8, saved) = `pet_ally.gd`, drawn with the editor's enemy pictures in purple).
   Mythic = `"admin"`: only `Game.is_admin()` (owns a team skin) can activate them; they're not in the pack.
   MJ and Moon (mythic, 0.1% in the pack, 10,000, NOT admin-only: elias's cats, one pet with `"pair"`: `level._add_pet`
-  makes a `pet.gd` node per cat (`cat` = `cat_mj` grey tabby / `cat_moon` black; `level.pet`, `level.pet2`)): they
-  wander up to `CAT_ROAM` (9 tiles) round the skull, run at enemies within `CAT_SEE` and `smite` them with a swipe,
-  swipe at a fighting boss (`pet_hit_boss`), and DOWN on the ground calls them back for `CALL_TIME` (4 s). Can't be beaten.
+  makes a `pet.gd` node per cat (`cat` = `cat_mj` grey tabby / `cat_moon` black; `level.pet`, `level.pet2`)): once
+  `player.has_moved` (elias: so the level isn't wiped out before you play), each runs (`CAT_RUN`, through walls) to its
+  nearest enemy anywhere in the level and `smite`s it with a swipe, again and again; with no enemies left they come
+  back to the skull. They swipe at a fighting boss (`pet_hit_boss`), and DOWN on the ground calls them back for
+  `CALL_TIME` (4 s). Can't be beaten.
   Common/uncommon/rare pets (500/750/1,500) only have a tiny `"buff"` (`Game.pet_buff`: gems per level, speed, jump).
   `"scared"` pets run off near a boss / in a boss fight ("afraid of bosses"). Enemies' touches take `MOB_HIT` (5)
   from pets with `"hp"`; a beaten pet is in `dead_pets` until revived. The brave pets chip at bosses through
@@ -164,8 +166,12 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 ## How the game is put together
 
 Everything is drawn in code with `_draw()` (no sprite art), and sounds are generated in
-code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Autoloads: `Config` (colours, themes,
-title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Net` (multiplayer), `Chat` (FRIENDS chat).
+code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Music is the exception: elias's own tracks are OGGs in
+`assets/music/` (converted from his WAV/MP3s, loudness evened out to about -14 LUFS), played by the
+`Music` autoload (`scripts/music.gd`): `base` everywhere, and a boss's track while its boss bar shows
+(`BOSS_TRACKS`, matched by the bar's name: Mortis, Alethea, Jett; a new boss track goes there).
+Tracks cross-fade and carry on where they stopped. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
+title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat).
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
   are placed left to right, bottom-aligned, min height 20), `tile_chunk.gd` draws tiles in
@@ -232,7 +238,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   "don't make it too OP": it averages ~45 gems a day (less than one S rank), so keep prizes small.
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
   seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin, got_pets, active_pets, dead_pets, pet_army,
-  stats, achievements) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username, pet). `Game.save_progress()` writes both.
+  stats, achievements) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username, pet, music_on). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
 Jump ≈ 4 tiles (plan for 3), + double jump ≈ 7 (plan for 6), dash+double clears 9–10 tiles.
@@ -624,6 +630,18 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   (2 passes furious) → CRASH → DISMOUNTED (the only stompable state, `_rider` is where he sits) → REMOUNT.
   TROT moves him away from a skull within 5 tiles first. Landing on him while he rides bounces you off.
   A test fight with a stomp at every chance takes ~114 s (`BOSS_TIME` 100 in `s_times.py`).
+- Shadow Realm levels 6-10 (still theme `shadow`): the Skeleton Commander's army. In a `"dark"` theme every map
+  `S` skeleton and `D` guard gets a weird colour (`level._weird_colour`, from `SkeletonCommander.WEIRD`): their `glow`
+  tints them (`modulate`) and gives them a small `light()`. Level 9 is the army marching (riders, guards, shades).
+- `_` the Skeleton Commander (`skeleton_commander.gd`, `draw_commander`; elias's idea: summons lots of skeletons and
+  guards in all the weird colours, plus other cool attacks of my design). A Node2D, `position` = his feet. Arena ~30 wide,
+  ceiling 10+ up (`_top_y` is found for the arrows). 6 HP, `FURY_AT` 3. Rounds of RALLY (horn: skeletons with `chase`
+  `rise_up`, max `MAX_SKELETONS`), GUARDS (2 guards `rise()` beside the skull, max `MAX_GUARDS`), VOLLEY (red floor marks,
+  then `ShadowOrb` look `arrow`s fall from the ceiling; furious: 2 volleys) and SPIKES (a line of bone spikes running
+  along the floor, drawn and checked by the boss itself; furious: 2 lines), shuffled, then WINDUP → CHARGE (furious: 3
+  passes, so he crashes on the side he charged at first) → DAZED (the only stompable state). Landing on him otherwise
+  bounces you off. Every soldier is a `boss_projectile`, cleared on a hit. A bot fight with a stomp at every chance took
+  ~94 s (`BOSS_TIME` 90).
 
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
@@ -734,6 +752,10 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BLOCKED with PICK, HIDE, BLOCK. Picks (max `MAX_PICKED` 10) are a signed retained message on `ideas/picked`
   (`_picked_text` is what's signed); every player sees them, and the sender (`who` = salted hash of their code)
   gets a "YOUR IDEA WAS PICKED!" banner once. The title button shows the owner how many new ideas wait.
+- REPLY (elias): the owner answers one idea; only its sender sees it. `Ideas.send_reply` keeps the last
+  `KEEP_REPLIES` per player in `sent_replies` and publishes them (retained, each signed, `_reply_text`) on
+  `ideas/reply/<friend code>`; the player's game verifies them, shows them in gold under that idea, banners
+  "THE OWNER REPLIED TO YOUR IDEA!", and the title button shows `unread_replies`.
 
 ### The level editor (title screen → CREATE)
 - `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /

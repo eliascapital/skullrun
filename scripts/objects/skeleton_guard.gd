@@ -17,6 +17,9 @@ const HALF_HEIGHT := 26.0
 enum State { READY, WINDUP, STAB, RECOVER, GUARD_UP, DEAD }
 
 var player: Node2D
+## A weird colour (the Skeleton Commander's guards, Shadow Realm guards): tints
+## him and makes him glow a little in the dark. Alpha 0 = a plain guard.
+var glow := Color(0, 0, 0, 0)
 
 var hp := 2
 var facing := -1.0
@@ -31,6 +34,8 @@ var _spear_shape: CollisionShape2D
 
 func _ready() -> void:
 	add_to_group("zombie_food")
+	if glow.a > 0.0:
+		modulate = Color(glow.r, glow.g, glow.b).lerp(Color.WHITE, 0.25)
 	collision_layer = 0
 	collision_mask = 2
 	monitorable = false
@@ -51,6 +56,26 @@ func _ready() -> void:
 	_spear.add_child(_spear_shape)
 	add_child(_spear)
 	_t = fmod(position.x * 0.01, TAU)
+
+
+## The Skeleton Commander calls him up: he grows up out of the floor and can't
+## hurt (or be hurt) for a moment.
+func rise() -> void:
+	_grace = 0.7
+	_set_state(State.GUARD_UP)
+	_state_time = GUARD_UP - 0.7
+	scale = Vector2(1.0, 0.0)
+	position.y += 16.0
+	var tw := create_tween()
+	tw.tween_property(self, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(self, "position:y", position.y - 16.0, 0.5)
+
+
+## Light in the Shadow Realm's darkness (scripts/darkness.gd): a coloured one glows.
+func light() -> Vector3:
+	if glow.a <= 0.0 or state == State.DEAD:
+		return Vector3.ZERO
+	return Vector3(global_position.x, global_position.y - 10.0, 56.0)
 
 
 func _set_state(s: State) -> void:

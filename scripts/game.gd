@@ -64,6 +64,7 @@ var seen_intro := false
 ## Where the player has moved the touch buttons (see scripts/ui/touch_controls.gd).
 ## Empty = the standard layout.
 var touch_layout := {}
+var music_on := true  # MUSIC: ON/OFF in the pause menu (Music autoload)
 
 # Skins (scripts/skins.gd). Gems you carry through a level's exit portal go in
 # the gem bag; the shop spends them.
@@ -165,7 +166,7 @@ const WORLDS := [
 	# "gate": the CLASSIC level number whose boss opens this world (with the
 	# choice cutscene); CLASSIC goes on after it the normal way.
 	{"name": "SHADOW REALM", "dir": "res://levels/shadow", "color": Color("a855ff"), "gate": 80,
-		"text": "So dark you only see\na little way... and the\nPhantom Rider waits!"},
+		"text": "So dark you only see\na little way... and an\narmy of skeletons waits!"},
 ]
 var _world_firsts: Array = []  # each world's first index in level_paths
 ## The world the PLAY button and the level menu are on (saved in [settings]).
@@ -1318,6 +1319,7 @@ func save_progress() -> void:
 	cfg.set_value("settings", "touch_layout", touch_layout)
 	cfg.set_value("settings", "username", username)
 	cfg.set_value("settings", "world", world)
+	cfg.set_value("settings", "music_on", music_on)
 	cfg.set_value("progress", "banned", banned)
 	cfg.save(SAVE_PATH)
 
@@ -1342,6 +1344,7 @@ func load_progress() -> void:
 	seen_intro = cfg.get_value("progress", "seen_intro", has_progress())
 	touch_layout = cfg.get_value("settings", "touch_layout", {})
 	username = str(cfg.get_value("settings", "username", ""))
+	music_on = bool(cfg.get_value("settings", "music_on", true))
 	world = clampi(int(cfg.get_value("settings", "world", 0)), 0, maxi(world_count() - 1, 0))
 	if not world_unlocked(world):
 		world = 0
