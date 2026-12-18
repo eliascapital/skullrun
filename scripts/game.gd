@@ -51,7 +51,11 @@ var custom_path := ""
 var editor_view := {}
 
 # Progress (saved to disk)
-var unlocked := 1  # number of levels you can play
+## How many levels of each world you can play (index = world; 0 = that world is
+## still locked). Each world has its own progress: the Shadow Realm opens when
+## its "gate" level is beaten (classic level 80, William), whatever comes after
+## it in CLASSIC. Use is_unlocked(i) / world_unlocked(w).
+var opened: Array = [1]
 var best_times := {}  # level index (String) -> seconds (real runs only)
 var code_best := -1.0  # the time a secret code gives on every level (-1 = no code entered)
 var show_code_scores := false  # the level menu shows the code score instead of the real one
@@ -157,8 +161,10 @@ func is_last_level(index: int) -> bool:
 ## name, the folder of its level files, and its colour on the WORLDS screen.
 const WORLDS := [
 	{"name": "CLASSIC", "dir": Config.LEVELS_DIR, "color": Color("e63946"),
-		"text": "Escape the Reaper,\nall the way down to\nWilliam the Warp Demon!"},
-	{"name": "SHADOW REALM", "dir": "res://levels/shadow", "color": Color("a855ff"),
+		"text": "Escape the Reaper,\nall the way down to\nthe Edit God!"},
+	# "gate": the CLASSIC level number whose boss opens this world (with the
+	# choice cutscene); CLASSIC goes on after it the normal way.
+	{"name": "SHADOW REALM", "dir": "res://levels/shadow", "color": Color("a855ff"), "gate": 80,
 		"text": "So dark you only see\na little way... and the\nPhantom Rider waits!"},
 ]
 var _world_firsts: Array = []  # each world's first index in level_paths
@@ -190,10 +196,55 @@ func world_end(w: int) -> int:
 	return world_first(w + 1) if w + 1 < _world_firsts.size() else level_count()
 
 
-## A world opens once the level before its first one is beaten (for the
-## Shadow Realm: classic level 80, William).
+## A world opens once its gate level is beaten (for the Shadow Realm: classic
+## level 80, William).
 func world_unlocked(w: int) -> bool:
-	return w == 0 or unlocked > world_first(w)
+	return w == 0 or open_count(w) > 0
+
+
+## How many levels the world has.
+func world_size(w: int) -> int:
+	return world_end(w) - world_first(w)
+
+
+## How many of the world's levels you can play (0 = the world is locked).
+func open_count(w: int) -> int:
+	var n := int(opened[w]) if w < opened.size() else 0
+	return maxi(n, 1) if w == 0 else n
+
+
+## True if you can play the level with this index.
+func is_unlocked(index: int) -> bool:
+	return index >= 0 and index < level_count() and level_number(index) <= open_count(world_of(index))
+
+
+## True once you've got past the very first level anywhere (PLAY becomes CONTINUE).
+func has_progress() -> bool:
+	return open_count(0) > 1 or world_unlocked(1)
+
+
+## Lets you play the first `n` levels of world `w` (never fewer than before).
+func _open_levels(w: int, n: int) -> void:
+	while opened.size() < world_count():
+		opened.append(0)
+	if w < opened.size():
+		opened[w] = maxi(int(opened[w]), mini(n, world_size(w)))
+
+
+## The world whose gate (WORLDS "gate") is this level, or -1.
+func world_gated_by(index: int) -> int:
+	if world_of(index) != 0:
+		return -1
+	for w in range(1, world_count()):
+		if int(WORLDS[w].get("gate", -1)) == level_number(index):
+			return w
+	return -1
+
+
+## Opens every level of every world (a secret code).
+func _open_everything() -> void:
+	for w in world_count():
+		_open_levels(w, world_size(w))
 
 
 func world_label(w: int) -> String:
@@ -293,7 +344,7 @@ func rush_worlds() -> Array:
 	for w in world_count():
 		var levels: Array = []
 		for i in range(world_first(w), world_end(w)):
-			if i < unlocked and i < level_headers.size() and level_headers[i].get("boss", false):
+			if is_unlocked(i) and i < level_headers.size() and level_headers[i].get("boss", false):
 				levels.append(i)
 		out.append({"world": w, "label": world_label(w), "levels": levels})
 	return out
@@ -520,7 +571,7 @@ func goto_level_select() -> void:
 ## The level the PLAY button starts: the furthest one you've unlocked.
 func continue_level() -> int:
 	var w := world if world_unlocked(world) else 0
-	return clampi(unlocked - 1, world_first(w), maxi(world_end(w) - 1, world_first(w)))
+	return world_first(w) + clampi(open_count(w) - 1, 0, maxi(world_size(w) - 1, 0))
 
 
 # ---------------------------------------------------------------------
@@ -568,7 +619,10 @@ func complete_level(index: int, time: float, gems: int, deaths: int = -1, total:
 		best_times[key] = time
 	if not best_gems.has(key) or gems > best_gems[key]:
 		best_gems[key] = gems
-	unlocked = maxi(unlocked, mini(index + 2, level_count()))
+	_open_levels(world_of(index), level_number(index) + 1)
+	var gated := world_gated_by(index)
+	if gated > 0:
+		_open_levels(gated, 1)  # William opens the Shadow Realm
 	# your rank gives gems too (S 75, A 55, B 45...), every time you finish
 	rank_gems_added = rank_gems(rank_for(index, time))
 	gems_added = gems + rank_gems_added + int(pet_buff("gems"))
@@ -1225,7 +1279,7 @@ func try_code(code: String) -> bool:
 	var t := code_time(code)
 	if t < 0.0:
 		return false
-	unlocked = maxi(level_count(), 1)
+	_open_everything()
 	# real best times are kept: the code score is separate (the level menu switches)
 	code_best = t if code_best < 0.0 else minf(code_best, t)
 	show_code_scores = true
@@ -1236,7 +1290,8 @@ func try_code(code: String) -> bool:
 
 func save_progress() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("progress", "unlocked", unlocked)
+	cfg.set_value("progress", "opened", opened)
+	cfg.set_value("progress", "classic_count", world_size(0))
 	cfg.set_value("progress", "best_times", best_times)
 	cfg.set_value("progress", "code_best", code_best)
 	cfg.set_value("settings", "show_code_scores", show_code_scores)
@@ -1271,8 +1326,11 @@ func load_progress() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
-	unlocked = clampi(int(cfg.get_value("progress", "unlocked", 1)), 1, maxi(level_count(), 1))
 	best_times = cfg.get_value("progress", "best_times", {})
+	best_gems = cfg.get_value("progress", "best_gems", {})
+	var saved_stats = cfg.get_value("progress", "stats", {})
+	stats = saved_stats if typeof(saved_stats) == TYPE_DICTIONARY else {}
+	_load_opened(cfg)
 	code_best = cfg.get_value("progress", "code_best", -1.0)
 	show_code_scores = cfg.get_value("settings", "show_code_scores", false)
 	# older saves wrote code times straight into the best times: no real run
@@ -1281,8 +1339,7 @@ func load_progress() -> void:
 		if best_times[key] <= 0.1001:
 			code_best = best_times[key] if code_best < 0.0 else minf(code_best, best_times[key])
 			best_times.erase(key)
-	best_gems = cfg.get_value("progress", "best_gems", {})
-	seen_intro = cfg.get_value("progress", "seen_intro", unlocked > 1)
+	seen_intro = cfg.get_value("progress", "seen_intro", has_progress())
 	touch_layout = cfg.get_value("settings", "touch_layout", {})
 	username = str(cfg.get_value("settings", "username", ""))
 	world = clampi(int(cfg.get_value("settings", "world", 0)), 0, maxi(world_count() - 1, 0))
@@ -1319,8 +1376,8 @@ func load_progress() -> void:
 		for id in claimed:
 			if not str(id) in claimed_achievements:
 				claimed_achievements.append(str(id))
-	var saved_stats = cfg.get_value("progress", "stats", null)
-	stats = saved_stats if typeof(saved_stats) == TYPE_DICTIONARY else _starting_stats()
+	if typeof(stats) != TYPE_DICTIONARY or stats.is_empty():
+		stats = _starting_stats()  # (read and moved over in _load_opened)
 	infinite_gems = bool(cfg.get_value("progress", "infinite_gems", false))
 	banned = bool(cfg.get_value("progress", "banned", false))
 	# gems were reset: older saves start again with an empty gem bag
@@ -1368,8 +1425,58 @@ func _revoke_skins(done: int) -> bool:
 	return true
 
 
+## Reads which levels are open, and moves older saves over:
+##  - saves from before per-world progress kept one "unlocked" count over the
+##    whole list (classic, then the Shadow Realm);
+##  - every Shadow Realm level's index moves when CLASSIC gets new levels, so
+##    best times, gems and achievement lists past the old CLASSIC count are
+##    shifted by the number of new levels ("classic_count" is saved).
+func _load_opened(cfg: ConfigFile) -> void:
+	var old_classic := int(cfg.get_value("progress", "classic_count", 80))
+	var new_classic := world_size(0)
+	opened = [1]
+	var saved = cfg.get_value("progress", "opened", []) if cfg.has_section_key("progress", "opened") else null
+	if typeof(saved) == TYPE_ARRAY:
+		for w in (saved as Array).size():
+			_open_levels(w, int(saved[w]))
+	else:
+		var u := int(cfg.get_value("progress", "unlocked", 1))
+		_open_levels(0, mini(u, old_classic))
+		if u > old_classic:
+			_open_levels(1, u - old_classic)
+	if new_classic != old_classic:
+		var shift := new_classic - old_classic
+		best_times = _shift_keys(best_times, old_classic, shift)
+		best_gems = _shift_keys(best_gems, old_classic, shift)
+		for list_name in ["flawless", "all_gems"]:
+			var lst = stats.get(list_name, null)
+			if typeof(lst) == TYPE_ARRAY:
+				var moved: Array = []
+				for i in lst:
+					moved.append(int(i) + shift if int(i) >= old_classic else int(i))
+				stats[list_name] = moved
+	# a beaten level always opens the one after it (so new levels after the
+	# last one you beat open up), and its gate opens its world
+	for key in best_times.keys():
+		var i := int(key)
+		if i >= 0 and i < level_count():
+			_open_levels(world_of(i), level_number(i) + 1)
+			if world_gated_by(i) > 0:
+				_open_levels(world_gated_by(i), 1)
+	if float(cfg.get_value("progress", "code_best", -1.0)) >= 0.0:
+		_open_everything()  # a code opens every level, new ones too
+
+
+static func _shift_keys(d: Dictionary, from: int, shift: int) -> Dictionary:
+	var out := {}
+	for key in d.keys():
+		var i := int(key)
+		out[str(i + shift) if i >= from else str(key)] = d[key]
+	return out
+
+
 func reset_progress() -> void:
-	unlocked = 1
+	opened = [1]
 	best_times = {}
 	best_gems = {}
 	code_best = -1.0
