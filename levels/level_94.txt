@@ -2,6 +2,7 @@ name: Mosh Pit
 theme: stage
 about: The crowd is wild: skeletons, zombies, witches and watchers
 abilities: jump double dash wall slam
+s_time: 23.5
 banner: MOSH PIT\nThe crowd is going wild!
 ; Map key:  . air   # ground   - wooden ledge   X crumbling block   I ice   ^ spikes   ~ electric pool
 ;           o soul gem   P start   E exit   C checkpoint   S skeleton   z zombie   Q witch   " watcher

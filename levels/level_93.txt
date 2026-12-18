@@ -2,6 +2,7 @@ name: Speaker Stacks
 theme: stage
 about: Climb the speaker stacks with wall jumps, jump pads and beat ledges
 abilities: jump double dash wall slam
+s_time: 26.5
 beat: 2.0
 banner: SPEAKER STACKS\nClimb up high. Stay on the beat!
 ; Map key:  . air   # ground   - wooden ledge   X crumbling block   I ice   ^ spikes   ~ electric pool

@@ -2,6 +2,7 @@ name: Warp Tour
 theme: stage
 about: Warp portals take the show from stage to stage
 abilities: jump double dash wall slam
+s_time: 16.0
 beat: 2.0
 banner: WARP TOUR\nThe portals take you to the next stage!
 ; Map key:  . air   # ground   - wooden ledge   X crumbling block   I ice   ^ spikes   ~ electric pool

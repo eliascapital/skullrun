@@ -2,6 +2,7 @@ name: On the Beat
 theme: stage
 about: Beat blocks: red and blue swap by themselves on the beat
 abilities: jump double dash wall slam
+s_time: 26.5
 beat: 2.0
 banner: NEW: BEAT BLOCKS!\nRed and blue swap on the beat.\nListen for the ticks!
 ; Map key:  . air   # ground   - wooden ledge   X crumbling block   I ice   ^ spikes   ~ electric pool

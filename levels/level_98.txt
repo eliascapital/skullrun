@@ -2,6 +2,7 @@ name: Disco on Ice
 theme: stage
 about: A slippery dance floor, cannons and beat blocks
 abilities: jump double dash wall slam
+s_time: 19.0
 beat: 2.0
 banner: DISCO ON ICE\nSlide in style!
 ; Map key:  . air   # ground   - wooden ledge   X crumbling block   I ice   ^ spikes   ~ electric pool
