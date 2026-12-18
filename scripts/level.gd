@@ -175,6 +175,8 @@ func _ready() -> void:
 		path = Game.HORDE_ARENA
 	elif is_custom:
 		path = Game.custom_path
+	elif Game.mode == "daily":
+		path = Daily.LEVEL_PATH  # today's DAILY CHALLENGE (scripts/daily.gd)
 	elif Game.mode == "builder":
 		path = Game.BUILDER_PATH  # this level, changed with Master Builder
 		time = Game.builder_time
@@ -204,6 +206,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.horde = is_horde
 	hud.custom = is_custom
+	hud.daily = Game.mode == "daily"
 	hud.race = Game.mode == "race"
 	hud.coop = hud.race and Net.is_coop()
 	hud.speedrun = Game.mode == "speedrun"
@@ -212,6 +215,8 @@ func _ready() -> void:
 		hud.set_level_name("IRON HEART %d/%d  •  %s" % [Game.rush_stage + 1, Game.rush_levels.size(), boss_name])
 	elif is_custom:
 		hud.set_level_name("MY LEVEL  •  %s" % data["name"])
+	elif hud.daily:
+		hud.set_level_name("DAILY CHALLENGE  •  %s" % data["name"])
 	elif hud.race:
 		hud.set_level_name("%s %d/%d  •  %s" % ["CO-OP" if Net.is_coop() else "RACE", Net.stage + 1,
 			Net.levels.size(), data["name"]])
@@ -1287,6 +1292,13 @@ func _on_exit_reached() -> void:
 		create_tween().tween_callback(hud.show_complete.bind(time, gems, total_gems, deaths, false, true)) \
 			.set_delay(0.6)
 		return
+	if Game.mode == "daily":
+		# DAILY CHALLENGE: gems only on the first finish of the day; the time goes on the board
+		var best := Daily.finished(time, gems)
+		hud.update_stats(gems, total_gems, time, deaths)
+		create_tween().tween_callback(hud.show_complete.bind(time, gems, total_gems, deaths, best, true)) \
+			.set_delay(0.6)
+		return
 	var key := str(Game.current_level)
 	var new_best: bool = Game.best_times.has(key) and time < Game.best_times[key]
 	Game.complete_level(Game.current_level, time, gems, deaths, total_gems)
@@ -1591,6 +1603,9 @@ func open_builder() -> void:
 		return
 	if iron:
 		hud.show_banner("No building in IRON HEART!", 1.4, 24)
+		return
+	if Game.mode == "daily":
+		hud.show_banner("No building in the DAILY CHALLENGE!", 1.4, 24)
 		return
 	if Game.mode == "custom" and Game.shared_play:
 		hud.show_banner("No building in shared levels!", 1.4, 24)

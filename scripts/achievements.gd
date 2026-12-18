@@ -150,6 +150,12 @@ const LIST := [
 		"icon": "medal", "gems": 250, "goal": ["gold_medals", 10], "at": Vector2(2, 19)},
 	{"id": "medal_skull", "parent": "medal_gold", "name": "Faster Than Fast", "text": "Win a SKULL medal in SPEEDRUN.",
 		"icon": "medal", "gems": 300, "goal": ["skull_medals", 1], "at": Vector2(3, 19)},
+
+	# DAILY CHALLENGE
+	{"id": "daily_1", "parent": "first_level", "name": "Daily Runner", "text": "Finish a DAILY CHALLENGE.",
+		"icon": "flag", "gems": 50, "goal": ["dailies", 1], "at": Vector2(1, 20)},
+	{"id": "daily_7", "parent": "daily_1", "name": "Every Day!", "text": "Finish 7 DAILY CHALLENGES.",
+		"icon": "flag", "gems": 200, "goal": ["dailies", 7], "at": Vector2(2, 20)},
 ]
 
 ## Achievements with this many gems or more get the big, spiky frame.

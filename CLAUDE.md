@@ -174,7 +174,7 @@ code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Music is the exception: elia
 (`BOSS_TRACKS`, matched by the bar's name: Mortis, Alethea, Jett; a new boss track goes there).
 Tracks cross-fade and carry on where they stopped. The music players use `PLAYBACK_TYPE_STREAM`: Godot 4.3's web default ("sample") unpacks a whole
 track into browser memory (~70 MB a track, plus ~70 MB of JS heap), which crashed Chrome ("Aw, Snap!"); keep long sounds streamed. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
-title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat), `Ideas`, `Clans`, `Share`.
+title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat), `Ideas`, `Clans`, `Share`, `Daily`.
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
   are placed left to right, bottom-aligned, min height 20), `tile_chunk.gd` draws tiles in
@@ -737,6 +737,27 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   each), `medal_for`, `medal_of`, `medal_count`. Speedrun bests (`speed_best`, saved in `[progress]`) and ghosts
   (`user://ghosts/*.ghost`, compressed `store_var`) are keyed by `Game.level_key(i)` (the level's file), not its index.
   Achievements `medal_1`, `medal_gold`, `medal_skull` (row 19).
+
+### DAILY CHALLENGE (title screen, top left under BATTLE PASS)
+- `Daily` autoload (`scripts/daily.gd`), screen `scenes/daily.tscn` (`scripts/ui/daily_menu.gd`). One new level a day,
+  the same for everyone on that calendar date (the player's own clock, so it changes at their midnight).
+- The level: `Daily.make_level(date)` glues pieces from `levels/daily/chunks.txt` (start, `PIECES` 4 easy, rest/checkpoint,
+  4 medium, rest, 3 hard, exit) picked and shuffled by `Dice` (our own xorshift seeded by the date's SHA-256, so every
+  device makes the same level), plus a theme (`THEMES`, no dark `shadow`), enemies for the stand-ins (`1` walker, `2`
+  flyer, `3` maybe a gem) and a name. Pieces start and end on the floor; `once` pieces (lever, warp) change the level.
+  S time = the pieces' par times (on their `===` lines) + `BASE_TIME`, with s_times.py's slack.
+  **After changing or adding a piece run `python3 tools/daily_check.py --write`** (checks each piece between the start
+  and exit with check_level.py, cannons on, and writes its par from s_times.py). `Daily.dump_days(dir, n)` + `--days`
+  checks whole days.
+- `Game.mode == "daily"`: the level scene loads `Daily.LEVEL_PATH`; `hud.daily` (its own ranks via `Daily.rank_for`,
+  LEADERBOARD instead of MAIN MENU); the exit calls `Daily.finished()`: the first finish of a day gives the soul gems +
+  rank gems (`rewarded`), later ones only improve the time; `streak`, stat `dailies` (achievements `daily_1`, `daily_7`).
+  No Master Builder there. Saved in its own file `user://skullrun_daily.cfg` (bests, rewarded, streak, last_done).
+- The board rides on Chat's MQTT connection: one retained message per player per day on
+  `Chat.TOPIC_ROOT + "daily/<date>/<friend code>"` ({v, name, t ms, skin}); every game subscribes to today's and
+  yesterday's (YESTERDAY'S CHAMPION), re-sends its own on connect, and clears its messages older than `KEEP_DAYS`.
+  Nothing can prove a time is real; times under `MIN_PART` of the S time are dropped, names go through
+  `Net.clean_name` + `Ideas.check`. A new day (checked every 5 s) calls `Chat.restart()` to subscribe again.
 
 ### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER): RACE or CO-OP
 - `scenes/multiplayer.tscn` (`multiplayer_menu.gd`): username (`Game.username`, saved in `[settings]`;

@@ -115,6 +115,7 @@ func _start() -> void:
 	topics.append_array(Ideas.topics(is_owner()))  # IDEAS rides on the same connection
 	topics.append_array(Clans.topics())  # and so do CLANS
 	topics.append_array(Share.topics(is_owner()))  # and so does LEVEL SHARE
+	topics.append_array(Daily.topics())  # and so do the DAILY CHALLENGE boards
 	for url in brokers:
 		var c := Client.new(str(url), topics)
 		c.on_message = _on_message
@@ -402,6 +403,7 @@ func _on_ready(c: Client) -> void:
 	Ideas.on_ready(c)
 	Clans.on_ready(c)
 	Share.on_ready(c)
+	Daily.on_ready(c)
 
 
 # ---------------------------------------------------------------------
@@ -422,8 +424,12 @@ func _on_message(topic: String, payload: PackedByteArray) -> void:
 	if rel.begins_with("ideas/"):
 		Ideas.on_message(rel, d)
 		return
+	if rel.begins_with("daily/"):
+		Daily.on_message(rel, d)
+		return
 	if rel.begins_with("clans/"):
 		Clans.on_message(rel, d)
+		return
 	if rel.begins_with("share/"):
 		Share.on_message(rel, d)
 		return

@@ -422,6 +422,16 @@ medal puts gems in the bag the first time you win it (5, 10, 15, 25). R starts t
 Speedrun times and ghosts are saved by level file (`user://ghosts/`), so new levels never mix
 them up. The level side is in [`scripts/speedrun.gd`](scripts/speedrun.gd).
 
+### DAILY CHALLENGE (top left of the title screen)
+
+A brand new level every day, the same for everyone on that date. The game builds it from the pieces
+in [`levels/daily/chunks.txt`](levels/daily/chunks.txt) (easy, then medium, then hard, with two
+checkpoints), and the date picks the pieces, the theme, the enemies and the name. Your fastest time
+goes on the board of the day's fastest players (over the same free online servers as FRIENDS), next
+to yesterday's champion. The first finish each day puts your soul gems and your rank's gems in the
+bag; after that you can keep playing to beat your time. After changing the pieces, run
+`python3 tools/daily_check.py --write` (it checks every piece and works out its par time).
+
 ### MULTIPLAYER (GAMEMODE on the title screen)
 
 Pick a username (saved; **CHANGE NAME** to change it), then **HOST A GAME** or **JOIN A GAME**.
@@ -549,6 +559,7 @@ levels/                level_01.txt … level_75.txt, and horde.txt (THE HORDE's
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 scripts/iron_heart.gd  IRON HEART game mode: the boss rush (one life, one clock)
 scripts/speedrun.gd    SPEEDRUN game mode: the big timer, ghost replays, splits, medals
+scripts/daily.gd       DAILY CHALLENGE: builds the day's level from levels/daily/, the board of fastest times
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
 scripts/chat.gd        FRIENDS chat: friend codes, requests, messages, signed owner messages (MQTT)
 scripts/clans.gd       CLANS: making/joining clans, weekly points, the crown (rides on chat's MQTT)
