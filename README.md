@@ -407,6 +407,11 @@ The editor is [`scripts/ui/editor.gd`](scripts/ui/editor.gd); its palette and pi
   request; MUTE and BLOCK). New messages slide down at the top of the screen like a phone's text
   banner, even in levels. The owner's messages (gold, with OWNER) are signed, so nobody can fake them;
   the owner can also send an **OWNER MESSAGE** to every player. `scripts/chat.gd`.
+* **Clans**: the **CLANS** button (top right, under IDEAS) lets you make a clan (pick two words,
+  a colour and an icon: names are never typed) or join one with its 6-letter clan code. Every gem
+  you win in levels, THE HORDE and IRON HEART is a point for your clan. Weeks start on Monday; the
+  clan with the most points last week wears the crown (on its badge, the title button, and next to
+  its players' names in MULTIPLAYER). `scripts/clans.gd`, over the same MQTT servers as chat.
 * **Achievements**: the **ACHIEVEMENTS** button (top left of the title screen) opens a tree of
   achievements (first level, first boss, 5 bosses, S ranks, skins, packs, pets, spins, THE HORDE,
   multiplayer, making a level...). Each one's gems are claimed on that screen once it's done.
@@ -454,6 +459,7 @@ scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 scripts/iron_heart.gd  IRON HEART game mode: the boss rush (one life, one clock)
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
 scripts/chat.gd        FRIENDS chat: friend codes, requests, messages, signed owner messages (MQTT)
+scripts/clans.gd       CLANS: making/joining clans, weekly points, the crown (rides on chat's MQTT)
 scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```

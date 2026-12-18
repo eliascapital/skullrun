@@ -19,6 +19,7 @@ const ACHIEVEMENTS_SCENE := "res://scenes/achievements.tscn"
 const BANNED_SCENE := "res://scenes/banned.tscn"
 const FRIENDS_SCENE := "res://scenes/friends.tscn"
 const IDEAS_SCENE := "res://scenes/ideas.tscn"
+const CLANS_SCENE := "res://scenes/clans.tscn"
 const Achievements = preload("res://scripts/achievements.gd")
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
@@ -260,6 +261,7 @@ static func horde_wave_gems(wave: int) -> int:
 ## A wave of THE HORDE is cleared: its gems go straight in the bag.
 func add_horde_gems(gems: int) -> void:
 	gem_bag += gems
+	Clans.add_points(gems)
 	save_progress()
 
 
@@ -332,6 +334,7 @@ func finish_rush(time: float) -> bool:
 		iron_best[rush_key] = time
 	rush_gems_added = IRON_GEMS_PER_BOSS * rush_levels.size()
 	gem_bag += rush_gems_added
+	Clans.add_points(rush_gems_added)
 	add_stat("iron_hearts")  # for ACHIEVEMENTS
 	best_stat("iron_bosses", rush_levels.size())
 	save_progress()
@@ -498,6 +501,11 @@ func goto_friends() -> void:
 	get_tree().change_scene_to_file(FRIENDS_SCENE)
 
 
+func goto_clans() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(CLANS_SCENE)
+
+
 func goto_ideas() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(IDEAS_SCENE)
@@ -574,6 +582,7 @@ func complete_level(index: int, time: float, gems: int, deaths: int = -1, total:
 	rank_gems_added = rank_gems(rank_for(index, time))
 	gems_added = gems + rank_gems_added + int(pet_buff("gems"))
 	gem_bag += gems_added
+	Clans.add_points(gems_added)  # every gem you win is a point for your clan
 	save_progress()
 
 

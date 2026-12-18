@@ -4,6 +4,7 @@ extends Control
 ## GAME (type a PIN). The connection itself is in scripts/net.gd (the `Net` autoload).
 
 const UI = preload("res://scripts/ui/ui.gd")
+const ClansScript = preload("res://scripts/clans.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 const Skins = preload("res://scripts/skins.gd")
 
@@ -274,7 +275,16 @@ func _refresh_lobby() -> void:
 		if id == 1:
 			text += " (host)"
 		var color := Config.COLOR_GOLD if id == Net.my_id() else Config.COLOR_BONE
-		names.add_child(UI.make_label(text, 19, color))
+		var clan := Net.player_clan(id)
+		if clan.is_empty():
+			names.add_child(UI.make_label(text, 19, color))
+		else:  # the clan badge in front (a crown for last week's top clan)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			row.add_child(ClansScript.Badge.new(clan["c"], clan["i"], clan["crown"], 28))
+			row.add_child(UI.make_label(text, 19, color))
+			row.tooltip_text = Clans.clan_name(clan["n"])
+			names.add_child(row)
 	_lobby_box.add_child(UI.make_label("PLAYERS  %d / %d" % [ids.size(), Net.MAX_PLAYERS], 14, Config.COLOR_ACCENT))
 	_lobby_box.add_child(names)
 	# the levels
