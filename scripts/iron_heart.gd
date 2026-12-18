@@ -23,6 +23,7 @@ const BOSSES := {
 	"j": "KING GOLIATH", "p": "WILLIAM THE WARP DEMON", "(": "THE PHANTOM RIDER",
 	"`": "THE EDIT GOD",
 	"_": "THE SKELETON COMMANDER",
+	"\\": "CHARLOTTE THE MUSIC GODDESS",
 }
 
 var level: Node

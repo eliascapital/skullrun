@@ -99,6 +99,9 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 	if colors.get("style", "") == "grid":
 		_draw_grid_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		return
+	if colors.get("style", "") == "stage":
+		_draw_stage_block(ci, g, x, y, p, colors, exposed_top, alpha)
+		return
 	if colors.get("style", "") == "web":
 		_draw_stone_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		_draw_webbing(ci, g, x, y, p, colors, exposed_top, alpha)
@@ -256,6 +259,52 @@ static func _draw_stone_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vecto
 
 ## The Reaper's clockworks: iron plates with rivets, a brass trim on top and
 ## the odd hot little vent. Rectangles only (cheap), and deep plates stay plain.
+## Charlotte's stage (theme `stage`): speaker boxes with pixel speaker cones,
+## and a strip of neon lights on every top, a different colour every tile like
+## the edge of a dance floor. Rects only (tile drawing must stay cheap).
+const STAGE_NEON := [Color("ff4fd8"), Color("39e6ff"), Color("d9f24a"), Color("2fd35b")]
+
+
+static func _draw_stage_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,
+		exposed_top: bool, alpha: float) -> void:
+	var tile: Color = colors["tile"]
+	var dark: Color = colors["tile_dark"]
+	var light: Color = colors["tile_light"]
+	var open_l := not is_solid_cell(g, x - 1, y)
+	var open_r := not is_solid_cell(g, x + 1, y)
+	var open_b := not is_solid_cell(g, x, y + 1)
+	var near := exposed_top or open_l or open_r or open_b or not is_solid_cell(g, x, y - 2)
+	if not near:
+		ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark, alpha))
+		if (x * 3 + y) % 7 == 0:
+			ci.draw_rect(Rect2(p + Vector2(14, 14), Vector2(3, 3)), Color(tile, alpha))
+		return
+	ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark.darkened(0.3), alpha))
+	ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, T - 2)), Color(tile, alpha))
+	if (x + y) % 2 == 0:
+		# a speaker cone (squares inside squares)
+		ci.draw_rect(Rect2(p + Vector2(6, 6), Vector2(20, 20)), Color(dark.darkened(0.2), alpha))
+		ci.draw_rect(Rect2(p + Vector2(9, 9), Vector2(14, 14)), Color(light.darkened(0.2), alpha))
+		ci.draw_rect(Rect2(p + Vector2(12, 12), Vector2(8, 8)), Color(dark, alpha))
+		ci.draw_rect(Rect2(p + Vector2(14, 14), Vector2(3, 3)), Color(light, alpha))
+	else:
+		# a grille
+		for k in 4:
+			ci.draw_rect(Rect2(p + Vector2(5, 8 + k * 5), Vector2(22, 2)), Color(dark.darkened(0.2), alpha))
+		ci.draw_rect(Rect2(p + Vector2(24, 4), Vector2(3, 2)), Color(STAGE_NEON[(x + 1) % 4], 0.8 * alpha))
+	if open_l:
+		ci.draw_rect(Rect2(p, Vector2(3, T)), Color(light, alpha))
+	if open_r:
+		ci.draw_rect(Rect2(p + Vector2(T - 3, 0), Vector2(3, T)), Color(dark.darkened(0.4), alpha))
+	if open_b:
+		ci.draw_rect(Rect2(p + Vector2(0, T - 3), Vector2(T, 3)), Color(dark.darkened(0.4), alpha))
+	if exposed_top:
+		var neon: Color = STAGE_NEON[x % 4]
+		ci.draw_rect(Rect2(p, Vector2(T, 6)), Color(dark.darkened(0.4), alpha))
+		ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, 4)), Color(neon, alpha))
+		ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, 1)), Color(neon.lightened(0.5), alpha))
+
+
 static func _draw_metal_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,
 		exposed_top: bool, alpha: float) -> void:
 	var tile: Color = colors["tile"]

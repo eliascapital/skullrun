@@ -12,6 +12,11 @@ extends Node2D
 ## When the skull respawns, the blocks go back to how they were when you
 ## touched your last checkpoint (`save()` / `restore()`), so nothing can be
 ## left the wrong way round.
+##
+## BEAT BLOCKS: a level with a `beat:` line (seconds) swaps them by itself on the
+## beat, no lever needed (Charlotte's concert hall, levels 91-100). In the last
+## `BEAT_WARN` seconds before a swap the blocks blink and tick. When the skull
+## respawns the beat starts again from the top (red solid).
 
 const T := 32.0
 const RED := Color("ff4d6d")
@@ -26,6 +31,9 @@ var grid: Array = []
 var player: Node2D
 
 var red_on := true
+var beat := 0.0  # > 0: swap by themselves every `beat` seconds
+const BEAT_WARN := 0.6
+var _beat_t := 0.0
 var _saved := true
 var _cells := {"{": [] as Array[Vector2i], "}": [] as Array[Vector2i]}
 var _shapes := {"{": [], "}": []}  # [CollisionShape2D, Rect2 in pixels]
@@ -76,6 +84,13 @@ func flip() -> void:
 	_pop = 1.0
 
 
+## 0-1: how close the next beat swap is (only in its last BEAT_WARN seconds).
+func beat_warning() -> float:
+	if beat <= 0.0:
+		return 0.0
+	return clampf((_beat_t - (beat - BEAT_WARN)) / BEAT_WARN, 0.0, 1.0)
+
+
 func set_red(on: bool) -> void:
 	red_on = on
 	var on_ch := "{" if on else "}"
@@ -99,6 +114,11 @@ func save() -> void:
 
 ## ... and go back to it when the skull respawns.
 func restore() -> void:
+	if beat > 0.0:
+		_beat_t = 0.0
+		if not red_on:
+			set_red(true)
+		return
 	if red_on != _saved:
 		set_red(_saved)
 
@@ -112,6 +132,21 @@ func _skull_inside(rect: Rect2) -> bool:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if beat > 0.0:
+		var was := _beat_t
+		_beat_t += delta
+		var tick_at := beat - BEAT_WARN
+		for k in 3:
+			var at := tick_at + k * BEAT_WARN / 3.0
+			if was < at and _beat_t >= at:
+				Sfx.play("tick", 1.0 + k * 0.15)
+		if _beat_t >= tick_at - 0.05:
+			queue_redraw()
+		if _beat_t >= beat:
+			_beat_t -= beat
+			set_red(not red_on)
+			Sfx.play("click", 1.3 if red_on else 1.0)
+			_pop = 1.0
 	for i in range(_pending.size() - 1, -1, -1):
 		var s: Array = _pending[i]
 		if not _skull_inside(s[1]):
@@ -131,11 +166,18 @@ func _is_waiting(cell: Vector2i) -> bool:
 
 
 func _draw() -> void:
+	var warn := beat_warning()
+	var blink := warn > 0.0 and int(warn * 9.0) % 2 == 0
 	for ch in ["{", "}"]:
 		var solid := is_on(ch)
 		for cell in _cells[ch]:
 			var on := solid and not _is_waiting(cell)
 			draw_switch_block(self, Vector2(cell) * T, ch == "{", on, _pop if on else 0.0)
+			if blink:
+				# about to swap: solid ones flash, the outlines start to fill in
+				var col := RED if ch == "{" else BLUE
+				draw_rect(Rect2(Vector2(cell) * T + Vector2(3, 3), Vector2(T - 6, T - 6)),
+					Color(Color.WHITE if on else col, 0.35 if on else 0.25))
 
 
 ## Draws one red (`red` true) or blue block with its top-left corner at `p`.

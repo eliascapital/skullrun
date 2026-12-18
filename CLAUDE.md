@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 90 levels, SHADOW REALM: 10 so far), eleven bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 100 levels, SHADOW REALM: 10 so far), twelve bosses,
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_` and `` ` ``)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` `` and `\`)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,7 +28,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider and the Skeleton Commander as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess and the Skeleton Commander as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -587,6 +587,30 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   the arena). Landing on him any other time bounces you off; charges/zooms (`_hot`) just hurt. Each hit → HURT →
   SHIFT (a banner: stage n, ANGRY at 4 HP, INSANE at 2). Arena like level 90's: 32 wide, ceiling 16 up. A test
   fight hitting him at every crash took ~130 s (`BOSS_TIME` 130).
+### Levels 91–100 (theme `stage`: Charlotte the Music Goddess's concert hall)
+- Theme `stage`: dark purple, neon, `"style": "stage"` (`TileChunk._draw_stage_block`: speaker boxes with pixel
+  speaker cones or grilles, a neon strip on every top in `STAGE_NEON` order; rects only), electric cyan `~`, no moon,
+  scenery `stage` (a crowd with glowsticks and light beams far off; a truss with lights and speaker stacks near).
+  2-row ceiling, floor at row 18. Built with a python section builder (sections: pools, flames, beat bridges...).
+- Level files past 99 are `level_100.txt` etc.: `LevelData.list_level_files` and `gen_levels.py` sort by number.
+- **Beat blocks**: a `beat:` header line (seconds, `LevelData` → `data["beat"]` → `switch_blocks.beat`) makes the
+  red/blue blocks swap by themselves; the last `BEAT_WARN` (0.6 s) blinks and ticks 3 times; `restore()` restarts
+  the beat (red solid) on respawn. No levers in beat levels. `check_level.py`/`s_times.py` read `beat:`
+  (`header_beat`) and let the skull wait on any standing spot for the swap (s_times adds half a beat).
+- `\` Charlotte the Music Goddess (`charlotte.gd`; art in `charlotte_art.gd`: `draw_charlotte(ci, c, t, pose)`,
+  props `draw_mic`, `draw_cd`, `draw_glowstick`, `draw_subwoofer`, `draw_disco_ball`, `draw_fader`; shots in
+  `char_shot.gd`: "mic", "laser", "cd", "glow", "wave", "sub"). Her look and attacks are elias's. Feet at `position`,
+  ~112 px tall. 6 HP, `FRENZY_AT` 3 (RAGE: "ALL RIGHT! A real challenge! IT'S GAME ON!"). Can't be hurt while singing:
+  every `ATTACKS_PER_REST` (5) attacks → VOICELESS (`VOICELESS_TIME` 4 s, "..." bubble): the only stompable state.
+  Phase 1 rounds: MIC_DROP, SCREECH, CD_SPIN, GLOW_THROW shuffled + one more. Frenzy rounds: LIGHTSHOW (disco ball,
+  volleys of 4 beams, `BEAM_WARN` thin lines then `BEAM_FIRE`), SUBWOOFER (wave fans, then the thrown sub with
+  shockwaves), RAP (faders in alternating 2-tile stripes, `FADER_WARN` 2 s flashing, elias's number), BEAT_DROP
+  (`DARK_TIME` 5 s of dark with a yellow spotlight on the skull, then she zooms in with a flaming mic where the skull
+  was `SPOT_LAG` 1 s before), ENCORE (dims, dashes wall to wall at `DASH_SPEED`, confetti every `CONFETTI_GAP` that
+  fires a laser up after `CONFETTI_FUSE`). The dark is her own `darkness.gd` node (`_set_dark`). Arena effects
+  (beams, faders, confetti, spotlights) are drawn by the `_fx` child in world coordinates. MOVE struts away from a
+  skull within 6 tiles before an attack. A test fight with a stomp at every chance takes ~150 s (`BOSS_TIME`).
+  Level 100's arena: 32 wide, ceiling 12 up, entered through a gap in the left wall 5 tiles over the floor.
 
 ### Worlds (title screen → WORLDS: CLASSIC or SHADOW REALM) and the Shadow Realm (theme `shadow`)
 - elias: the Shadow Realm is NOT levels 81+: it's its own world, picked with the WORLDS button on the home

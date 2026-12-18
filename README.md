@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 80 classic levels and the dark Shadow Realm,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 100 classic levels and the dark Shadow Realm,
 collect soul gems, face eight bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
@@ -146,6 +146,16 @@ menu (it asks first).
 | 88 | Red Blue Buffer | Copied from the clockworks: levers swap the red and blue blocks, cogs roll round floating islands |
 | 89 | Watcher Code | Watchers, shadow flames in a shaft and along a glitch bridge, cannons over the static |
 | 90 | The Edit God | **Boss**: glitch steps up to the throne of **the Edit God**. He turns into every boss you've beaten (with his cursor crown on) and uses two of their moves, then drags a **DELETE** box over you and crashes: jump on him then! 6 stages: normal (1-2), angry (3-4, faster, more bosses a round) and insane (5-6, he flips between bosses after every move, two DELETE boxes) |
+| 91 | Backstage Pass | Into **Charlotte's concert hall**: speaker-box stacks, little electric pools, **spotlight beams** (flame jets), a crumbling bridge, a watcher bounce, skeletons |
+| 92 | On the Beat | **Beat blocks**: the red and blue blocks swap **by themselves** on the beat (every 2 seconds), with three ticks before each swap. Beat bridges with stone posts to wait on, beat walls, beat stairs |
+| 93 | Speaker Stacks | Climb the speaker stacks: wall-jump shafts under hanging columns, jump pads, and stone ledges with beat ledges between them |
+| 94 | Mosh Pit | The crowd goes wild: skeletons, zombies, witches and watchers on stage, and cannon shots over the pit |
+| 95 | Light Rig | Ride the light rig (moving platforms) over long electric pools, between rows of spotlight beams |
+| 96 | Fast Tempo | The beat speeds up (a swap every 1.3 seconds): quick beat bridges, beat stairs and beat walls |
+| 97 | Warp Tour | Walls too tall to climb: warp portals take you from stage to stage, with beat bridges between |
+| 98 | Disco on Ice | A slippery dance floor (ice), cannons over electric pools and beat blocks |
+| 99 | Soundcheck | Everything in the concert hall one last time: shafts, portals, rides, witches, beat climbs, cannons |
+| 100 | Char's Big Show | **Boss**: **Charlotte the Music Goddess**. She drops mics from the ceiling, fires finger lasers, throws bouncing CDs and glowsticks. After 5 attacks she **loses her voice**: jump on her then! 6 hits, and at 3 she goes into **DISCO FRENZY** (laser lightshow, subwoofer smash, rap battle, beat drop, ENCORE!) |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -304,10 +314,38 @@ the Reaper (homing skulls, grave hands). After every round he drags a **DELETE**
 where you are (get out!), then **crashes** with ERROR on his screen: that's the only time jumping on
 him hurts him. He has **6 stages**, one per hit: NORMAL (1-2), ANGRY (3-4: more bosses a round,
 faster) and INSANE (5-6: he flips between bosses after every move and makes two DELETE boxes).
+### Charlotte's concert hall (levels 91–100)
+
+Theme `stage`: a dark concert hall with neon lights, a cheering crowd far off, speaker-box blocks
+with a neon strip on top and electric cyan pools. **Beat blocks**: in a level with a `beat:` line
+(seconds) the red `{` and blue `}` blocks swap by themselves on the beat, no lever needed. They blink
+and tick three times just before each swap, and the beat starts again from the top when you respawn.
+
+**Charlotte the Music Goddess** ("Char", elias's design and attacks) waits on her stage in level 100:
+big black hair like a visor, headphones with green notes, orange hair and a headset mic. She can't be
+hurt while she sings. **After every 5 attacks she loses her voice for 4 seconds**: that's the only
+time jumping on her hurts her (any other time she shrugs you off, and touching her hurts).
+
+- **Mic drop**: mini microphones drop from the ceiling (each one blinks first).
+- **Sondurus screech**: she points her finger at you and rapid-fires lasers.
+- **CD spin**: two CDs crossed at her chest, thrown at you: they rebound off the walls.
+- **Glowstick throw**: she throws 10 glowsticks at you, one after another. Keep moving!
+
+At 3 hits left she goes into **DISCO FRENZY** ("ALL RIGHT! A real challenge! IT'S GAME ON!"):
+
+- **Laser lightshow**: a disco ball drops from the ceiling and spits deadly lasers (thin flickering
+  lines show where they'll go first).
+- **Subwoofer smash**: sound-wave shotgun blasts, then she throws the giant subwoofer at you.
+- **Rap battle**: she raps into her mic and DJ faders shoot up out of the floor after a 2 second
+  flashing warning.
+- **Beat drop**: she glitches away and the room goes dark for 5 seconds, with a yellow spotlight on
+  you. When the light comes back she zooms in with a flaming mic where the spotlight was a second ago.
+- **ENCORE!**: the lights go down and a spotlight shines on her: she dashes madly across the stage
+  (double jump over her), leaving confetti that explodes into lasers shooting straight up.
 
 ### Worlds, and the Shadow Realm
 
-The main menu's **WORLDS** button picks a world: **CLASSIC** (the 90 levels above) or the
+The main menu's **WORLDS** button picks a world: **CLASSIC** (the 100 levels above) or the
 **SHADOW REALM**, a new world with its own levels, numbered from 1, and its own level menu.
 The Shadow Realm stays locked until you beat William the Warp Demon (classic level 80; CLASSIC goes on after him the normal way, and each world keeps its own progress). When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
 strange dark portal. Everything goes black ("You are faced with a choice...") and you're back on the
