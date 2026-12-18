@@ -96,6 +96,9 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 	if colors.get("style", "") == "void":
 		_draw_void_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		return
+	if colors.get("style", "") == "grid":
+		_draw_grid_block(ci, g, x, y, p, colors, exposed_top, alpha)
+		return
 	if colors.get("style", "") == "web":
 		_draw_stone_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		_draw_webbing(ci, g, x, y, p, colors, exposed_top, alpha)
@@ -363,6 +366,54 @@ static func _draw_void_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector
 			var sx := p.x + 5.0 + h % 20
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(sx, p.y), Vector2(sx + 2, p.y - 4 - h % 3),
 				Vector2(sx + 4, p.y)]), Color(top, alpha))
+
+
+## The Edit God's world: blocks that look like a level editor's tiles. A dark
+## blue square with a glowing grid line round it, a pixel or two of "glitch"
+## here and there, and a bright cyan top. Deep blocks are a plain square with
+## the grid line (rects only).
+static func _draw_grid_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,
+		exposed_top: bool, alpha: float) -> void:
+	var tile: Color = colors["tile"]
+	var dark: Color = colors["tile_dark"]
+	var light: Color = colors["tile_light"]
+	var top: Color = colors["tile_top"]
+	var pink: Color = colors["hazard"]
+	var h := cell_hash(x, y)
+	var open_l := not is_solid_cell(g, x - 1, y)
+	var open_r := not is_solid_cell(g, x + 1, y)
+	var open_b := not is_solid_cell(g, x, y + 1)
+	var near := exposed_top or open_l or open_r or open_b or not is_solid_cell(g, x, y - 2)
+	var line := Color(light, (0.55 if near else 0.3) * alpha)
+	ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark if not near else tile, alpha))
+	# the grid line
+	ci.draw_rect(Rect2(p, Vector2(T, 1)), line)
+	ci.draw_rect(Rect2(p, Vector2(1, T)), line)
+	if not near:
+		if h % 9 == 0:
+			ci.draw_rect(Rect2(p + Vector2(6 + h % 18, 6 + (h / 5) % 18), Vector2(3, 3)), Color(light, 0.3 * alpha))
+		return
+	# a lighter inner square, like a tile in a palette
+	ci.draw_rect(Rect2(p + Vector2(5, 5), Vector2(T - 10, T - 10)), Color(light, 0.18 * alpha))
+	ci.draw_rect(Rect2(p + Vector2(5, 5), Vector2(T - 10, 2)), Color(light, 0.35 * alpha))
+	# glitch pixels: a few bright squares, now and then a pink one
+	if h % 4 == 0:
+		ci.draw_rect(Rect2(p + Vector2(3 + h % 22, 4 + (h / 3) % 22), Vector2(4, 4)), Color(top, 0.55 * alpha))
+	if h % 11 == 0:
+		ci.draw_rect(Rect2(p + Vector2(4 + (h / 7) % 20, 8 + h % 16), Vector2(6, 3)), Color(pink, 0.7 * alpha))
+	# edges
+	if open_l:
+		ci.draw_rect(Rect2(p, Vector2(2, T)), Color(top, 0.6 * alpha))
+	if open_r:
+		ci.draw_rect(Rect2(p + Vector2(T - 2, 0), Vector2(2, T)), Color(top, 0.35 * alpha))
+	if open_b:
+		ci.draw_rect(Rect2(p + Vector2(0, T - 2), Vector2(T, 2)), Color(top, 0.35 * alpha))
+	if exposed_top:
+		ci.draw_rect(Rect2(p, Vector2(T, 4)), Color(top.darkened(0.3), alpha))
+		ci.draw_rect(Rect2(p, Vector2(T, 2)), Color(top, alpha))
+		if h % 3 == 0:
+			# a stray pixel floating just over the top
+			ci.draw_rect(Rect2(p + Vector2(4 + h % 22, -5 - h % 3), Vector2(3, 3)), Color(top, 0.6 * alpha))
 
 
 ## The spiders' nest: rock (drawn by _draw_stone_block) wrapped in silk.

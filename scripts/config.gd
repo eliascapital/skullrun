@@ -254,6 +254,17 @@ const THEMES := {
 		"hazard": Color("ecdcff"), "liquid": Color("9a4cff"),
 		"moon": false, "scenery": "void", "style": "void",
 	},
+	# The Edit God's world under the void (levels 81-90): a half-built world
+	# made of editor tiles, blinking glitch blocks `,` and bits copied from
+	# every other world.
+	"glitch": {
+		"sky_top": Color("060a1c"), "sky_bottom": Color("17204a"),
+		"far": Color("0e1534"), "near": Color("141c40"),
+		"tile": Color("22305e"), "tile_dark": Color("141d3e"), "tile_light": Color("3f58a0"),
+		"tile_top": Color("5ff2ff"), "platform": Color("4a5fa8"),
+		"hazard": Color("ff5fd2"), "liquid": Color("ff3fb4"),
+		"moon": false, "scenery": "glitch", "style": "grid",
+	},
 	# The Shadow Realm (its own world, levels/shadow/, opened by the portal after William):
 	# all purple and black, and so dark you only see a little way round the
 	# skull ("dark": scripts/darkness.gd). Lamps `)` light the way.
