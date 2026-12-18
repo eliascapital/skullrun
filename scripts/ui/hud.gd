@@ -231,6 +231,11 @@ func set_boss_name(boss_name: String) -> void:
 	_boss_label.text = boss_name
 
 
+## The name on the boss bar (the Music autoload picks the boss's track by it).
+func boss_bar_name() -> String:
+	return _boss_label.text
+
+
 func set_boss_hp(hp: int) -> void:
 	_boss_hp = hp
 	_boss_bar.queue_redraw()
@@ -320,10 +325,20 @@ func _build_pause(root: Control) -> void:
 	var menu := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "MAIN MENU")
 	menu.pressed.connect(func(): menu_requested.emit())
 	box.add_child(menu)
+	var music := UI.make_button(_music_word())
+	music.pressed.connect(func():
+		Game.music_on = not Game.music_on
+		Game.save_progress()
+		music.text = _music_word())
+	box.add_child(music)
 	if DisplayServer.is_touchscreen_available():
 		var move := UI.make_button("MOVE TOUCH BUTTONS")
 		move.pressed.connect(_move_controls)
 		box.add_child(move)
+
+
+func _music_word() -> String:
+	return "MUSIC: ON" if Game.music_on else "MUSIC: OFF"
 
 
 ## Hides the pause menu (the game stays paused) while the touch buttons are moved.
