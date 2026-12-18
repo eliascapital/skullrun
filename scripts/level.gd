@@ -80,6 +80,7 @@ const Horde = preload("res://scripts/horde.gd")
 const IronHeart = preload("res://scripts/iron_heart.gd")
 const Pet = preload("res://scripts/objects/pet.gd")
 const Race = preload("res://scripts/race.gd")
+const Speedrun = preload("res://scripts/speedrun.gd")
 
 ## Warp portal pairs: map letter -> colour.
 const WARP_COLORS := {
@@ -139,6 +140,7 @@ var _pet_chip := 0  # pet hits on the boss since its last lost heart
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
 var iron: IronHeart  # IRON HEART (Game.mode == "rush", scripts/iron_heart.gd): the boss rush
+var speedrun: Speedrun  # SPEEDRUN (Game.mode == "speedrun", scripts/speedrun.gd): timer, ghost, medals
 var race: Race  # multiplayer (Game.mode == "race", scripts/net.gd): the other skulls
 var _stunned := {}  # enemy -> [seconds left, its process mode before] (Goat Bleat, Troll Thump)
 var _stun_stars: Node2D
@@ -204,6 +206,7 @@ func _ready() -> void:
 	hud.custom = is_custom
 	hud.race = Game.mode == "race"
 	hud.coop = hud.race and Net.is_coop()
+	hud.speedrun = Game.mode == "speedrun"
 	add_child(hud)
 	if Game.mode == "rush":
 		hud.set_level_name("IRON HEART %d/%d  •  %s" % [Game.rush_stage + 1, Game.rush_levels.size(), boss_name])
@@ -254,7 +257,15 @@ func _ready() -> void:
 			boss_name], 2.4, 30)
 		return  # (no level banner: it's straight to the fight)
 	else:
+		if Game.mode == "speedrun":
+			speedrun = Speedrun.new()
+			speedrun.level = self
+			speedrun.player = player
+			speedrun.hud = hud
+			add_child(speedrun)
 		var world_tag := "" if Game.world_of(index) == 0 else Game.world_label(Game.world_of(index)) + "  •  "
+		if speedrun:
+			world_tag = "SPEEDRUN  •  " + world_tag
 		hud.show_banner("%sLEVEL %d\n%s" % [world_tag, Game.level_number(index), (data["name"] as String).to_upper()], 2.0, 30)
 	if not (data["banner"] as String).is_empty():
 		create_tween().tween_callback(hud.show_banner.bind(data["banner"], 4.5, 22)).set_delay(3.4)
@@ -1048,6 +1059,8 @@ func _on_gem_collected() -> void:
 
 func _on_checkpoint(cp: Node2D) -> void:
 	player.respawn_point = cp.global_position
+	if speedrun:
+		speedrun.checkpoint(cp)
 	if switch_blocks:
 		switch_blocks.save()
 
@@ -1277,6 +1290,8 @@ func _on_exit_reached() -> void:
 	var key := str(Game.current_level)
 	var new_best: bool = Game.best_times.has(key) and time < Game.best_times[key]
 	Game.complete_level(Game.current_level, time, gems, deaths, total_gems)
+	if speedrun:
+		hud.speedrun_result = speedrun.finish(time)
 	hud.update_stats(gems, total_gems, time, deaths)
 	create_tween().tween_callback(hud.show_complete.bind(time, gems, total_gems, deaths, new_best,
 		Game.is_last_level(Game.current_level))).set_delay(0.6)

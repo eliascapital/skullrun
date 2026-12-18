@@ -252,7 +252,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   turns. The pack slice is `open_pack(id, true)` (free; a skin you own gives half back). The owner said
   "don't make it too OP": it averages ~45 gems a day (less than one S rank), so keep prizes small.
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
-  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, last_spin, got_pets, active_pets, dead_pets, pet_army,
+  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, speed_best, last_spin, got_pets, active_pets, dead_pets, pet_army,
   stats, achievements) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username, pet, music_on). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
@@ -722,6 +722,21 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   `show_iron_done`. A new boss must start fighting when the skull is dropped in its arena.
 - Finishing: `Game.finish_rush` gives `IRON_GEMS_PER_BOSS` (25, my pick, not the owner's) per boss and the
   stats `iron_hearts` / `iron_bosses` (achievements `iron_1`, `iron_all`). Nothing else is saved or unlocked.
+
+### SPEEDRUN (title screen → GAMEMODE → SPEEDRUN): timer, ghost replays, medals
+- `Game.goto_speedrun_select()` opens the level menu with `Game.speedrun_menu` set (heading SPEEDRUN, each button
+  shows the speedrun best and a medal, `Hud.draw_medal`); a level starts with `Game.start_speedrun(i)` →
+  `Game.mode == "speedrun"`, which plays like classic (normal gems, ranks, `best_times`, unlocks) except
+  `level._ends_world()` (no world-choice cutscene) and restart/next/leave stay in speedrun.
+- `level.gd` adds `scripts/speedrun.gd` (`level.speedrun`): a big timer with hundredths (`Game.format_split`) at the
+  bottom centre (the HUD's own clock is hidden, `hud.speedrun`), a ghost recorded against `level.time` (`RATE` 30
+  frames/s: t, x, y, facing; 0 = dead) and drawn see-through with the skin worn then (`GhostSkull`), splits at each
+  checkpoint (`level._on_checkpoint` → `speedrun.checkpoint`, keyed by its position), `finish(time)` from
+  `_on_exit_reached` → `Game.finish_speedrun` + `hud.speedrun_result` (the level-complete screen's medal row).
+- `Game.MEDALS` (bronze 1.5×, silver 1.25×, gold 1.0×, skull 0.9× the level's S time; gems 5/10/15/25, my picks, once
+  each), `medal_for`, `medal_of`, `medal_count`. Speedrun bests (`speed_best`, saved in `[progress]`) and ghosts
+  (`user://ghosts/*.ghost`, compressed `store_var`) are keyed by `Game.level_key(i)` (the level's file), not its index.
+  Achievements `medal_1`, `medal_gold`, `medal_skull` (row 19).
 
 ### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER): RACE or CO-OP
 - `scenes/multiplayer.tscn` (`multiplayer_menu.gd`): username (`Game.username`, saved in `[settings]`;

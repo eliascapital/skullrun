@@ -3,6 +3,7 @@ extends Control
 
 const UI = preload("res://scripts/ui/ui.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
+const Hud = preload("res://scripts/ui/hud.gd")
 
 const COLUMNS := 5
 
@@ -31,6 +32,13 @@ func _ready() -> void:
 	if Game.world > 0 and Game.world_unlocked(Game.world):
 		heading.add_theme_color_override("font_color", Game.WORLDS[Game.world]["color"].lightened(0.3))
 	box.add_child(heading)
+	if Game.speedrun_menu:
+		# SPEEDRUN: the same levels, timed, with your ghost and a medal for each
+		heading.text = "SPEEDRUN" + ("" if Game.world == 0 or not Game.world_unlocked(Game.world) \
+			else "  •  " + Game.world_label(Game.world))
+		heading.add_theme_font_size_override("font_size", 46)
+		box.add_child(UI.make_label("Race your ghost!   Medals: %d gold, %d skull   Press R to start again fast!" % [
+			Game.medal_count(3), Game.medal_count(4)], 16, Config.COLOR_GOLD))
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -100,7 +108,18 @@ func _level_button(i: int) -> Button:
 		sb.content_margin_left = 6
 		sb.content_margin_right = 6
 		b.add_theme_stylebox_override(state, sb)
-	b.pressed.connect(Game.start_level.bind(i))
+	if Game.speedrun_menu:
+		b.pressed.connect(Game.start_speedrun.bind(i))
+		if not locked and Game.s_time(i) > 0.0:
+			var m := Game.medal_of(i)
+			var pic := Control.new()
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pic.position = Vector2(140, 6)
+			pic.custom_minimum_size = Vector2(24, 26)
+			pic.draw.connect(func(): Hud.draw_medal(pic, Vector2(12, 12), 10.0, m))
+			b.add_child(pic)
+	else:
+		b.pressed.connect(Game.start_level.bind(i))
 	return b
 
 
@@ -108,6 +127,16 @@ func _button_text(i: int) -> String:
 	if not Game.is_unlocked(i):
 		return "%d\nLOCKED" % Game.level_number(i)
 	var text := "%d\n%s" % [Game.level_number(i), Game.level_name(i)]
+	if Game.speedrun_menu:
+		var run := Game.speed_best_of(i)
+		if run >= 0.0:
+			text += "\n" + Game.format_split(run)
+			var m := Game.medal_of(i)
+			if m > 0:
+				text += "  •  " + (Game.MEDALS[m - 1][0] as String)
+		elif Game.s_time(i) > 0.0:
+			text += "\nGold: " + Game.format_split(Game.s_time(i))
+		return text
 	var best := Game.shown_best(i)
 	if best >= 0.0:
 		text += "\n%s %s" % ["Code" if Game.show_code_scores else "Best", Game.format_time(best)]

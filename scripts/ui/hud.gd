@@ -52,6 +52,10 @@ var custom := false
 var race := false
 ## Co-op (a kind of multiplayer game, scripts/race.gd): GO TO A FRIEND in the pause menu.
 var coop := false
+## SPEEDRUN (scripts/speedrun.gd draws the big timer, so the top bar's is hidden).
+var speedrun := false
+## What Speedrun.finish() returned, for the level-complete screen.
+var speedrun_result: Dictionary = {}
 
 
 func _ready() -> void:
@@ -107,6 +111,7 @@ func _ready() -> void:
 	row.add_child(_gap(22))
 	_time_label = _stat_label(Config.COLOR_BONE)
 	_time_label.custom_minimum_size.x = 64
+	_time_label.visible = not speedrun
 	row.add_child(_time_label)
 
 	# --- banner (level name / new ability) -----------------------------
@@ -422,6 +427,12 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	stats.add_theme_constant_override("h_separation", 30)
 	stats.add_theme_constant_override("v_separation", 4)
 	var time_text := Game.format_time(time) + ("   NEW BEST!" if new_best else "")
+	if speedrun:
+		time_text = Game.format_split(time)
+		if speedrun_result.get("best", false) and float(speedrun_result.get("old", -1.0)) >= 0.0:
+			time_text += "   NEW BEST!"
+		elif float(speedrun_result.get("old", -1.0)) >= 0.0:
+			time_text += "   (best %s)" % Game.format_split(float(speedrun_result["old"]))
 	var gem_text := "%d / %d" % [gems, total_gems] + ("   ALL FOUND!" if gems == total_gems and total_gems > 0 else "")
 	var bag_text := "+%d   (%s in the bag)" % [Game.gems_added, Game.gem_text().to_lower()]
 	var rows := [["Time", time_text], ["Soul gems", gem_text], ["Gem bag", bag_text], ["Deaths", str(deaths)]]
@@ -441,6 +452,8 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	var rank := "" if custom else Game.rank_for(Game.current_level, time)
 	if rank != "":
 		_add_rank_row(stats, rank, time)
+	if speedrun and not speedrun_result.is_empty() and Game.s_time(Game.current_level) > 0.0:
+		_add_medal_row(stats, time)
 	var center := CenterContainer.new()
 	center.add_child(stats)
 	_complete_box.add_child(center)
@@ -518,6 +531,69 @@ func _add_rank_row(stats: GridContainer, rank: String, time: float) -> void:
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(letter, "modulate:a", 1.0, 0.2).set_delay(0.5)
 	tw.tween_callback(Sfx.play.bind("gem", 0.8 if rank == "S" else 0.6)).set_delay(0.5)
+
+
+## SPEEDRUN: the medal this run got (or the best one you have), the gems for
+## a new medal, and the time to beat for the next one.
+func _add_medal_row(stats: GridContainer, time: float) -> void:
+	stats.add_child(UI.make_label("Medal", 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var m: int = speedrun_result.get("run_medal", 0)
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(30, 34)
+	pic.draw.connect(func(): draw_medal(pic, Vector2(15, 17), 13.0, m))
+	row.add_child(pic)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	var name_text: String = Game.MEDALS[m - 1][0] + "!" if m > 0 else "no medal yet"
+	var name_color: Color = Game.MEDALS[m - 1][2] if m > 0 else Config.COLOR_MUTED
+	var gems: int = speedrun_result.get("gems", 0)
+	if gems > 0:
+		name_text += "   +%d gems!" % gems
+	words.add_child(UI.make_label(name_text, 16, name_color, HORIZONTAL_ALIGNMENT_LEFT))
+	var goal := Game.next_medal_time(Game.current_level, time)
+	var why := "the fastest medal there is!"
+	if goal > 0.0:
+		why = "beat %s for %s" % [Game.format_split(goal), (Game.MEDALS[m][0] as String).to_lower()]
+	words.add_child(UI.make_label(why, 14, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	row.add_child(words)
+	stats.add_child(row)
+	if m > 0:
+		pic.pivot_offset = pic.custom_minimum_size / 2.0
+		pic.scale = Vector2(2.4, 2.4)
+		pic.modulate.a = 0.0
+		var tw := create_tween().set_parallel()
+		tw.tween_property(pic, "scale", Vector2.ONE, 0.45).set_delay(0.9) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(pic, "modulate:a", 1.0, 0.2).set_delay(0.9)
+		tw.tween_callback(Sfx.play.bind("gem", 0.7 + 0.1 * m)).set_delay(0.9)
+
+
+## A medal (1 bronze, 2 silver, 3 gold, 4 skull; 0 = an empty slot) on a ribbon.
+static func draw_medal(ci: CanvasItem, c: Vector2, r: float, m: int) -> void:
+	if m <= 0:
+		ci.draw_arc(c + Vector2(0, r * 0.15), r * 0.75, 0.0, TAU, 20, Color(1, 1, 1, 0.25), 2.0)
+		return
+	var col: Color = Game.MEDALS[m - 1][2]
+	var ribbon := Config.COLOR_ACCENT if m < 4 else Config.COLOR_PURPLE
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.7, -r), c + Vector2(-r * 0.25, -r),
+		c + Vector2(r * 0.05, -r * 0.1), c + Vector2(-r * 0.35, -r * 0.1)]), ribbon)
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.7, -r), c + Vector2(r * 0.25, -r),
+		c + Vector2(-r * 0.05, -r * 0.1), c + Vector2(r * 0.35, -r * 0.1)]), ribbon.darkened(0.25))
+	var mc := c + Vector2(0, r * 0.3)
+	ci.draw_circle(mc, r * 0.72, col.darkened(0.35))
+	ci.draw_circle(mc, r * 0.6, col)
+	if m == 4:
+		SkullArt.draw_skull(ci, mc + Vector2(0, -r * 0.04), r * 0.36, Config.COLOR_BG, col)
+	else:
+		# a star
+		var pts := PackedVector2Array()
+		for i in 10:
+			var a := -PI / 2.0 + i * PI / 5.0
+			pts.append(mc + Vector2(cos(a), sin(a)) * (r * 0.4 if i % 2 == 0 else r * 0.17))
+		ci.draw_colored_polygon(pts, col.lightened(0.45))
+	ci.draw_arc(mc + Vector2(-r * 0.2, -r * 0.2), r * 0.3, PI, PI * 1.5, 6, Color(1, 1, 1, 0.5), 1.5)
 
 
 ## THE HORDE is over: out of lives.

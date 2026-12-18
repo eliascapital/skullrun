@@ -574,9 +574,11 @@ func _build_modes() -> void:
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
 	box.add_child(UI.make_title("GAMEMODE", 50))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 10)
+	# (a flow, so more modes wrap onto a second row, centred)
+	var row := HFlowContainer.new()
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("h_separation", 10)
+	row.add_theme_constant_override("v_separation", 14)
 	box.add_child(row)
 	var best := "Best: %d kills" % Game.horde_best if Game.horde_best > 0 else "Can you beat wave 5?"
 	_mode_first = _mode_card(row, "CLASSIC",
@@ -587,12 +589,16 @@ func _build_modes() -> void:
 		"Play online with friends!\nRACE to the end, or team\nup in CO-OP!", "Host a game with a PIN", Game.goto_multiplayer)
 	_mode_card(row, "IRON HEART",
 		"Every boss, one after\nanother, on one clock.\nDie once and start over!", "A boss rush!", _show_iron.bind(true))
+	var golds := Game.medal_count(3)
+	_mode_card(row, "SPEEDRUN",
+		"Race the clock and the\nghost of your best run.\nWin medals!", "%d gold medal%s" % [golds, "" if golds == 1 else "s"] \
+		if golds > 0 else "Bronze, silver, gold, SKULL", Game.goto_speedrun_select)
 	var back := UI.make_button("BACK", false, 160)
 	back.pressed.connect(_show_modes.bind(false))
 	box.add_child(_centered(back))
 
 
-func _mode_card(row: HBoxContainer, title: String, text: String, extra: String, start: Callable) -> Button:
+func _mode_card(row: Container, title: String, text: String, extra: String, start: Callable) -> Button:
 	var card := VBoxContainer.new()
 	card.custom_minimum_size = Vector2(212, 0)
 	card.add_theme_constant_override("separation", 8)
