@@ -1,0 +1,83 @@
+extends Node
+## Background music (elias's tracks in assets/music/). The base track plays on the
+## menus and in levels; a boss with its own track gets it while its boss bar shows.
+## Tracks cross-fade, and each one carries on from where it stopped.
+## Turned off with MUSIC: OFF in the pause menu (Game.music_on, saved in [settings]).
+
+const DIR := "res://assets/music/"
+const BASE := "base"
+## Boss bar name (start of it) -> track. A new boss track goes here.
+const BOSS_TRACKS := {
+	"MORTIS THE LICH": "mortis",
+	"ALETHEA THE HAPPY CLOWN": "alethea",
+	"JETT THE SCARECROW": "jett",
+}
+const VOLUME_DB := -9.0
+const SILENT_DB := -60.0
+const FADE := 0.8  # seconds to fade one track out and the next in
+
+var _players: Array[AudioStreamPlayer] = []
+var _active := 0  # index in _players of the track fading in / playing
+var _track := ""
+var _streams := {}
+var _resume := {}  # track -> seconds to carry on from
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps playing on the pause menu
+	for i in 2:
+		var p := AudioStreamPlayer.new()
+		p.volume_db = SILENT_DB
+		add_child(p)
+		_players.append(p)
+
+
+func _process(delta: float) -> void:
+	var want := wanted_track()
+	if want != _track:
+		_switch(want)
+	var step := delta * (VOLUME_DB - SILENT_DB) / FADE
+	for i in _players.size():
+		var p := _players[i]
+		var target := VOLUME_DB if i == _active and _track != "" and Game.music_on else SILENT_DB
+		p.volume_db = move_toward(p.volume_db, target, step)
+		if i != _active and p.playing and p.volume_db <= SILENT_DB:
+			p.stop()
+
+
+## The track that should be playing now.
+func wanted_track() -> String:
+	if Game.banned:
+		return ""
+	var scene := get_tree().current_scene
+	if scene and scene.has_method("boss_fight_on") and scene.boss_fight_on():
+		var bar: String = scene.hud.boss_bar_name()
+		for boss in BOSS_TRACKS:
+			if bar.begins_with(boss):
+				return BOSS_TRACKS[boss]
+	return BASE
+
+
+func _switch(track: String) -> void:
+	var old := _players[_active]
+	if _track != "" and old.playing:
+		_resume[_track] = old.get_playback_position()
+	_track = track
+	_active = 1 - _active
+	if track == "":
+		return
+	var p := _players[_active]
+	p.stream = _stream(track)
+	if p.stream == null:
+		return
+	p.volume_db = SILENT_DB
+	p.play(_resume.get(track, 0.0))
+
+
+func _stream(track: String) -> AudioStream:
+	if not _streams.has(track):
+		var s := load(DIR + track + ".ogg") as AudioStreamOggVorbis
+		if s:
+			s.loop = true
+		_streams[track] = s
+	return _streams[track]
