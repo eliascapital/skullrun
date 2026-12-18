@@ -70,9 +70,11 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   enemy into `Game.pet_army` (max 8, saved) = `pet_ally.gd`, drawn with the editor's enemy pictures in purple).
   Mythic = `"admin"`: only `Game.is_admin()` (owns a team skin) can activate them; they're not in the pack.
   MJ and Moon (mythic, 0.1% in the pack, 10,000, NOT admin-only: elias's cats, one pet with `"pair"`: `level._add_pet`
-  makes a `pet.gd` node per cat (`cat` = `cat_mj` grey tabby / `cat_moon` black; `level.pet`, `level.pet2`)): they
-  wander up to `CAT_ROAM` (9 tiles) round the skull, run at enemies within `CAT_SEE` and `smite` them with a swipe,
-  swipe at a fighting boss (`pet_hit_boss`), and DOWN on the ground calls them back for `CALL_TIME` (4 s). Can't be beaten.
+  makes a `pet.gd` node per cat (`cat` = `cat_mj` grey tabby / `cat_moon` black; `level.pet`, `level.pet2`)): once
+  `player.has_moved` (elias: so the level isn't wiped out before you play), each runs (`CAT_RUN`, through walls) to its
+  nearest enemy anywhere in the level and `smite`s it with a swipe, again and again; with no enemies left they come
+  back to the skull. They swipe at a fighting boss (`pet_hit_boss`), and DOWN on the ground calls them back for
+  `CALL_TIME` (4 s). Can't be beaten.
   Common/uncommon/rare pets (500/750/1,500) only have a tiny `"buff"` (`Game.pet_buff`: gems per level, speed, jump).
   `"scared"` pets run off near a boss / in a boss fight ("afraid of bosses"). Enemies' touches take `MOB_HIT` (5)
   from pets with `"hp"`; a beaten pet is in `dead_pets` until revived. The brave pets chip at bosses through

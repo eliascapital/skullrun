@@ -72,7 +72,7 @@ const PETS := [
 	# elias's cats: one pet, two cats. Mythic, but in the pack (not admins only).
 	{"id": "cats", "name": "MJ and Moon", "rarity": "mythic", "chance": 0.1, "cost": 10000,
 		"pair": ["cat_mj", "cat_moon"],
-		"how": "Two cats who go where they like and swipe at every enemy they find! Press DOWN on the ground to call them back. Can't be beaten.",
+		"how": "Two cats who run all over the level and swipe at every enemy they find, then come back to you! Press DOWN on the ground to call them back. Can't be beaten.",
 		"size": 1.7},
 ]
 
