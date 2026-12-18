@@ -28,6 +28,10 @@ func _ready() -> void:
 	for i in 2:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = SILENT_DB
+		# Stream, never "sample": on the website Godot's default (sample) unpacks a whole
+		# track into the browser's memory (~70 MB each, more with every boss track),
+		# which crashed Chrome ("Aw, Snap!") on smaller computers and phones.
+		p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 		add_child(p)
 		_players.append(p)
 
