@@ -486,8 +486,8 @@ FRIENDS chat ([`scripts/level_share.gd`](scripts/level_share.gd)).
   The list is `scripts/achievements.gd`; the counters are in `Game` (`stats`, `achievement_value`).
 * **Skins**: every gem you carry into an exit portal goes in your gem bag, and the **SHOP**
   on the title screen spends them on skull skins. **Make your own** (500,000 gems) opens the
-  skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Thanksgiving
-  and Christmas skins. The **PACKS** tab sells packs (the Medieval Pack, The Skullsons, the Meme Pack, the Space Pack, the Robot Pack and the Dino Pack) that
+  skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Christmas
+  skins. The **PACKS** tab sells packs (the Medieval Pack, The Skullsons, the Meme Pack, the Space Pack, the Robot Pack, the Dino Pack and the Video Game Pack) that
   give a random pixel-art skin, each with its own chance (Common to Legendary); a skin you already
   have gives back half the price. Legendary skins have a power with a 15-second cooldown: the
   Dragon breathes fire (**C**, or the fire button on phones) that beats an enemy like a stomp,
@@ -495,7 +495,8 @@ FRIENDS chat ([`scripts/level_share.gd`](scripts/level_share.gd)).
   can triple jump on every level that has the double jump. The Ultimate Alien (Space Pack) calls a UFO
   that blasts away every enemy near you (**C**), Gigatron (Robot Pack) flies with a jetpack for 3 seconds
   (**C**, then hold **JUMP**), the Velociraptor (Dino Pack) clicks its claws (**C**) to show hidden magma,
-  fake walls and vanishing blocks for 8 seconds, and the Dino Pack's epic T. Rex does a tail spin (**C**). The **BOUGHT** tab shows every skin you own, so seasonal skins
+  fake walls and vanishing blocks for 8 seconds, and the Dino Pack's epic T. Rex does a tail spin (**C**). Skullrun, the Video Game Pack's legendary,
+  uses Soul Rush (**C**): 6 seconds of running 1.5× as fast while soul gems within 10 tiles fly to him. The **BOUGHT** tab shows every skin you own, so seasonal skins
   stay yours after their season ends. The skins, their prices, seasons and the maker's choices are in
   [`scripts/skins.gd`](scripts/skins.gd). Some secret codes fill the gem bag instead
   (once per save; `GEM_CODES` in `scripts/game.gd`, also kept only as hashes).
