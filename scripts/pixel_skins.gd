@@ -306,6 +306,14 @@ static func paint(skin: Dictionary, step: int, face: int, eye_in: Color) -> Canv
 		"spinosaurus": _spinosaurus(cv, bone, eye, step)
 		"t_rex": _t_rex(cv, bone, eye, step)
 		"velociraptor": _velociraptor(cv, bone, eye, step, face)
+		"block_miner": _block_miner(cv, bone, eye, step, face)
+		"dash_cube": _dash_cube(cv, bone, eye, step, face)
+		"crewmate": _crewmate(cv, bone, eye, step, face)
+		"speed_hog": _speed_hog(cv, bone, eye, step, face)
+		"blocky_noob": _blocky_noob(cv, bone, eye, step)
+		"party_llama": _party_llama(cv, bone, eye, step)
+		"bug_knight": _bug_knight(cv, bone, eye, step, face)
+		"skullrun": _skullrun(cv, bone, eye, step, face)
 		_:
 			_skull(cv, bone)
 			_face(cv, eye, step)
@@ -1391,3 +1399,186 @@ static func _velociraptor(cv: Canvas, bone: Color, eye: Color, step: int, face: 
 	cv.poly(_flip([Vector2(8.5, 6), Vector2(12, 6), Vector2(14, 2), Vector2(14, -2), Vector2(12, -6),
 		Vector2(12, -2), Vector2(10.5, 2)], m), claw, true)
 	cv.put(12 * m, -6, Color("ffffff"))
+
+
+# --- The Video Game Pack ---------------------------------------------
+# Skulls dressed up as heroes from games kids play, drawn our own way.
+static func _block_miner(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# a pickaxe over the shoulder
+	cv.line(_flip([Vector2(-8, 9), Vector2(-14, 3)], m), Color("8a5a2a"))
+	cv.line(_flip([Vector2(-7, 9), Vector2(-13, 3)], m), Color("6a4220"))
+	cv.poly(_flip([Vector2(-17, 1), Vector2(-13, -1), Vector2(-10, 2), Vector2(-13, 1)], m), Color("8ad8e8"), true)
+	# a cube head: dirt sides with a grassy top
+	var dirt := Color("8a5a34")
+	cv.box(-8, -9, 8, 7, bone, true, 0.2)
+	for y in range(-9, 8):
+		for x in range(-8, 9):
+			if Canvas.noise(x, y) > 0.78:
+				cv.put(x, y, cv.get_px(x, y).darkened(0.12))
+	var grass := Color("5cb83a")
+	cv.box(-8, -9, 8, -6, grass, true, 0.3)
+	for x in range(-8, 9):
+		if posmod(x * 7, 5) < 2:
+			cv.put(x, -5, grass.darkened(0.15))
+	for x in range(-8, 9):
+		cv.put(x, 7, dirt.darkened(0.3))
+	# square skull eyes and a blocky grin
+	for side in [-1, 1]:
+		var sx: int = side * 4 + step
+		cv.box(sx - 2, -3, sx + 1, 0, DARK, false)
+		cv.box(sx - 1, -2, sx, -1, eye, false)
+		cv.put(sx - 1, -2, eye.lightened(0.5))
+	cv.box(step - 1, 1, step, 2, DARK, false)
+	for x in [-3, -1, 1, 3]:
+		cv.put(x + step, 4, DARK)
+		cv.put(x + step, 5, DARK)
+	cv.box(-3 + step, 4, 3 + step, 4, DARK, false)
+
+
+static func _dash_cube(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# speed lines streaming out behind
+	for y in [-5, 0, 5]:
+		cv.line(_flip([Vector2(-11, y), Vector2(-15, y)], m), Color(Color("39e6ff"), 0.7))
+	# a bright square with a thick dark rim and a square inside
+	cv.box(-9, -9, 9, 9, DARK, false)
+	cv.box(-8, -8, 8, 8, bone, true)
+	cv.box(-5, -5, 5, 5, Color("39e6ff"), true)
+	cv.box(-4, -4, 4, 4, bone.lightened(0.15), false)
+	for x in range(-8, 9):
+		cv.put(x, -8, bone.lightened(0.35))
+	# angry skull eyes and a flat mouth
+	for side in [-1, 1]:
+		var sx: int = side * 2 + step
+		cv.box(sx - 1, -2, sx, -1, DARK, false)
+		cv.put(sx - int(side < 0), -2, eye)
+	cv.line([Vector2(-3 + step, -4), Vector2(-1 + step, -3)], DARK)
+	cv.line([Vector2(3 + step, -4), Vector2(1 + step, -3)], DARK)
+	cv.box(-2 + step, 2, 2 + step, 2, DARK, false)
+
+
+static func _crewmate(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	var suit := Color("e8402a")
+	# a backpack, a bean body and two stubby legs
+	cv.box(mini(-11 * m, -8 * m), -2, maxi(-11 * m, -8 * m), 5, suit.darkened(0.2), true)
+	cv.ellipse(0, -1, 8.0, 8.5, suit, true, 0.1)
+	cv.box(-7, 1, 7, 7, suit, true, 0.1)
+	cv.box(-6, 8, -2, 9, suit.darkened(0.15), true)
+	cv.box(2, 8, 6, 9, suit.darkened(0.15), true)
+	# a wide glass visor with skull eyes behind it
+	var glass := Color("8ad0ec")
+	var vx := 2 * m + step
+	cv.ellipse(vx, -3, 6.0, 3.2, glass, true)
+	for side in [-1, 1]:
+		var sx: int = vx + side * 3
+		cv.box(sx - 1, -4, sx, -2, DARK, false)
+		cv.put(sx - int(side < 0), -3, eye)
+	cv.line([Vector2(vx - 4, -5), Vector2(vx - 1, -6)], Color(1, 1, 1, 0.9))
+	# a tiny bone on the front
+	cv.box(-2, 5, 2, 5, bone, false)
+	cv.put(-3, 4, bone)
+	cv.put(-3, 6, bone)
+	cv.put(3, 4, bone)
+	cv.put(3, 6, bone)
+
+
+static func _speed_hog(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# big quills swept back
+	for q in [Vector2(-3, -9), Vector2(-7, -6), Vector2(-9, -1), Vector2(-8, 4)]:
+		cv.poly(_flip([q, q + Vector2(-9, -2 + q.y * 0.2), q + Vector2(1, 4)], m), bone.darkened(0.1), true)
+	# pointy ears
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-7, -6), Vector2(-6, -12), Vector2(-2, -8)], side), bone, true)
+		cv.put(-5 * side, -9, Color("e8a090"))
+	_skull(cv, bone, 0.15)
+	# a peach muzzle round the mouth
+	var peach := Color("f2c8a0")
+	cv.ellipse(step, 5, 4.8, 3.0, peach, true)
+	_face(cv, eye, step)
+	# a cheeky grin on one side
+	cv.line([Vector2(1 + step, 6), Vector2(3 + step, 5)], DARK)
+
+
+static func _blocky_noob(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# a blue shirt collar under a square yellow head
+	cv.box(-7, 8, 7, 10, Color("2a7ad8"), true)
+	_bot_head(cv, bone, -8, -9, 8, 8, 0.05)
+	for x in range(-7, 8):
+		cv.put(x, -9, bone.lightened(0.25))
+	# simple skull eyes, a nose and a big happy smile
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		cv.box(sx - 1, -3, sx, -1, DARK, false)
+		cv.put(sx - int(side < 0), -3, eye)
+	cv.put(step, 1, DARK)
+	cv.line([Vector2(-4 + step, 3), Vector2(-3 + step, 5), Vector2(3 + step, 5), Vector2(4 + step, 3)], DARK)
+	for x in [-1, 1]:
+		cv.put(x + step, 4, Color("fbfaf4"))
+
+
+static func _party_llama(cv: Canvas, bone: Color, eye: Color, step: int) -> void:
+	# tall ears and a long snout, in party-paper stripes
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-6, -6), Vector2(-7, -15), Vector2(-3, -8)], side), bone, true)
+		cv.put(-6 * side, -12, Color("ff5fa2"))
+	cv.ellipse(0, -2, 8.0, 8.0, bone, true, 0.1)
+	cv.box(-5, 2, 5, 9, bone.darkened(0.05), true)
+	var stripes := [Color("ff5fa2"), Color("ffe14d"), Color("39e6ff"), Color("7cff6b")]
+	for y in range(-9, 10):
+		if posmod(y, 3) == 0:
+			for x in range(-9, 10):
+				if cv.has_px(x, y):
+					cv.put(x, y, cv.get_px(x, y).lerp(stripes[posmod(y / 3, 4)], 0.65))
+	# skull eyes, a dark nose and a little tuft
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		cv.box(sx - 1, -3, sx + 1, -1, DARK, false)
+		cv.put(sx, -2, eye)
+	cv.box(-1 + step, 5, 1 + step, 6, DARK, false)
+	for x in range(-2, 3):
+		cv.put(x, -10, Color("ff5fa2") if posmod(x, 2) == 0 else Color("ffe14d"))
+
+
+static func _bug_knight(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# a dark cloak and a little needle sword
+	cv.poly([Vector2(-5, 4), Vector2(5, 4), Vector2(8, 10), Vector2(0, 11), Vector2(-8, 10)], Color("3a4060"), true)
+	cv.line(_flip([Vector2(9, 9), Vector2(9, -1)], m), Color("d8dce8"))
+	cv.put(9 * m, 9, Color("8a92a2"))
+	cv.line(_flip([Vector2(8, 6), Vector2(10, 6)], m), Color("8a92a2"))
+	# a white shell mask with two tall curved horns
+	for side in [-1, 1]:
+		cv.poly(_flip([Vector2(-4, -7), Vector2(-7, -11), Vector2(-7, -15), Vector2(-5, -15), Vector2(-5, -11), Vector2(-2, -8)], side),
+			bone, true)
+	cv.ellipse(0, -1, 7.5, 7.5, bone, true, 0.05)
+	cv.box(-6, 1, 6, 5, bone, true, 0.05)
+	# two big hollow eyes (a spark of colour in each)
+	for side in [-1, 1]:
+		var sx: int = side * 3 + step
+		cv.ellipse(sx, 0, 2.3, 3.4, DARK, false)
+		cv.put(sx, -1, eye)
+	cv.line([Vector2(-5, -6), Vector2(-3, -7)], Color(1, 1, 1, 0.9))
+
+
+static func _skullrun(cv: Canvas, bone: Color, eye: Color, step: int, face: int) -> void:
+	var m := 1 if face >= 0 else -1
+	# blue soul fire for hair, streaming back as it runs
+	var soul := Color("39b6ff")
+	for q in [Vector3(-6, -7, 7), Vector3(-2, -9, 7), Vector3(3, -8, 7), Vector3(6, -6, 5)]:
+		cv.poly(_flip([Vector2(q.x - 3, q.y + 2), Vector2(q.x + 3, q.y + 2), Vector2(q.x - 2, q.y - q.z)], m), soul, true)
+		cv.put(int(q.x - 1) * m, int(q.y - 1), Color("bff0ff"))
+	_skull(cv, bone, 0.25)
+	# a gold headband with a soul gem, its ends flapping behind
+	var gold := Color("ffc928")
+	for x in range(-8, 9):
+		cv.put(x, -5, gold)
+		cv.put(x, -4, gold.darkened(0.2))
+	cv.line(_flip([Vector2(-8, -5), Vector2(-12, -6), Vector2(-14, -4)], m), gold)
+	cv.line(_flip([Vector2(-8, -4), Vector2(-12, -3), Vector2(-13, -1)], m), gold.darkened(0.2))
+	cv.put(step, -6, Color("5ef2ff"))
+	cv.box(step - 1, -5, step + 1, -5, Color("5ef2ff"), false)
+	cv.put(step, -4, Color("2a9ae8"))
+	_face(cv, eye, step)

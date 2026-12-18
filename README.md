@@ -486,14 +486,19 @@ FRIENDS chat ([`scripts/level_share.gd`](scripts/level_share.gd)).
   request; MUTE and BLOCK). New messages slide down at the top of the screen like a phone's text
   banner, even in levels. The owner's messages (gold, with OWNER) are signed, so nobody can fake them;
   the owner can also send an **OWNER MESSAGE** to every player. `scripts/chat.gd`.
+* **Clans**: the **CLANS** button (top right, under IDEAS) lets you make a clan (pick two words,
+  a colour and an icon: names are never typed) or join one with its 6-letter clan code. Every gem
+  you win in levels, THE HORDE and IRON HEART is a point for your clan. Weeks start on Monday; the
+  clan with the most points last week wears the crown (on its badge, the title button, and next to
+  its players' names in MULTIPLAYER). `scripts/clans.gd`, over the same MQTT servers as chat.
 * **Achievements**: the **ACHIEVEMENTS** button (top left of the title screen) opens a tree of
   achievements (first level, first boss, 5 bosses, S ranks, skins, packs, pets, spins, THE HORDE,
   multiplayer, making a level...). Each one's gems are claimed on that screen once it's done.
   The list is `scripts/achievements.gd`; the counters are in `Game` (`stats`, `achievement_value`).
 * **Skins**: every gem you carry into an exit portal goes in your gem bag, and the **SHOP**
   on the title screen spends them on skull skins. **Make your own** (500,000 gems) opens the
-  skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Thanksgiving
-  and Christmas skins. The **PACKS** tab sells packs (the Medieval Pack, The Skullsons, the Meme Pack, the Space Pack, the Robot Pack and the Dino Pack) that
+  skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Christmas
+  skins. The **PACKS** tab sells packs (the Medieval Pack, The Skullsons, the Meme Pack, the Space Pack, the Robot Pack, the Dino Pack and the Video Game Pack) that
   give a random pixel-art skin, each with its own chance (Common to Legendary); a skin you already
   have gives back half the price. Legendary skins have a power with a 15-second cooldown: the
   Dragon breathes fire (**C**, or the fire button on phones) that beats an enemy like a stomp,
@@ -501,7 +506,8 @@ FRIENDS chat ([`scripts/level_share.gd`](scripts/level_share.gd)).
   can triple jump on every level that has the double jump. The Ultimate Alien (Space Pack) calls a UFO
   that blasts away every enemy near you (**C**), Gigatron (Robot Pack) flies with a jetpack for 3 seconds
   (**C**, then hold **JUMP**), the Velociraptor (Dino Pack) clicks its claws (**C**) to show hidden magma,
-  fake walls and vanishing blocks for 8 seconds, and the Dino Pack's epic T. Rex does a tail spin (**C**). The **BOUGHT** tab shows every skin you own, so seasonal skins
+  fake walls and vanishing blocks for 8 seconds, and the Dino Pack's epic T. Rex does a tail spin (**C**). Skullrun, the Video Game Pack's legendary,
+  uses Soul Rush (**C**): 6 seconds of running 1.5× as fast while soul gems within 10 tiles fly to him. The **BOUGHT** tab shows every skin you own, so seasonal skins
   stay yours after their season ends. The skins, their prices, seasons and the maker's choices are in
   [`scripts/skins.gd`](scripts/skins.gd). Some secret codes fill the gem bag instead
   (once per save; `GEM_CODES` in `scripts/game.gd`, also kept only as hashes).
@@ -533,6 +539,7 @@ scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 scripts/iron_heart.gd  IRON HEART game mode: the boss rush (one life, one clock)
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
 scripts/chat.gd        FRIENDS chat: friend codes, requests, messages, signed owner messages (MQTT)
+scripts/clans.gd       CLANS: making/joining clans, weekly points, the crown (rides on chat's MQTT)
 scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues
 assets/fonts/          Creepster (title) and Rubik (text), both free OFL fonts
 ```

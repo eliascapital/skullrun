@@ -218,6 +218,24 @@ const SKINS := [
 		"art": "t_rex", "power": "spin", "bone": Color("5aa850"), "eye": Color("ffb020"), "hat": "", "fx": ""},
 	{"id": "velociraptor", "name": "Velociraptor", "pack": "dino", "rarity": "legendary", "chance": 0.3,
 		"art": "velociraptor", "power": "claws", "bone": Color("d89a50"), "eye": Color("ffe14d"), "hat": "", "fx": ""},
+	# The Video Game Pack: skulls dressed up as heroes from games kids love
+	# (drawn our own way). The legendary is Skullrun itself, with Soul Rush.
+	{"id": "block_miner", "name": "Block Miner", "pack": "videogame", "rarity": "common", "chance": 20.0,
+		"art": "block_miner", "bone": Color("9a6a3e"), "eye": Color("7cff6b"), "hat": "", "fx": ""},
+	{"id": "dash_cube", "name": "Dash Cube", "pack": "videogame", "rarity": "common", "chance": 20.0,
+		"art": "dash_cube", "bone": Color("c8f040"), "eye": Color("39e6ff"), "hat": "", "fx": ""},
+	{"id": "crewmate", "name": "Space Crewmate", "pack": "videogame", "rarity": "common", "chance": 20.0,
+		"art": "crewmate", "bone": Color("ece4d0"), "eye": Color("ff3b4a"), "hat": "", "fx": ""},
+	{"id": "speed_hog", "name": "Speedy Hedgehog", "pack": "videogame", "rarity": "uncommon", "chance": 12.5,
+		"art": "speed_hog", "bone": Color("2a6ae8"), "eye": Color("3ad860"), "hat": "", "fx": ""},
+	{"id": "blocky_noob", "name": "Blocky Noob", "pack": "videogame", "rarity": "uncommon", "chance": 12.5,
+		"art": "blocky_noob", "bone": Color("f5d43a"), "eye": Color("1e9bff"), "hat": "", "fx": ""},
+	{"id": "party_llama", "name": "Party Llama", "pack": "videogame", "rarity": "rare", "chance": 12.0,
+		"art": "party_llama", "bone": Color("b88ae8"), "eye": Color("ffe14d"), "hat": "", "fx": ""},
+	{"id": "bug_knight", "name": "Bug Knight", "pack": "videogame", "rarity": "epic", "chance": 2.7,
+		"art": "bug_knight", "bone": Color("f4f2ee"), "eye": Color("8ad0ff"), "hat": "", "fx": ""},
+	{"id": "skullrun", "name": "Skullrun", "pack": "videogame", "rarity": "legendary", "chance": 0.3,
+		"art": "skullrun", "power": "soul", "bone": Color("ece4d0"), "eye": Color("5ef2ff"), "hat": "", "fx": ""},
 	# Hallow Heads collab: heads from a friend's game, redrawn as skulls. Not in
 	# the shop: only the collab code gives them (Game.COLLAB_CODES), and then
 	# they're on the BOUGHT tab.
@@ -309,7 +327,7 @@ const SKINS := [
 ## When a season is over, set "on sale" to false (never delete its skins:
 ## players who bought them keep them on the BOUGHT tab).
 const SEASONS := [
-	["thanksgiving", "Thanksgiving", Color("ff8c2a"), true],
+	["thanksgiving", "Thanksgiving", Color("ff8c2a"), false],
 	["christmas", "Christmas", Color("7cff6b"), true],
 ]
 
@@ -323,9 +341,10 @@ const PACKS := [
 	{"id": "space", "name": "Space Pack", "price": 500, "color": Color("8a7bff")},
 	{"id": "robot", "name": "Robot Pack", "price": 500, "color": Color("8ab4d0")},
 	{"id": "dino", "name": "Dino Pack", "price": 500, "color": Color("8ad050")},
+	{"id": "videogame", "name": "Video Game Pack", "price": 500, "color": Color("4dd2ff")},
 ]
 ## Legendary skins have a power (the skin's "power", an ability in
-## scripts/abilities.gd: "fire", "roll", "triple", "ufo", "jet" or "claws");
+## scripts/abilities.gd: "fire", "roll", "triple", "ufo", "jet", "claws" or "soul");
 ## so does the Dino Pack's epic T. Rex ("spin").
 
 ## Rarity id -> [name, colour] (the colours from the owner's slides).

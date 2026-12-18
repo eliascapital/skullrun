@@ -129,13 +129,19 @@ const LIST := [
 	{"id": "iron_all", "parent": "iron_1", "name": "Heart of Steel", "text": "Beat every boss in one IRON HEART rush.",
 		"icon": "iron", "gems": 500, "goal": ["iron_bosses", -1], "at": Vector2(2, 16)},
 
+	# CLANS
+	{"id": "clan_join", "parent": "first_level", "name": "Clan Up", "text": "Make or join a CLAN.",
+		"icon": "hands", "gems": 50, "goal": ["clan_joined", 1], "at": Vector2(1, 17)},
+	{"id": "clan_crown", "parent": "clan_join", "name": "Top Clan", "text": "Be in the clan that wins the week.",
+		"icon": "crown", "gems": 250, "goal": ["clan_crowns", 1], "at": Vector2(2, 17)},
+
 	# BATTLE PASS (the most tiers reached in one month)
 	{"id": "pass_5", "parent": "first_level", "name": "Star Catcher", "text": "Reach tier 5 of a BATTLE PASS.",
-		"icon": "star", "gems": 50, "goal": ["bp_tier", 5], "at": Vector2(1, 17)},
+		"icon": "star", "gems": 50, "goal": ["bp_tier", 5], "at": Vector2(1, 18)},
 	{"id": "pass_10", "parent": "pass_5", "name": "Pass Climber", "text": "Reach tier 10 of a BATTLE PASS.",
-		"icon": "star", "gems": 150, "goal": ["bp_tier", 10], "at": Vector2(2, 17)},
+		"icon": "star", "gems": 150, "goal": ["bp_tier", 10], "at": Vector2(2, 18)},
 	{"id": "pass_20", "parent": "pass_10", "name": "Pass Master", "text": "Finish a whole BATTLE PASS (tier 20) in one month.",
-		"icon": "star", "gems": 350, "goal": ["bp_tier", 20], "at": Vector2(3, 17)},
+		"icon": "star", "gems": 350, "goal": ["bp_tier", 20], "at": Vector2(3, 18)},
 ]
 
 ## Achievements with this many gems or more get the big, spiky frame.

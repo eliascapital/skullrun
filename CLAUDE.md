@@ -33,15 +33,15 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
   card counts as one). Skins with a `"season"` go on the SEASONAL tab under that season's
-  heading (`SEASONS`: Thanksgiving and Christmas, 3 each, side by side; keep the tab 6 wide).
+  heading (`SEASONS`: Christmas, 3 skins; Thanksgiving is off sale (elias asked to delete it, its skins stay for owners)).
   When a season is over, set its "on sale" flag in `SEASONS` to false; never delete its skins
   (owners keep them on the BOUGHT tab, which lists every skin you own).
-- **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack, The Skullsons, Meme, Space, Robot and Dino Packs) can't be
+- **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack, The Skullsons, Meme, Space, Robot, Dino and Video Game Packs) can't be
   bought alone; opening the pack picks one by its `"chance"` (%, the owner gives these) and
   `"rarity"` (`RARITIES`, colours from the owner's slides). They're pixel art: an `"art"` painter
   in `scripts/pixel_skins.gd` (a small grid, head radius 8 px, shaded and outlined, cached as runs).
   Re-render `website/img/packs.webp` (every pack, names and chances, transparent, 900 wide; the
-  Meme, Space, Robot and Dino Packs are 4×2 blocks stacked under the first two; 900×1401 now). The shop
+  Meme, Space, Robot, Dino and Video Game Packs are 4×2 blocks stacked under the first two; 900×1673 now). The shop
   shows packs two to a row.
 - **Legendary powers** (a skin's `"power"`, `Skins.POWERS`, `POWER_COOLDOWN` 15 s, in `player.gd`
   under "Legendary skin powers"): `fire` (Dragon): C / gamepad Y / a touch fire button shoots
@@ -57,7 +57,9 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   (Velociraptor, Dino Pack): 8 s of `player.reveals_hidden()`, which `magma_block.gd` (full glow),
   `vanish_block.gd` (fully shown) and `fake_wall.gd` (see-through with an orange outline) check. `spin`
   (the Dino Pack's epic T. Rex, the only epic with a power; 0.5 s, 6 s cooldown): `level.slam_near` within
-  `SPIN_REACH` every frame. The HUD shows a power badge with the seconds left.
+  `SPIN_REACH` every frame. `soul` (Skullrun, the Video Game Pack's legendary; 6 s): `_speed` × `SOUL_SPEED` (1.5)
+  and `player._soul_pull` flies every gem (group `soul_gem`) within `SOUL_REACH` (10 tiles) to the skull.
+  The Video Game Pack's skins are original skull homages to popular games: no copied art, logos or names. The HUD shows a power badge with the seconds left.
 - **Pets** (shop → PETS; `scripts/pets.gd` `PETS`, `PACK` 300 gems; art `scripts/pet_art.gd`, pixel art on
   `PixelSkins.Canvas`, feet at (0, 0), facing right; in levels `scripts/objects/pet.gd`, added by `level._add_pet()`):
   open the pack (`Game.open_pet_pack`, `"chance"` %) → `got_pets`; pay `"cost"` to activate (`activate_pet`) →
@@ -172,7 +174,7 @@ code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Music is the exception: elia
 (`BOSS_TRACKS`, matched by the bar's name: Mortis, Alethea, Jett; a new boss track goes there).
 Tracks cross-fade and carry on where they stopped. The music players use `PLAYBACK_TYPE_STREAM`: Godot 4.3's web default ("sample") unpacks a whole
 track into browser memory (~70 MB a track, plus ~70 MB of JS heap), which crashed Chrome ("Aw, Snap!"); keep long sounds streamed. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
-title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat).
+title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat), `Ideas`, `Clans`, `Share`.
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
   are placed left to right, bottom-aligned, min height 20), `tile_chunk.gd` draws tiles in
@@ -793,6 +795,25 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   `KEEP_REPLIES` per player in `sent_replies` and publishes them (retained, each signed, `_reply_text`) on
   `ideas/reply/<friend code>`; the player's game verifies them, shows them in gold under that idea, banners
   "THE OWNER REPLIED TO YOUR IDEA!", and the title button shows `unread_replies`.
+
+### CLANS (title screen, top right under IDEAS)
+- elias picked it from a list ("players join a team, earn points together, and the top clan gets a badge"); the
+  details are my design. `Clans` autoload (`scripts/clans.gd`), screen `scenes/clans.tscn` (`scripts/ui/clans_menu.gd`),
+  saved in `user://skullrun_clan.cfg`. Rides on `Chat`'s MQTT connection (`Chat._start` adds `Clans.topics()`,
+  `_on_message` hands `clans/...` to `Clans.on_message`, `_on_ready` → `Clans.on_ready` sends ours again).
+- No server: every clan player keeps ONE retained message on `clans/m/<friend code>` (clan code, name word numbers
+  `n`, colour `c`, icon `i`, maker `by`, week `wk`, `pts`, `prev`); every game listens to `clans/m/+` and adds them up
+  (`board()`). Leaving sends `clan: ""`. Kid-safe: names are two picked words (`FIRST`, `SECOND`), never typed.
+- Points = gems won playing: `Game.complete_level` (gems + rank gems), `add_horde_gems`, `finish_rush` call
+  `Clans.add_points`. Weeks start Monday 00:00 UTC (`week_now()`). Joining/making a clan starts your points at 0.
+  `MAX_WEEK_POINTS` (15,000) caps one player's week. The clan with the most points LAST week has the crown
+  (`top_clan()`, `has_crown()`): drawn on `Clans.draw_badge` (also `Clans.Badge`, a Control; use it through
+  `preload("res://scripts/clans.gd").Badge`), the title button, the MULTIPLAYER lobby and race names
+  (`Net.player_clan`; the tag rides in the hello's custom dict as `"_clan"` so older hosts ignore it).
+  First time you see your clan crowned in a week: banner + `Game.stats` `clan_crowns`. Achievements `clan_join`, `clan_crown`.
+- Like chat, anyone can fake messages on a public server (an edited game could post a fake clan); the cap limits it.
+- Testing: the local aedes broker (see MULTIPLAYER), `Chat.brokers = [...]; Chat.restart()`, a different
+  `XDG_DATA_HOME` per instance; publish fake members with `Chat._publish(Chat.TOPIC_ROOT + "clans/m/<code>", ...)`.
 
 ### LEVEL SHARE (title screen → CREATE → SHARE / LEVEL SHARE)
 - `Share` autoload (`scripts/level_share.gd`), screen `scenes/level_share.tscn` (`scripts/ui/level_share_menu.gd`),
