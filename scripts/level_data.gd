@@ -6,10 +6,10 @@ const MIN_HEIGHT := 20  # levels shorter than this get empty sky added on top
 
 ## Map characters that are a boss (a level with one is a boss level, for
 ## ACHIEVEMENTS). Add a new boss here too. `r` is the Reaper's fight.
-const BOSS_CHARS := "KLAOunjp("
+const BOSS_CHARS := "KLAOunjp(_"
 const REAPER_FIGHT := "r"
 
-const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*$+[]z@inswjxy0123456789/{}l|p\"()' "
+const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*$+[]z@inswjxy0123456789/{}l|p\"()'_ "
 
 
 static func list_level_files(dir: String = Config.LEVELS_DIR) -> PackedStringArray:

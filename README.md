@@ -292,6 +292,11 @@ title screen: **NEW WORLD UNLOCKED! SHADOW REALM** (GO IN starts its first level
 | 3 | Lamplight Leaps | Big leaps between lamp-lit pillars, shadow flames (fire lights up the dark when it shoots), a watcher over a pit, crumbling steps, a flaming shaft |
 | 4 | The Phantom's Road | The Phantom Rider's soldiers: skeleton riders with flaming swords in the dark, shades over steps, shadow flames, watchers over pillars, a long climb |
 | 5 | The Phantom Rider | **Boss**: **the Phantom Rider**, a red rider on a ghost horse with a glowing green lightsaber. Jump his saber waves, dodge his thrown saber and his vanishing strike, double jump over his charge. When his horse throws him off at the wall, jump on him! 6 hits, furious at 3 (ghost horses too) |
+| 6 | Bone Barracks | **The Skeleton Commander's soldiers**: in the dark, skeletons glow in weird colours. Soldiers on bunks and steps, pits between them, a walkway over spikes, a parade ground |
+| 7 | Guard Posts | Skeleton guards in weird colours: on posts, between spikes, on top of a tower, at a gate with a shade, after pit leaps |
+| 8 | Fort of Flames | Flame jets in the yard, a shadow-flame corridor with soldiers, watchers over a gap, an armoury of skeletons and guards, a crumbling climb |
+| 9 | The Army Marches | The whole army: skeleton riders on the road, a crumbling bridge under a watcher, guards on the steps, a dark hall with a shade, riders and flames |
+| 10 | The Skeleton Commander | **Boss**: **the Skeleton Commander** calls up skeletons and guards in weird colours, rains bone arrows, sends bone spikes along the floor and charges with his shield. When he crashes into the wall he's dizzy: jump on him! 6 hits, furious at 3 |
 
 The Shadow Realm is all purple and black, and **so dark** you only see about two blocks round the
 skull. Glowing things shine through the dark: gems (follow them!), lanterns, portals, fire and enemies'
@@ -307,6 +312,17 @@ don't jump into it), **vanishes** into the dark and strikes down on a red mark u
 him off: he sits dazed on the floor, and that's the only time jumping on him hurts him. 6 hits; at 3
 he gets **furious**: faster, two waves become three (the middle one high: stay down), two vanishing
 strikes, a charge back and forth, and **ghost horses** galloping across (a flying one to stay under).
+
+Deeper in waits **the Skeleton Commander** (an idea from elias), and in the dark his soldiers glow in
+weird colours: green, pink, cyan, orange, violet and yellow skeletons and skeleton guards. He's a big
+armoured skeleton with a red plume, a bone sword and a round shield, and his glowing eyes light up his
+arena a little. He blows his **war horn** (skeletons climb out of the ground and walk at you), plants
+his sword to raise **two guards**, shouts **"ARCHERS!"** (red marks on the floor, then bone arrows rain
+down on them: stand between the marks), stabs the floor so a **line of bone spikes** bursts up towards
+you (jump it), and every round ends with a **shield charge** (jump over him). When he crashes into the
+wall he sits down dizzy: that's the only time jumping on him hurts him (his helmet bounces you off any
+other time). A hit clears his soldiers away. 6 hits; at 3 he gets **furious**: faster, more soldiers,
+two volleys, two spike lines, and a charge across, back and across again before he crashes.
 
 ### THE HORDE (GAMEMODE on the title screen)
 

@@ -32,7 +32,7 @@ def read_level(path):
             in_map = True
             continue
         if in_map:
-            if not line.startswith(";") and any(b in line for b in "KLAOunjp("):  # the bosses
+            if not line.startswith(";") and any(b in line for b in "KLAOunjp(_"):  # the bosses
                 is_boss = True
         elif ":" in line and not line.startswith(";"):
             key, value = line.split(":", 1)
