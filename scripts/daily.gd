@@ -22,8 +22,8 @@ extends Node
 ## faster than MIN_PART of the S time are thrown away.
 ##
 ## Rewards: the first finish of each day gives the soul gems you carried plus your
-## rank's gems (Game.RANKS), like a normal level; playing again only improves
-## your time. `streak` counts days in a row. Stats "dailies" (for ACHIEVEMENTS).
+## rank's gems (Game.RANKS), like a normal level, clan points for those gems and
+## BATTLE PASS stars (STARS + the rank's); playing again only improves your time. `streak` counts days in a row. Stats "dailies" (for ACHIEVEMENTS).
 ##
 ## Testing the pieces: python3 tools/daily_check.py. Whole days: call
 ## `dump_days("/tmp/daily_days", 30)` from a test script, then
@@ -44,11 +44,12 @@ const KEEP_DAYS := 3  # your board messages older than this are cleared
 const THEMES := [
 	"crypt", "graveyard", "bonecaves", "forge", "tower", "frost", "wells", "ossuary", "throne",
 	"abyss", "keep", "bog", "cauldron", "circus", "serpent", "cave", "hollow", "plains", "castle",
-	"dungeon", "sewer", "nest", "clockwork", "void",
+	"dungeon", "sewer", "nest", "clockwork", "void", "glitch", "stage",
 ]
 ## Who stands in for "1" (walkers) and "2" (flyers) on pieces of each difficulty.
 const WALKERS := ["SNU", "SNUz", "SNUzD"]
 const FLYERS := ["B", "BG", "BG\""]
+const STARS := 20  # BATTLE PASS stars for the day's first finish (plus the rank's RANK_STARS)
 const GEM_CHANCE := 60  # % of "3" spots that get a gem
 const NAME_A := [
 	"Spooky", "Bony", "Creepy", "Rattling", "Gloomy", "Haunted", "Sneaky", "Wobbly", "Dusty", "Grim",
@@ -148,11 +149,15 @@ func finished(time: float, gems: int) -> bool:
 		bests[day] = time
 	Game.gems_added = 0
 	Game.rank_gems_added = 0
+	Game.stars_added = 0
 	if not rewarded.has(day):
 		rewarded[day] = true
-		Game.rank_gems_added = Game.rank_gems(rank_for(time))
+		var rank := rank_for(time)
+		Game.rank_gems_added = Game.rank_gems(rank)
 		Game.gems_added = gems + Game.rank_gems_added
 		Game.gem_bag += Game.gems_added
+		Clans.add_points(Game.gems_added)  # gems you win are points for your clan
+		Game.stars_added = Game.add_season_stars(STARS + int(Game.BattlePass.RANK_STARS.get(rank, 0)))
 		Game.add_stat("dailies")
 		if last_done == yesterday():
 			streak += 1

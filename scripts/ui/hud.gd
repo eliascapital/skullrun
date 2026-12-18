@@ -448,7 +448,8 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 		var bp := Game.BattlePass
 		var star_text := "+%d   (tier %d of %d)" % [Game.stars_added, bp.tiers_reached(Game.bp_stars), bp.tier_count()]
 		if Game.stars_added == 0:
-			star_text = "full pass!" if Game.bp_stars >= bp.max_stars() else "none (try another level today)"
+			star_text = "full pass!" if Game.bp_stars >= bp.max_stars() else "today's stars are in!" if daily \
+				else "none (try another level today)"
 		rows.insert(3, ["Pass stars", star_text])
 	for pair in rows:
 		stats.add_child(UI.make_label(pair[0], 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
