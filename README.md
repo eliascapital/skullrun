@@ -136,6 +136,16 @@ menu (it asks first).
 | 78 | Warp Maze | Rooms with walls too tall to climb: find the portal to each next room (one is high up, one at the top of two flaming shafts, one past a crumbling bridge), plus a secret gem room |
 | 79 | Edge of the Void | Everything together: watchers, shadow flames, flame jets, a double flaming shaft, a portal to a crumbling ledge, a flaming tunnel and rides over the void |
 | 80 | William the Warp Demon | **Boss**: hop through William's **warp gates** (portals over the goo, a shadow flame, a ride and crumbling stones under a watcher), then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON. Beat him and you face a choice: the way out, or a strange portal... (the Shadow Realm opens) |
+| 81 | The Edit Realm | Into **the Edit God's world**, a half-built world made of editor blocks. **Glitch blocks** blink on and off together (solid for 2.4 s, gone for 1.6 s): bridges over pink static, floating steps, glitch stairs over spikes, ghosts on a long bridge |
+| 82 | Copy and Paste | Bits copied from old worlds: flame jets, crumbling blocks over static, an ice slide, skull spitters, mixed with glitch blocks |
+| 83 | Glitch Shafts | Wall-jump shafts, glitch steps over spikes, and witches over the static to bounce off (or hop the glitch steps) |
+| 84 | Remix Caves | Copied caves: falling stalactites, cave trolls, snakes and olives on glitch bridges |
+| 85 | Missing Pieces | Vanishing blocks over the static, hidden magma, a fake wall with a secret tunnel, vanishing and glitch blocks together |
+| 86 | Key Errors | Keys and locked doors past zombies and gremlins, a key carried across a glitch bridge |
+| 87 | Bugs in the Code | Spider gates, sticky webs, black widows, spider eggs in a low tunnel |
+| 88 | Red Blue Buffer | Copied from the clockworks: levers swap the red and blue blocks, cogs roll round floating islands |
+| 89 | Watcher Code | Watchers, shadow flames in a shaft and along a glitch bridge, cannons over the static |
+| 90 | The Edit God | **Boss**: glitch steps up to the throne of **the Edit God**. He turns into every boss you've beaten (with his cursor crown on) and uses two of their moves, then drags a **DELETE** box over you and crashes: jump on him then! 6 stages: normal (1-2), angry (3-4, faster, more bosses a round) and insane (5-6, he flips between bosses after every move, two DELETE boxes) |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -277,11 +287,29 @@ After the sixth crack: **EVENT HORIZON**. In a dark room William kneels over his
 whispers "no, ... it's not over yet"... then he becomes a black hole that pulls you in for 10
 seconds while bits of the arena fly at you. Dying there only restarts the black hole.
 
+### The Edit God's world (levels 81–90)
+
+Past William's void the normal way, the skull finds a world that isn't finished: **the Edit God's
+world**, made of glowing editor blocks, floating palettes and giant cursor arrows, with pink static
+for lava. **Glitch blocks** blink on and off, all at the same time: solid for 2.4 seconds (they
+flicker just before they go), then gone for 1.6. The Edit God copied bits of every world into his
+own, so the levels mix old things together: flame jets, ice, witches, trolls, vanishing blocks,
+keys, spiders, levers and watchers.
+
+At the top waits **the Edit God**: a robed god with a computer screen for a face, a crown of cursor
+arrows and a giant pencil. He can turn into **any boss**: the Bone King (bones, charge), Mortis
+(soul bolts, soul rain), Alethea (pies, unicycle), Jett (sickle, hops), Alexandra (stars, zoom), Ben
+(belly flops, heads), King Goliath (webs, hyper beam), William (a ring of spikes, a black hole) and
+the Reaper (homing skulls, grave hands). After every round he drags a **DELETE** box over the floor
+where you are (get out!), then **crashes** with ERROR on his screen: that's the only time jumping on
+him hurts him. He has **6 stages**, one per hit: NORMAL (1-2), ANGRY (3-4: more bosses a round,
+faster) and INSANE (5-6: he flips between bosses after every move and makes two DELETE boxes).
+
 ### Worlds, and the Shadow Realm
 
-The main menu's **WORLDS** button picks a world: **CLASSIC** (the 80 levels above) or the
+The main menu's **WORLDS** button picks a world: **CLASSIC** (the 90 levels above) or the
 **SHADOW REALM**, a new world with its own levels, numbered from 1, and its own level menu.
-The Shadow Realm stays locked until you beat William the Warp Demon. When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
+The Shadow Realm stays locked until you beat William the Warp Demon (classic level 80; CLASSIC goes on after him the normal way, and each world keeps its own progress). When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
 strange dark portal. Everything goes black ("You are faced with a choice...") and you're back on the
 title screen: **NEW WORLD UNLOCKED! SHADOW REALM** (GO IN starts its first level).
 
