@@ -326,7 +326,7 @@ two volleys, two spike lines, and a charge across, back and across again before 
 
 ### THE HORDE (GAMEMODE on the title screen)
 
-**GAMEMODE** has four choices: **CLASSIC** (the levels, the same as PLAY), **THE HORDE**, **MULTIPLAYER** and **IRON HEART** (a boss rush).
+**GAMEMODE** has five choices: **CLASSIC** (the levels, the same as PLAY), **THE HORDE**, **MULTIPLAYER**, **IRON HEART** (a boss rush) and **SPEEDRUN**.
 In THE HORDE you're in one graveyard arena ([`levels/horde.txt`](levels/horde.txt)) and skeletons
 climb out of the ground in waves, with zombies too from wave 2 (they throw their heads, and turn
 skeletons into zombies) and gremlins from wave 3 (they pop up under you: jump on them). They walk after you, drop off ledges and hop up after you. In THE HORDE a
@@ -344,6 +344,17 @@ to run through, no Reaper chase, no cages), and beating it takes you straight to
 have **one life**: die and the rush is over, so you start again from the first boss. Finishing puts
 **25 gems per boss** in your gem bag, and your best time is saved for each pick of worlds. The level
 side is in [`scripts/iron_heart.gd`](scripts/iron_heart.gd).
+
+### SPEEDRUN (GAMEMODE on the title screen)
+
+The normal levels (the ones you've unlocked) against the clock. A big timer with hundredths sits at
+the bottom of the screen, and a see-through **ghost** of your fastest speedrun on that level runs
+beside you (it's recorded against the level clock, so it always lines up). Every lantern shows a
+split: green if you're ahead of your ghost, red if you're behind. Your time gets a **medal**:
+bronze (1.5× the level's S time), silver (1.25×), gold (the S time) or **SKULL** (0.9×), and each
+medal puts gems in the bag the first time you win it (5, 10, 15, 25). R starts the level again.
+Speedrun times and ghosts are saved by level file (`user://ghosts/`), so new levels never mix
+them up. The level side is in [`scripts/speedrun.gd`](scripts/speedrun.gd).
 
 ### MULTIPLAYER (GAMEMODE on the title screen)
 
@@ -452,6 +463,7 @@ scripts/ui/            menus and the in-game HUD
 levels/                level_01.txt … level_75.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 scripts/iron_heart.gd  IRON HEART game mode: the boss rush (one life, one clock)
+scripts/speedrun.gd    SPEEDRUN game mode: the big timer, ghost replays, splits, medals
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
 scripts/chat.gd        FRIENDS chat: friend codes, requests, messages, signed owner messages (MQTT)
 scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues

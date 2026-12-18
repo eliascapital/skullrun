@@ -43,7 +43,7 @@ var builder_form := ""  # the skin a morphed skull was wearing
 var level_paths: PackedStringArray = []
 var level_headers: Array = []
 var current_level := 0
-var mode := "classic"  # "classic" (the levels), "horde", "rush" (IRON HEART), "custom" (a level you made), "builder" or "race" (multiplayer, scripts/net.gd)
+var mode := "classic"  # "classic" (the levels), "speedrun" (the levels, timed, with a ghost), "horde", "rush" (IRON HEART), "custom" (a level you made), "builder" or "race" (multiplayer, scripts/net.gd)
 var username := ""  # your name in multiplayer (asked for the first time)
 ## The level you made that's being played or edited (a file in MY_LEVELS_DIR).
 var custom_path := ""
@@ -240,6 +240,8 @@ func restart_level() -> void:
 	elif mode == "builder":
 		builder_time = 0.0
 		play_builder()
+	elif mode == "speedrun":
+		start_speedrun(current_level)
 	else:
 		start_level(current_level)
 
@@ -339,6 +341,141 @@ func finish_rush(time: float) -> bool:
 
 
 # ---------------------------------------------------------------------
+#  SPEEDRUN (title screen → GAMEMODE → SPEEDRUN, scripts/speedrun.gd): a big
+#  timer, a ghost of your fastest speedrun on the level, and medals.
+#  Speedrun times and ghosts are keyed by the level's file (level_key), not
+#  its index, so adding classic levels never mixes them up.
+# ---------------------------------------------------------------------
+## [name, the most time allowed (times the level's S time), colour, gems the
+## first time you get it], worst first. Medal n (1-4) = MEDALS[n - 1].
+const MEDALS := [
+	["BRONZE", 1.5, Color("d98c4a"), 5],
+	["SILVER", 1.25, Color("d6dde8"), 10],
+	["GOLD", 1.0, Color("ffd166"), 15],
+	["SKULL", 0.9, Color("c9a7ff"), 25],
+]
+const GHOST_DIR := "user://ghosts"
+var speed_best := {}  # level key -> your fastest speedrun (saved)
+var speedrun_menu := false  # the level menu is picking a level to speedrun
+var medal_gems_added := 0  # what the last speedrun's new medals put in the bag
+
+
+## A level's name that stays the same when levels are added ("level_05.txt",
+## "shadow/level_01.txt").
+func level_key(index: int) -> String:
+	if index < 0 or index >= level_paths.size():
+		return ""
+	return level_paths[index].trim_prefix(Config.LEVELS_DIR + "/")
+
+
+## 0 = no medal, 1 bronze, 2 silver, 3 gold, 4 skull (levels with no S time have none).
+func medal_for(index: int, time: float) -> int:
+	var s := s_time(index)
+	if s <= 0.0 or time < 0.0:
+		return 0
+	var m := 0
+	for i in MEDALS.size():
+		if time <= s * MEDALS[i][1] + 0.0001:
+			m = i + 1
+	return m
+
+
+## The time to beat for the next medal up (-1 for a skull medal, or no S time).
+func next_medal_time(index: int, time: float) -> float:
+	var s := s_time(index)
+	var m := medal_for(index, time)
+	if s <= 0.0 or m >= MEDALS.size():
+		return -1.0
+	return floorf(s * MEDALS[m][1] * 100.0) / 100.0  # rounded down, so it really does get it
+
+
+func speed_best_of(index: int) -> float:
+	return float(speed_best.get(level_key(index), -1.0))
+
+
+func medal_of(index: int) -> int:
+	var best := speed_best_of(index)
+	return medal_for(index, best) if best >= 0.0 else 0
+
+
+## How many levels have at least medal `m` (for the level menu and ACHIEVEMENTS).
+func medal_count(m: int = 1) -> int:
+	var n := 0
+	for i in level_count():
+		if medal_of(i) >= m:
+			n += 1
+	return n
+
+
+## The level menu, picking a level to speedrun.
+func goto_speedrun_select() -> void:
+	speedrun_menu = true
+	mode = "classic"
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LEVEL_SELECT_SCENE)
+
+
+func start_speedrun(index: int) -> void:
+	start_level(index)
+	mode = "speedrun"
+
+
+## A speedrun reached the exit (after complete_level). Keeps the time if it's
+## your best and puts the gems for any new medals in the bag. Returns true for
+## a new best (the caller saves the ghost then).
+func finish_speedrun(index: int, time: float) -> bool:
+	var key := level_key(index)
+	var old := speed_best_of(index)
+	var had := medal_of(index)
+	var best := old < 0.0 or time < old
+	if best:
+		speed_best[key] = time
+	medal_gems_added = 0
+	for m in range(had, medal_of(index)):
+		medal_gems_added += int(MEDALS[m][3])
+	gem_bag += medal_gems_added
+	gems_added += medal_gems_added
+	add_stat("speedruns")
+	save_progress()
+	return best
+
+
+func ghost_path(index: int) -> String:
+	return GHOST_DIR.path_join(level_key(index).replace("/", "_").get_basename() + ".ghost")
+
+
+## The ghost of your fastest speedrun on a level ({} if there's none):
+## {"time", "skin", "frames" (PackedFloat32Array of t, x, y, facing per frame),
+## "splits" (checkpoint times)}.
+func load_ghost(index: int) -> Dictionary:
+	var path := ghost_path(index)
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_DEFLATE)
+	if f == null:
+		return {}
+	var g = f.get_var()
+	f.close()
+	if typeof(g) != TYPE_DICTIONARY or typeof(g.get("frames")) != TYPE_PACKED_FLOAT32_ARRAY:
+		return {}
+	return g
+
+
+func save_ghost(index: int, ghost: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(GHOST_DIR)
+	var f := FileAccess.open_compressed(ghost_path(index), FileAccess.WRITE, FileAccess.COMPRESSION_DEFLATE)
+	if f:
+		f.store_var(ghost)
+		f.close()
+
+
+## A time with hundredths, for the speedrun timer: "1:05.27".
+static func format_split(seconds: float) -> String:
+	var cs := int(roundf(absf(seconds) * 100.0))
+	return "%d:%02d.%02d" % [cs / 6000, (cs / 100) % 60, cs % 100]
+
+
+# ---------------------------------------------------------------------
 #  Your own levels (the level editor)
 # ---------------------------------------------------------------------
 ## Plays a level you made (from the editor or MY LEVELS). Gems in your own
@@ -395,6 +532,8 @@ func leave_level() -> void:
 	elif mode == "race":
 		Net.leave()  # leaving a race leaves the game too
 		goto_multiplayer()
+	elif mode == "speedrun":
+		goto_speedrun_select()
 	else:
 		goto_title()
 
@@ -449,6 +588,8 @@ func delete_my_level(path: String) -> void:
 func next_level() -> void:
 	if is_last_level(current_level):
 		goto_title()
+	elif mode == "speedrun":
+		start_speedrun(current_level + 1)
 	else:
 		start_level(current_level + 1)
 
@@ -514,6 +655,7 @@ func goto_shop() -> void:
 
 
 func goto_level_select() -> void:
+	speedrun_menu = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file(LEVEL_SELECT_SCENE)
 
@@ -929,6 +1071,12 @@ func achievement_value(goal: String) -> int:
 			return maxi(stat("pet_packs"), got_pets.size() + active_pets.size())
 		"horde_kills":
 			return horde_best
+		"medals":
+			return medal_count(1)
+		"gold_medals":
+			return medal_count(3)
+		"skull_medals":
+			return medal_count(4)
 	return stat(goal)
 
 
@@ -1248,6 +1396,7 @@ func save_progress() -> void:
 	cfg.set_value("progress", "used_gem_codes", used_gem_codes)
 	cfg.set_value("progress", "horde_best", horde_best)
 	cfg.set_value("progress", "iron_best", iron_best)
+	cfg.set_value("progress", "speed_best", speed_best)
 	cfg.set_value("progress", "last_spin", last_spin)
 	cfg.set_value("progress", "got_pets", got_pets)
 	cfg.set_value("progress", "active_pets", active_pets)
@@ -1303,6 +1452,8 @@ func load_progress() -> void:
 	horde_best = maxi(int(cfg.get_value("progress", "horde_best", 0)), 0)
 	var iron = cfg.get_value("progress", "iron_best", {})
 	iron_best = iron if typeof(iron) == TYPE_DICTIONARY else {}
+	var speed = cfg.get_value("progress", "speed_best", {})
+	speed_best = speed if typeof(speed) == TYPE_DICTIONARY else {}
 	last_spin = str(cfg.get_value("progress", "last_spin", ""))
 	got_pets = _pet_list(cfg.get_value("progress", "got_pets", []))
 	active_pets = _pet_list(cfg.get_value("progress", "active_pets", []))

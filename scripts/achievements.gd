@@ -122,6 +122,14 @@ const LIST := [
 		"icon": "iron", "gems": 150, "goal": ["iron_hearts", 1], "at": Vector2(1, 16)},
 	{"id": "iron_all", "parent": "iron_1", "name": "Heart of Steel", "text": "Beat every boss in one IRON HEART rush.",
 		"icon": "iron", "gems": 500, "goal": ["iron_bosses", -1], "at": Vector2(2, 16)},
+
+	# SPEEDRUN (medals)
+	{"id": "medal_1", "parent": "first_level", "name": "On Your Marks", "text": "Win a medal in SPEEDRUN.",
+		"icon": "medal", "gems": 50, "goal": ["medals", 1], "at": Vector2(1, 17)},
+	{"id": "medal_gold", "parent": "medal_1", "name": "Golden Bones", "text": "Win 10 gold medals in SPEEDRUN.",
+		"icon": "medal", "gems": 250, "goal": ["gold_medals", 10], "at": Vector2(2, 17)},
+	{"id": "medal_skull", "parent": "medal_gold", "name": "Faster Than Fast", "text": "Win a SKULL medal in SPEEDRUN.",
+		"icon": "medal", "gems": 300, "goal": ["skull_medals", 1], "at": Vector2(3, 17)},
 ]
 
 ## Achievements with this many gems or more get the big, spiky frame.
@@ -153,6 +161,14 @@ static func draw_icon(ci: CanvasItem, kind: String, c: Vector2, r: float, lit: b
 	var gem := Config.COLOR_GEM if lit else Color("3d4a52")
 	var purple := Config.COLOR_PURPLE if lit else Color("3e3550")
 	match kind:
+		"medal":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.6, -r * 0.85), c + Vector2(-r * 0.2, -r * 0.85),
+				c + Vector2(r * 0.1, -r * 0.1), c + Vector2(-r * 0.3, -r * 0.1)]), red)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.6, -r * 0.85), c + Vector2(r * 0.2, -r * 0.85),
+				c + Vector2(-r * 0.1, -r * 0.1), c + Vector2(r * 0.3, -r * 0.1)]), red.darkened(0.25))
+			ci.draw_circle(c + Vector2(0, r * 0.3), r * 0.55, gold.darkened(0.3))
+			ci.draw_circle(c + Vector2(0, r * 0.3), r * 0.45, gold)
+			ci.draw_arc(c + Vector2(0, r * 0.3), r * 0.25, 0.0, TAU, 12, gold.lightened(0.4), r * 0.08)
 		"portal":
 			for i in 3:
 				ci.draw_arc(c, r * (0.85 - i * 0.25), i * 1.3, i * 1.3 + TAU * 0.8, 20,
