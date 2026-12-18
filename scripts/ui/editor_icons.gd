@@ -44,15 +44,18 @@ const Cog = preload("res://scripts/objects/cog.gd")
 const Watcher = preload("res://scripts/objects/watcher.gd")
 const William = preload("res://scripts/objects/william.gd")
 const PhantomRider = preload("res://scripts/objects/phantom_rider.gd")
+const EditGod = preload("res://scripts/objects/edit_god.gd")
+const GlitchBlocks = preload("res://scripts/objects/glitch_blocks.gd")
 const SkeletonCommander = preload("res://scripts/objects/skeleton_commander.gd")
+const Charlotte = preload("res://scripts/objects/charlotte.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
 
 const TILE_CHARS := "#-I=m"
-const CELL_CHARS := "%?*:XH^v~FMVx{}|"
-const BOSS_CHARS := "KLAOunjp(_"
+const CELL_CHARS := "%?*:XH^v~FMVx{}|,"
+const BOSS_CHARS := "KLAOunjp(_`\\"
 ## Only one of each of these in a level (all the bosses count as one).
-const UNIQUE_CHARS := "PEYZKLAOunjp("
+const UNIQUE_CHARS := "PEYZKLAOunjp(_`"
 const SIGN := "1"  # the palette's sign: placing it picks the next free number
 
 ## The warp portal colours (the same as level.gd's WARP_COLORS).
@@ -75,6 +78,7 @@ const TABS := [
 		["*", "INVISIBLE BLOCK", "Solid, but nobody can see it!"],
 		["{", "RED BLOCK", "Solid at the start. A lever swaps it with the blue ones."],
 		["}", "BLUE BLOCK", "Solid only after you flip a lever."],
+		[",", "GLITCH BLOCK", "Blinks on and off. Every glitch block blinks at the same time."],
 		["M", "MOVING PLATFORM", "Moves 4 tiles right and back."],
 		["V", "LIFT", "Moves 4 tiles up and back."],
 	]],
@@ -145,7 +149,9 @@ const TABS := [
 		["j", "KING GOLIATH", "The spider king! Room 30 wide, ceiling 11 up. Jump on him when he refills."],
 		["p", "WILLIAM", "The Warp Demon! Room 32 wide, ceiling 12 up. Jump on his effigy when he drops it."],
 		["(", "PHANTOM RIDER", "The red rider! Room 30 wide, ceiling 9 up. Jump on him when his horse throws him off."],
+		["`", "THE EDIT GOD", "Turns into every boss! Room 32 wide, ceiling 12 up. Jump on him when he crashes."],
 		["_", "COMMANDER", "The Skeleton Commander! Room 30 wide, ceiling 10 up. Jump on him when he's dizzy after a charge."],
+		["\\", "CHARLOTTE", "The Music Goddess! Room 32 wide, ceiling 12 up. Jump on her when she loses her voice."],
 		["Y", "REAPER CHASE", "The Reaper starts chasing you here!"],
 		["Z", "CHASE END", "The Reaper stops chasing you here."],
 	]],
@@ -204,8 +210,12 @@ static func offset(ch: String) -> Vector2:
 			return Vector2(0, 16)  # the floor under him (he hovers high above it)
 		"(":
 			return Vector2(0, 16)  # the horse's hooves on the floor
+		"`":
+			return Vector2(0, 16)  # the bottom of his robe on the floor
 		"_":
 			return Vector2(0, 16)  # his feet on the floor
+		"\\":
+			return Vector2(0, 16)  # her feet on the floor
 		"0":
 			return Vector2(0, 16.0 - SpiderEgg.RADIUS)
 		"y":
@@ -243,8 +253,12 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-84, -170, 168, 186)
 		"(":
 			return Rect2(-70, -130, 140, 146)
+		"`":
+			return Rect2(-50, -136, 100, 152)
 		"_":
 			return Rect2(-40, -110, 90, 126)
+		"\\":
+			return Rect2(-40, -118, 80, 134)
 		")":
 			return Rect2(-10, -30, 20, 46)
 		"'":
@@ -304,6 +318,8 @@ static func draw_cell(ci: CanvasItem, g: Array, x: int, y: int, colors: Dictiona
 	match ch:
 		"{", "}":
 			SwitchBlocks.draw_switch_block(ci, p, ch == "{", true)
+		",":
+			GlitchBlocks.draw_glitch_block(ci, p, true)
 		"x":
 			WebPatch.draw_web(ci, Rect2(p, Vector2(T, T)), x * 0.7 + y * 0.3)
 		"%":
@@ -505,8 +521,14 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
 			PhantomRider.draw_phantom_rider(ci, Vector2.ZERO, 0.0)
 			ci.draw_set_transform(Vector2.ZERO)
+		"`":
+			EditGod.draw_edit_god(ci, 0.0, 0, 0, -1.0)
 		"_":
 			SkeletonCommander.draw_commander(ci, Vector2.ZERO, -1.0, 0.0, -0.7, 0)
+		"\\":
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
+			Charlotte.draw_charlotte(ci, Vector2.ZERO, 0.0)
+			ci.draw_set_transform(Vector2.ZERO)
 		")":
 			ShadowLamp.draw_lamp(ci, Vector2.ZERO, 0.0, true)
 		"'":

@@ -28,6 +28,8 @@ const LIST := [
 		"icon": "portal", "gems": 350, "goal": ["levels", 50], "at": Vector2(4, 0)},
 	{"id": "levels_75", "parent": "levels_50", "name": "Unstoppable", "text": "Beat 75 levels.",
 		"icon": "crown", "gems": 600, "goal": ["levels", 75], "at": Vector2(5, 0)},
+	{"id": "levels_100", "parent": "levels_75", "name": "One Hundred!", "text": "Beat 100 levels.",
+		"icon": "crown", "gems": 750, "goal": ["levels", 100], "at": Vector2(6, 0)},
 
 	# ranks
 	{"id": "rank_a", "parent": "levels_5", "name": "Speedy", "text": "Get an A rank (or better) on a level.",
@@ -116,6 +118,10 @@ const LIST := [
 	# the level editor
 	{"id": "make_level", "parent": "first_level", "name": "Level Maker", "text": "Make your own level (CREATE).",
 		"icon": "hammer", "gems": 50, "goal": ["made", 1], "at": Vector2(1, 15)},
+	{"id": "share_level", "parent": "make_level", "name": "Sharing Is Caring", "text": "SHARE one of your levels.",
+		"icon": "flag", "gems": 50, "goal": ["shared", 1], "at": Vector2(2, 15)},
+	{"id": "top_level", "parent": "share_level", "name": "Top Level!", "text": "Get your level picked as the TOP LEVEL.",
+		"icon": "crown", "gems": 300, "goal": ["top_level", 1], "at": Vector2(3, 15)},
 
 	# IRON HEART (the boss rush)
 	{"id": "iron_1", "parent": "first_level", "name": "Iron Heart", "text": "Finish an IRON HEART boss rush.",
@@ -123,11 +129,33 @@ const LIST := [
 	{"id": "iron_all", "parent": "iron_1", "name": "Heart of Steel", "text": "Beat every boss in one IRON HEART rush.",
 		"icon": "iron", "gems": 500, "goal": ["iron_bosses", -1], "at": Vector2(2, 16)},
 
+	# CLANS
+	{"id": "clan_join", "parent": "first_level", "name": "Clan Up", "text": "Make or join a CLAN.",
+		"icon": "hands", "gems": 50, "goal": ["clan_joined", 1], "at": Vector2(1, 17)},
+	{"id": "clan_crown", "parent": "clan_join", "name": "Top Clan", "text": "Be in the clan that wins the week.",
+		"icon": "crown", "gems": 250, "goal": ["clan_crowns", 1], "at": Vector2(2, 17)},
+
+	# BATTLE PASS (the most tiers reached in one month)
+	{"id": "pass_5", "parent": "first_level", "name": "Star Catcher", "text": "Reach tier 5 of a BATTLE PASS.",
+		"icon": "star", "gems": 50, "goal": ["bp_tier", 5], "at": Vector2(1, 18)},
+	{"id": "pass_10", "parent": "pass_5", "name": "Pass Climber", "text": "Reach tier 10 of a BATTLE PASS.",
+		"icon": "star", "gems": 150, "goal": ["bp_tier", 10], "at": Vector2(2, 18)},
+	{"id": "pass_20", "parent": "pass_10", "name": "Pass Master", "text": "Finish a whole BATTLE PASS (tier 20) in one month.",
+		"icon": "star", "gems": 350, "goal": ["bp_tier", 20], "at": Vector2(3, 18)},
+
+	# SPEEDRUN (medals)
+	{"id": "medal_1", "parent": "first_level", "name": "On Your Marks", "text": "Win a medal in SPEEDRUN.",
+		"icon": "medal", "gems": 50, "goal": ["medals", 1], "at": Vector2(1, 19)},
+	{"id": "medal_gold", "parent": "medal_1", "name": "Golden Bones", "text": "Win 10 gold medals in SPEEDRUN.",
+		"icon": "medal", "gems": 250, "goal": ["gold_medals", 10], "at": Vector2(2, 19)},
+	{"id": "medal_skull", "parent": "medal_gold", "name": "Faster Than Fast", "text": "Win a SKULL medal in SPEEDRUN.",
+		"icon": "medal", "gems": 300, "goal": ["skull_medals", 1], "at": Vector2(3, 19)},
+
 	# DAILY CHALLENGE
 	{"id": "daily_1", "parent": "first_level", "name": "Daily Runner", "text": "Finish a DAILY CHALLENGE.",
-		"icon": "flag", "gems": 50, "goal": ["dailies", 1], "at": Vector2(1, 17)},
+		"icon": "flag", "gems": 50, "goal": ["dailies", 1], "at": Vector2(1, 20)},
 	{"id": "daily_7", "parent": "daily_1", "name": "Every Day!", "text": "Finish 7 DAILY CHALLENGES.",
-		"icon": "flag", "gems": 200, "goal": ["dailies", 7], "at": Vector2(2, 17)},
+		"icon": "flag", "gems": 200, "goal": ["dailies", 7], "at": Vector2(2, 20)},
 ]
 
 ## Achievements with this many gems or more get the big, spiky frame.
@@ -159,6 +187,14 @@ static func draw_icon(ci: CanvasItem, kind: String, c: Vector2, r: float, lit: b
 	var gem := Config.COLOR_GEM if lit else Color("3d4a52")
 	var purple := Config.COLOR_PURPLE if lit else Color("3e3550")
 	match kind:
+		"medal":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.6, -r * 0.85), c + Vector2(-r * 0.2, -r * 0.85),
+				c + Vector2(r * 0.1, -r * 0.1), c + Vector2(-r * 0.3, -r * 0.1)]), red)
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.6, -r * 0.85), c + Vector2(r * 0.2, -r * 0.85),
+				c + Vector2(-r * 0.1, -r * 0.1), c + Vector2(r * 0.3, -r * 0.1)]), red.darkened(0.25))
+			ci.draw_circle(c + Vector2(0, r * 0.3), r * 0.55, gold.darkened(0.3))
+			ci.draw_circle(c + Vector2(0, r * 0.3), r * 0.45, gold)
+			ci.draw_arc(c + Vector2(0, r * 0.3), r * 0.25, 0.0, TAU, 12, gold.lightened(0.4), r * 0.08)
 		"portal":
 			for i in 3:
 				ci.draw_arc(c, r * (0.85 - i * 0.25), i * 1.3, i * 1.3 + TAU * 0.8, 20,
@@ -279,6 +315,12 @@ static func draw_icon(ci: CanvasItem, kind: String, c: Vector2, r: float, lit: b
 			ci.draw_line(c + Vector2(-r * 0.2, r * 0.5), c + Vector2(r * 0.2, r * 0.5), gold, r * 0.22)
 			ci.draw_circle(c + Vector2(-r * 0.5, -r * 0.12), r * 0.07, dark)
 			ci.draw_circle(c + Vector2(r * 0.3, -r * 0.12), r * 0.07, dark)
+		"star":
+			var pts := PackedVector2Array()
+			for i in 10:
+				var a := i * PI / 5.0 - PI * 0.5
+				pts.append(c + Vector2(cos(a), sin(a)) * r * (0.85 if i % 2 == 0 else 0.38))
+			ci.draw_colored_polygon(pts, gold)
 		"hammer":
 			ci.draw_line(c + Vector2(-r * 0.55, r * 0.75), c + Vector2(r * 0.25, -r * 0.2), Color("a07850") if lit else bone, r * 0.18)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.05, -r * 0.75), c + Vector2(r * 0.85, r * 0.0),

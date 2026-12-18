@@ -51,6 +51,7 @@ const WorldChoice = preload("res://scripts/objects/world_choice.gd")
 const Darkness = preload("res://scripts/darkness.gd")
 const PhantomRider = preload("res://scripts/objects/phantom_rider.gd")
 const SkeletonCommander = preload("res://scripts/objects/skeleton_commander.gd")
+const Charlotte = preload("res://scripts/objects/charlotte.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
 const Griselda = preload("res://scripts/objects/griselda.gd")
@@ -69,6 +70,8 @@ const SpiderEgg = preload("res://scripts/objects/spider_egg.gd")
 const BlackWidow = preload("res://scripts/objects/black_widow.gd")
 const Spider = preload("res://scripts/objects/spider.gd")
 const SwitchBlocks = preload("res://scripts/objects/switch_blocks.gd")
+const GlitchBlocks = preload("res://scripts/objects/glitch_blocks.gd")
+const EditGod = preload("res://scripts/objects/edit_god.gd")
 const Lever = preload("res://scripts/objects/lever.gd")
 const Cog = preload("res://scripts/objects/cog.gd")
 const Watcher = preload("res://scripts/objects/watcher.gd")
@@ -77,6 +80,7 @@ const Horde = preload("res://scripts/horde.gd")
 const IronHeart = preload("res://scripts/iron_heart.gd")
 const Pet = preload("res://scripts/objects/pet.gd")
 const Race = preload("res://scripts/race.gd")
+const Speedrun = preload("res://scripts/speedrun.gd")
 
 ## Warp portal pairs: map letter -> colour.
 const WARP_COLORS := {
@@ -93,7 +97,7 @@ var height := 0
 
 var player: Player
 var hud: Hud
-var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra, Ben, King Goliath or William
+var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra, Ben, King Goliath, William, the Phantom Rider or Charlotte
 var boss_name := ""
 var boss_home := Vector2.ZERO  # the boss's map cell (the middle of it)
 ## The Shadow Realm's darkness (themes with "dark"): only a little light round
@@ -117,6 +121,7 @@ var stalactites: Array = []
 var fake_walls: Node2D
 var vanish_blocks: Node2D
 var switch_blocks: SwitchBlocks  # red `{` and blue `}` blocks, flipped by levers `/`
+var glitch_blocks: GlitchBlocks  # `,` blocks that blink on and off on one rhythm
 var cogs: Array = []
 var cages: Array = []  # baby unicorns locked up in the Reaper's castle (level 50)
 var cracked := {}  # Vector2i cell -> cracked block
@@ -135,6 +140,7 @@ var _pet_chip := 0  # pet hits on the boss since its last lost heart
 var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's waves
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
 var iron: IronHeart  # IRON HEART (Game.mode == "rush", scripts/iron_heart.gd): the boss rush
+var speedrun: Speedrun  # SPEEDRUN (Game.mode == "speedrun", scripts/speedrun.gd): timer, ghost, medals
 var race: Race  # multiplayer (Game.mode == "race", scripts/net.gd): the other skulls
 var _stunned := {}  # enemy -> [seconds left, its process mode before] (Goat Bleat, Troll Thump)
 var _stun_stars: Node2D
@@ -203,6 +209,7 @@ func _ready() -> void:
 	hud.daily = Game.mode == "daily"
 	hud.race = Game.mode == "race"
 	hud.coop = hud.race and Net.is_coop()
+	hud.speedrun = Game.mode == "speedrun"
 	add_child(hud)
 	if Game.mode == "rush":
 		hud.set_level_name("IRON HEART %d/%d  •  %s" % [Game.rush_stage + 1, Game.rush_levels.size(), boss_name])
@@ -255,7 +262,15 @@ func _ready() -> void:
 			boss_name], 2.4, 30)
 		return  # (no level banner: it's straight to the fight)
 	else:
+		if Game.mode == "speedrun":
+			speedrun = Speedrun.new()
+			speedrun.level = self
+			speedrun.player = player
+			speedrun.hud = hud
+			add_child(speedrun)
 		var world_tag := "" if Game.world_of(index) == 0 else Game.world_label(Game.world_of(index)) + "  •  "
+		if speedrun:
+			world_tag = "SPEEDRUN  •  " + world_tag
 		hud.show_banner("%sLEVEL %d\n%s" % [world_tag, Game.level_number(index), (data["name"] as String).to_upper()], 2.0, 30)
 	if not (data["banner"] as String).is_empty():
 		create_tween().tween_callback(hud.show_banner.bind(data["banner"], 4.5, 22)).set_delay(3.4)
@@ -324,6 +339,8 @@ func is_solid_at(world_pos: Vector2) -> bool:
 	var c: String = (grid[y] as String)[x]
 	if c == "{" or c == "}":
 		return switch_blocks != null and switch_blocks.is_on(c)
+	if c == ",":
+		return glitch_blocks != null and glitch_blocks.on
 	return c == "#" or c == "-" or c == "X" or c == "I" or c == "H" or c == "m" or c == "?" or c == "=" or c == "*"
 
 
@@ -487,7 +504,14 @@ func _build_objects() -> Vector2:
 		if (row as String).contains("{") or (row as String).contains("}") or (row as String).contains("/"):
 			switch_blocks = SwitchBlocks.new()
 			switch_blocks.grid = grid
+			switch_blocks.beat = data.get("beat", 0.0)
 			add_child(switch_blocks)
+			break
+	for row in grid:
+		if (row as String).contains(","):
+			glitch_blocks = GlitchBlocks.new()
+			glitch_blocks.grid = grid
+			add_child(glitch_blocks)
 			break
 	var warps := {}  # letter -> portals
 	var chase_from := -1.0
@@ -527,7 +551,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_":
+				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_", "`", "\\":
 					boss_home = center
 					if c == "K":
 						boss = BoneKing.new()
@@ -549,6 +573,14 @@ func _build_objects() -> Vector2:
 						boss = William.new()
 						boss.position = center + Vector2(0, 16.0)
 						boss_name = William.BOSS_NAME
+					elif c == "`":
+						boss = EditGod.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = EditGod.BOSS_NAME
+					elif c == "\\":
+						boss = Charlotte.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = Charlotte.BOSS_NAME
 					elif c == "(":
 						boss = PhantomRider.new()
 						boss.position = center + Vector2(0, 16.0)
@@ -972,6 +1004,8 @@ func _build_player(start: Vector2) -> void:
 		sd.player = player
 	for cg in cogs:
 		cg.player = player
+	if glitch_blocks:
+		glitch_blocks.player = player
 	if switch_blocks:
 		switch_blocks.player = player
 		player.respawned.connect(switch_blocks.restore)
@@ -1030,6 +1064,8 @@ func _on_gem_collected() -> void:
 
 func _on_checkpoint(cp: Node2D) -> void:
 	player.respawn_point = cp.global_position
+	if speedrun:
+		speedrun.checkpoint(cp)
 	if switch_blocks:
 		switch_blocks.save()
 
@@ -1197,13 +1233,12 @@ func _on_boss_defeated() -> void:
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## True on the last level of a world with another world after it (level 80),
-## played for real: beating its boss ends the world with a choice.
+## True on the level that opens another world (classic level 80, William),
+## played for real: beating its boss ends with a choice.
 func _ends_world() -> bool:
 	if race or not (Game.mode == "classic" or Game.mode == "builder"):
 		return false
-	var w := Game.world_of(Game.current_level)
-	return w + 1 < Game.world_count() and Game.current_level == Game.world_first(w + 1) - 1
+	return Game.world_gated_by(Game.current_level) > 0
 
 
 ## The skull looks at the way out and at a dark portal, then it all goes black
@@ -1222,7 +1257,7 @@ func _start_world_choice() -> void:
 
 func _finish_world() -> void:
 	running = false
-	var next := Game.world_of(Game.current_level) + 1
+	var next := Game.world_gated_by(Game.current_level)
 	var was_open := Game.world_unlocked(next)
 	Game.complete_level(Game.current_level, time, gems, deaths, total_gems)
 	if not was_open and Game.world_unlocked(next):
@@ -1246,6 +1281,8 @@ func _on_exit_reached() -> void:
 		# multiplayer: straight on to the race's next level (no gems, nothing unlocked)
 		var last := Net.stage + 1 >= Net.levels.size()
 		hud.show_banner("FINISHED!" if last else "NEXT LEVEL!", 1.0, 34)
+		Game.add_season_stars(Game.BattlePass.STAR_RACE_STAGE)  # BATTLE PASS stars
+		Game.save_progress()
 		Sfx.play("win")
 		create_tween().tween_callback(Net.stage_done).set_delay(0.0 if last else 0.8)
 		return
@@ -1265,6 +1302,8 @@ func _on_exit_reached() -> void:
 	var key := str(Game.current_level)
 	var new_best: bool = Game.best_times.has(key) and time < Game.best_times[key]
 	Game.complete_level(Game.current_level, time, gems, deaths, total_gems)
+	if speedrun:
+		hud.speedrun_result = speedrun.finish(time)
 	hud.update_stats(gems, total_gems, time, deaths)
 	create_tween().tween_callback(hud.show_complete.bind(time, gems, total_gems, deaths, new_best,
 		Game.is_last_level(Game.current_level))).set_delay(0.6)
@@ -1567,6 +1606,9 @@ func open_builder() -> void:
 		return
 	if Game.mode == "daily":
 		hud.show_banner("No building in the DAILY CHALLENGE!", 1.4, 24)
+		return
+	if Game.mode == "custom" and Game.shared_play:
+		hud.show_banner("No building in shared levels!", 1.4, 24)
 		return
 	if Game.mode == "custom":
 		Game.open_editor(Game.custom_path)

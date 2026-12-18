@@ -53,6 +53,10 @@ var daily := false  # DAILY CHALLENGE (scripts/daily.gd): its own ranks, and MAI
 var race := false
 ## Co-op (a kind of multiplayer game, scripts/race.gd): GO TO A FRIEND in the pause menu.
 var coop := false
+## SPEEDRUN (scripts/speedrun.gd draws the big timer, so the top bar's is hidden).
+var speedrun := false
+## What Speedrun.finish() returned, for the level-complete screen.
+var speedrun_result: Dictionary = {}
 
 
 func _ready() -> void:
@@ -108,6 +112,7 @@ func _ready() -> void:
 	row.add_child(_gap(22))
 	_time_label = _stat_label(Config.COLOR_BONE)
 	_time_label.custom_minimum_size.x = 64
+	_time_label.visible = not speedrun
 	row.add_child(_time_label)
 
 	# --- banner (level name / new ability) -----------------------------
@@ -323,7 +328,7 @@ func _build_pause(root: Control) -> void:
 		var friend := UI.make_button("GO TO A FRIEND")
 		friend.pressed.connect(func(): friend_requested.emit())
 		box.add_child(friend)
-	var menu := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "LEADERBOARD" if daily else "MAIN MENU")
+	var menu := UI.make_button(_custom_word() if custom else _leave_word() if race else "LEADERBOARD" if daily else "MAIN MENU")
 	menu.pressed.connect(func(): menu_requested.emit())
 	box.add_child(menu)
 	var music := UI.make_button(_music_word())
@@ -336,6 +341,10 @@ func _build_pause(root: Control) -> void:
 		var move := UI.make_button("MOVE TOUCH BUTTONS")
 		move.pressed.connect(_move_controls)
 		box.add_child(move)
+
+
+func _custom_word() -> String:
+	return "BACK TO LEVEL SHARE" if Game.shared_play else "BACK TO EDITOR"
 
 
 func _music_word() -> String:
@@ -391,7 +400,7 @@ func _build_exit_confirm(root: Control) -> void:
 	elif Game.mode == "rush":
 		why = "You'll go back to the main menu\nand your boss rush will end."
 	elif custom:
-		why = "You'll go back to the level editor."
+		why = "You'll go back to LEVEL SHARE." if Game.shared_play else "You'll go back to the level editor."
 	elif daily:
 		why = "You'll go back to the DAILY CHALLENGE\nand lose this run."
 	elif coop:
@@ -402,7 +411,7 @@ func _build_exit_confirm(root: Control) -> void:
 	_exit_first = UI.make_button("KEEP PLAYING", true)
 	_exit_first.pressed.connect(show_exit_confirm.bind(false))
 	box.add_child(_exit_first)
-	var leave := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "LEADERBOARD" if daily else "MAIN MENU")
+	var leave := UI.make_button(_custom_word() if custom else _leave_word() if race else "LEADERBOARD" if daily else "MAIN MENU")
 	leave.pressed.connect(func(): menu_requested.emit())
 	box.add_child(leave)
 
@@ -421,6 +430,12 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	stats.add_theme_constant_override("h_separation", 30)
 	stats.add_theme_constant_override("v_separation", 4)
 	var time_text := Game.format_time(time) + ("   NEW BEST!" if new_best else "")
+	if speedrun:
+		time_text = Game.format_split(time)
+		if speedrun_result.get("best", false) and float(speedrun_result.get("old", -1.0)) >= 0.0:
+			time_text += "   NEW BEST!"
+		elif float(speedrun_result.get("old", -1.0)) >= 0.0:
+			time_text += "   (best %s)" % Game.format_split(float(speedrun_result["old"]))
 	var gem_text := "%d / %d" % [gems, total_gems] + ("   ALL FOUND!" if gems == total_gems and total_gems > 0 else "")
 	var bag_text := "+%d   (%s in the bag)" % [Game.gems_added, Game.gem_text().to_lower()]
 	if daily and Game.gems_added == 0:
@@ -428,6 +443,13 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	var rows := [["Time", time_text], ["Soul gems", gem_text], ["Gem bag", bag_text], ["Deaths", str(deaths)]]
 	if custom:
 		rows.remove_at(2)  # gems in your own levels don't go in the bag
+	else:
+		# BATTLE PASS stars (each level gives them twice a day)
+		var bp := Game.BattlePass
+		var star_text := "+%d   (tier %d of %d)" % [Game.stars_added, bp.tiers_reached(Game.bp_stars), bp.tier_count()]
+		if Game.stars_added == 0:
+			star_text = "full pass!" if Game.bp_stars >= bp.max_stars() else "none (try another level today)"
+		rows.insert(3, ["Pass stars", star_text])
 	for pair in rows:
 		stats.add_child(UI.make_label(pair[0], 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
 		stats.add_child(UI.make_label(pair[1], 18, Config.COLOR_BONE, HORIZONTAL_ALIGNMENT_LEFT))
@@ -435,6 +457,8 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	var rank := "" if custom else Daily.rank_for(time) if daily else Game.rank_for(Game.current_level, time)
 	if rank != "":
 		_add_rank_row(stats, rank, time)
+	if speedrun and not speedrun_result.is_empty() and Game.s_time(Game.current_level) > 0.0:
+		_add_medal_row(stats, time)
 	var center := CenterContainer.new()
 	center.add_child(stats)
 	_complete_box.add_child(center)
@@ -460,9 +484,19 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 		first.pressed.connect(func(): menu_requested.emit())
 		_complete_box.add_child(first)
 	if custom:
-		first = UI.make_button("BACK TO EDITOR", true)
+		first = UI.make_button(_custom_word(), true)
 		first.pressed.connect(func(): menu_requested.emit())
 		_complete_box.add_child(first)
+	var code := Game.custom_path.get_file().get_basename()
+	if custom and Game.shared_play and Share.played.has(code):
+		# LEVEL SHARE: like the level you just played (the owner sees the likes)
+		var like := UI.make_button("", false)
+		var show_like := func(): like.text = "YOU LIKE IT!" if Share.played[code]["liked"] else "LIKE THIS LEVEL"
+		show_like.call()
+		like.pressed.connect(func():
+			Share.like(code, not Share.played[code]["liked"])
+			show_like.call())
+		_complete_box.add_child(like)
 	_complete_box.add_child(retry)
 	var menu := UI.make_button("MAIN MENU")
 	menu.visible = not custom
@@ -510,6 +544,69 @@ func _add_rank_row(stats: GridContainer, rank: String, time: float) -> void:
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(letter, "modulate:a", 1.0, 0.2).set_delay(0.5)
 	tw.tween_callback(Sfx.play.bind("gem", 0.8 if rank == "S" else 0.6)).set_delay(0.5)
+
+
+## SPEEDRUN: the medal this run got (or the best one you have), the gems for
+## a new medal, and the time to beat for the next one.
+func _add_medal_row(stats: GridContainer, time: float) -> void:
+	stats.add_child(UI.make_label("Medal", 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var m: int = speedrun_result.get("run_medal", 0)
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(30, 34)
+	pic.draw.connect(func(): draw_medal(pic, Vector2(15, 17), 13.0, m))
+	row.add_child(pic)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	var name_text: String = Game.MEDALS[m - 1][0] + "!" if m > 0 else "no medal yet"
+	var name_color: Color = Game.MEDALS[m - 1][2] if m > 0 else Config.COLOR_MUTED
+	var gems: int = speedrun_result.get("gems", 0)
+	if gems > 0:
+		name_text += "   +%d gems!" % gems
+	words.add_child(UI.make_label(name_text, 16, name_color, HORIZONTAL_ALIGNMENT_LEFT))
+	var goal := Game.next_medal_time(Game.current_level, time)
+	var why := "the fastest medal there is!"
+	if goal > 0.0:
+		why = "beat %s for %s" % [Game.format_split(goal), (Game.MEDALS[m][0] as String).to_lower()]
+	words.add_child(UI.make_label(why, 14, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	row.add_child(words)
+	stats.add_child(row)
+	if m > 0:
+		pic.pivot_offset = pic.custom_minimum_size / 2.0
+		pic.scale = Vector2(2.4, 2.4)
+		pic.modulate.a = 0.0
+		var tw := create_tween().set_parallel()
+		tw.tween_property(pic, "scale", Vector2.ONE, 0.45).set_delay(0.9) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(pic, "modulate:a", 1.0, 0.2).set_delay(0.9)
+		tw.tween_callback(Sfx.play.bind("gem", 0.7 + 0.1 * m)).set_delay(0.9)
+
+
+## A medal (1 bronze, 2 silver, 3 gold, 4 skull; 0 = an empty slot) on a ribbon.
+static func draw_medal(ci: CanvasItem, c: Vector2, r: float, m: int) -> void:
+	if m <= 0:
+		ci.draw_arc(c + Vector2(0, r * 0.15), r * 0.75, 0.0, TAU, 20, Color(1, 1, 1, 0.25), 2.0)
+		return
+	var col: Color = Game.MEDALS[m - 1][2]
+	var ribbon := Config.COLOR_ACCENT if m < 4 else Config.COLOR_PURPLE
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.7, -r), c + Vector2(-r * 0.25, -r),
+		c + Vector2(r * 0.05, -r * 0.1), c + Vector2(-r * 0.35, -r * 0.1)]), ribbon)
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.7, -r), c + Vector2(r * 0.25, -r),
+		c + Vector2(-r * 0.05, -r * 0.1), c + Vector2(r * 0.35, -r * 0.1)]), ribbon.darkened(0.25))
+	var mc := c + Vector2(0, r * 0.3)
+	ci.draw_circle(mc, r * 0.72, col.darkened(0.35))
+	ci.draw_circle(mc, r * 0.6, col)
+	if m == 4:
+		SkullArt.draw_skull(ci, mc + Vector2(0, -r * 0.04), r * 0.36, Config.COLOR_BG, col)
+	else:
+		# a star
+		var pts := PackedVector2Array()
+		for i in 10:
+			var a := -PI / 2.0 + i * PI / 5.0
+			pts.append(mc + Vector2(cos(a), sin(a)) * (r * 0.4 if i % 2 == 0 else r * 0.17))
+		ci.draw_colored_polygon(pts, col.lightened(0.45))
+	ci.draw_arc(mc + Vector2(-r * 0.2, -r * 0.2), r * 0.3, PI, PI * 1.5, 6, Color(1, 1, 1, 0.5), 1.5)
 
 
 ## THE HORDE is over: out of lives.

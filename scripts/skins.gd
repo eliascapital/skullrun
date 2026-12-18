@@ -18,10 +18,14 @@ extends RefCounted
 ## to them. They're pixel art, drawn by scripts/pixel_skins.gd (its "art").
 ## Every skin you own is on the BOUGHT tab, so you keep seasonal skins after
 ## their season ends.
+##
+## Skins with a "bp" (a month, 1-12) come only from that month's BATTLE PASS
+## (scripts/battle_pass.gd): never for sale, and collab codes don't give them.
 
 const SkullArt = preload("res://scripts/skull_art.gd")
 const PixelSkins = preload("res://scripts/pixel_skins.gd")
 const LookArt = preload("res://scripts/look_art.gd")
+const SeasonHats = preload("res://scripts/season_hats.gd")
 
 const CUSTOM_ID := "custom"
 const CUSTOM_PRICE := 500000
@@ -62,6 +66,56 @@ const SKINS := [
 		"bone": Color("c89a6a"), "eye": Color("ffe14d"), "hat": "antlers", "fx": ""},
 	{"id": "snowman", "name": "Snowman", "price": 800, "season": "christmas",
 		"bone": Color("ffffff"), "eye": Color("6ec8ff"), "hat": "snowman", "fx": ""},
+	# the BATTLE PASS: two skins a month, only from that month's free track
+	# (scripts/battle_pass.gd); "bp" = the month. Hats in scripts/season_hats.gd.
+	{"id": "bp_icecube", "name": "Ice Cube", "bp": 1,
+		"bone": Color("bfefff"), "eye": Color("2ec4ff"), "hat": "bp_icecube", "fx": ""},
+	{"id": "bp_iceking", "name": "Ice King", "bp": 1,
+		"bone": Color("e8faff"), "eye": Color("4aa8ff"), "hat": "bp_iceking", "fx": ""},
+	{"id": "bp_sweetheart", "name": "Sweetheart", "bp": 2,
+		"bone": Color("ffd0e4"), "eye": Color("ff2e7e"), "hat": "bp_sweetheart", "fx": ""},
+	{"id": "bp_cupid", "name": "Cupid", "bp": 2,
+		"bone": Color("ffffff"), "eye": Color("ff5fa2"), "hat": "bp_cupid", "fx": ""},
+	{"id": "bp_clover", "name": "Clover", "bp": 3,
+		"bone": Color("d8f5c8"), "eye": Color("3cb44b"), "hat": "bp_clover", "fx": ""},
+	{"id": "bp_leprechaun", "name": "Leprechaun", "bp": 3,
+		"bone": Color("ffb08a"), "eye": Color("7cff6b"), "hat": "bp_leprechaun", "fx": ""},
+	{"id": "bp_raindrop", "name": "Raindrop", "bp": 4,
+		"bone": Color("b8d8ff"), "eye": Color("4d8bff"), "hat": "bp_raindrop", "fx": ""},
+	{"id": "bp_flowers", "name": "Flower Crown", "bp": 4,
+		"bone": Color("fff0f6"), "eye": Color("ff6fa8"), "hat": "bp_flowers", "fx": ""},
+	{"id": "bp_ladybug", "name": "Ladybug", "bp": 5,
+		"bone": Color("ece4d0"), "eye": Color("e63946"), "hat": "bp_ladybug", "fx": ""},
+	{"id": "bp_bee", "name": "Busy Bee", "bp": 5,
+		"bone": Color("ffd23f"), "eye": Color("1d1a26"), "hat": "bp_bee", "fx": ""},
+	{"id": "bp_sunny", "name": "Sunny", "bp": 6,
+		"bone": Color("ffe9a8"), "eye": Color("ff8c2a"), "hat": "bp_sunny", "fx": ""},
+	{"id": "bp_shades", "name": "Beach Shades", "bp": 6,
+		"bone": Color("ffcf9a"), "eye": Color("2ec4ff"), "hat": "bp_shades", "fx": ""},
+	{"id": "bp_sparkler", "name": "Sparkler", "bp": 7,
+		"bone": Color("ece4d0"), "eye": Color("ff4f6d"), "hat": "bp_sparkler", "fx": ""},
+	{"id": "bp_starry", "name": "Starry", "bp": 7,
+		"bone": Color("2a2a5a"), "eye": Color("ffe14d"), "hat": "bp_starry", "fx": ""},
+	{"id": "bp_marshmallow", "name": "Marshmallow", "bp": 8,
+		"bone": Color("fff8ec"), "eye": Color("d9a25a"), "hat": "bp_marshmallow", "fx": ""},
+	{"id": "bp_ranger", "name": "Ranger", "bp": 8,
+		"bone": Color("d8c8a0"), "eye": Color("4caf3a"), "hat": "bp_ranger", "fx": ""},
+	{"id": "bp_bookworm", "name": "Bookworm", "bp": 9,
+		"bone": Color("ece4d0"), "eye": Color("6cb4ff"), "hat": "bp_bookworm", "fx": ""},
+	{"id": "bp_graduate", "name": "Graduate", "bp": 9,
+		"bone": Color("ece4d0"), "eye": Color("ffd166"), "hat": "bp_graduate", "fx": ""},
+	{"id": "bp_moonlight", "name": "Moonlight", "bp": 10,
+		"bone": Color("c8c8ff"), "eye": Color("fff2b0"), "hat": "bp_moonlight", "fx": "ghost"},
+	{"id": "bp_vampire", "name": "Vampire", "bp": 10,
+		"bone": Color("e8e0f0"), "eye": Color("e63946"), "hat": "bp_vampire", "fx": ""},
+	{"id": "bp_corn", "name": "Corn Cob", "bp": 11,
+		"bone": Color("ffe9a0"), "eye": Color("6cbf3a"), "hat": "bp_corn", "fx": ""},
+	{"id": "bp_farmer", "name": "Farmer", "bp": 11,
+		"bone": Color("ece4d0"), "eye": Color("8a5a2a"), "hat": "bp_farmer", "fx": ""},
+	{"id": "bp_snowflake", "name": "Snowflake", "bp": 12,
+		"bone": Color("e8f6ff"), "eye": Color("8fdcff"), "hat": "bp_snowflake", "fx": ""},
+	{"id": "bp_gingerbread", "name": "Gingerbread", "bp": 12,
+		"bone": Color("c8834a"), "eye": Color("ffffff"), "hat": "bp_gingerbread", "fx": ""},
 	# the Medieval Pack (chances from the owner's slides)
 	{"id": "peasant", "name": "Peasant", "pack": "medieval", "rarity": "common", "chance": 16.67,
 		"art": "peasant", "bone": Color("ece4d0"), "eye": Color("8a5a2a"), "hat": "", "fx": ""},
@@ -164,6 +218,24 @@ const SKINS := [
 		"art": "t_rex", "power": "spin", "bone": Color("5aa850"), "eye": Color("ffb020"), "hat": "", "fx": ""},
 	{"id": "velociraptor", "name": "Velociraptor", "pack": "dino", "rarity": "legendary", "chance": 0.3,
 		"art": "velociraptor", "power": "claws", "bone": Color("d89a50"), "eye": Color("ffe14d"), "hat": "", "fx": ""},
+	# The Video Game Pack: skulls dressed up as heroes from games kids love
+	# (drawn our own way). The legendary is Skullrun itself, with Soul Rush.
+	{"id": "block_miner", "name": "Block Miner", "pack": "videogame", "rarity": "common", "chance": 20.0,
+		"art": "block_miner", "bone": Color("9a6a3e"), "eye": Color("7cff6b"), "hat": "", "fx": ""},
+	{"id": "dash_cube", "name": "Dash Cube", "pack": "videogame", "rarity": "common", "chance": 20.0,
+		"art": "dash_cube", "bone": Color("c8f040"), "eye": Color("39e6ff"), "hat": "", "fx": ""},
+	{"id": "crewmate", "name": "Space Crewmate", "pack": "videogame", "rarity": "common", "chance": 20.0,
+		"art": "crewmate", "bone": Color("ece4d0"), "eye": Color("ff3b4a"), "hat": "", "fx": ""},
+	{"id": "speed_hog", "name": "Speedy Hedgehog", "pack": "videogame", "rarity": "uncommon", "chance": 12.5,
+		"art": "speed_hog", "bone": Color("2a6ae8"), "eye": Color("3ad860"), "hat": "", "fx": ""},
+	{"id": "blocky_noob", "name": "Blocky Noob", "pack": "videogame", "rarity": "uncommon", "chance": 12.5,
+		"art": "blocky_noob", "bone": Color("f5d43a"), "eye": Color("1e9bff"), "hat": "", "fx": ""},
+	{"id": "party_llama", "name": "Party Llama", "pack": "videogame", "rarity": "rare", "chance": 12.0,
+		"art": "party_llama", "bone": Color("b88ae8"), "eye": Color("ffe14d"), "hat": "", "fx": ""},
+	{"id": "bug_knight", "name": "Bug Knight", "pack": "videogame", "rarity": "epic", "chance": 2.7,
+		"art": "bug_knight", "bone": Color("f4f2ee"), "eye": Color("8ad0ff"), "hat": "", "fx": ""},
+	{"id": "skullrun", "name": "Skullrun", "pack": "videogame", "rarity": "legendary", "chance": 0.3,
+		"art": "skullrun", "power": "soul", "bone": Color("ece4d0"), "eye": Color("5ef2ff"), "hat": "", "fx": ""},
 	# Hallow Heads collab: heads from a friend's game, redrawn as skulls. Not in
 	# the shop: only the collab code gives them (Game.COLLAB_CODES), and then
 	# they're on the BOUGHT tab.
@@ -255,7 +327,7 @@ const SKINS := [
 ## When a season is over, set "on sale" to false (never delete its skins:
 ## players who bought them keep them on the BOUGHT tab).
 const SEASONS := [
-	["thanksgiving", "Thanksgiving", Color("ff8c2a"), true],
+	["thanksgiving", "Thanksgiving", Color("ff8c2a"), false],
 	["christmas", "Christmas", Color("7cff6b"), true],
 ]
 
@@ -269,9 +341,10 @@ const PACKS := [
 	{"id": "space", "name": "Space Pack", "price": 500, "color": Color("8a7bff")},
 	{"id": "robot", "name": "Robot Pack", "price": 500, "color": Color("8ab4d0")},
 	{"id": "dino", "name": "Dino Pack", "price": 500, "color": Color("8ad050")},
+	{"id": "videogame", "name": "Video Game Pack", "price": 500, "color": Color("4dd2ff")},
 ]
 ## Legendary skins have a power (the skin's "power", an ability in
-## scripts/abilities.gd: "fire", "roll", "triple", "ufo", "jet" or "claws");
+## scripts/abilities.gd: "fire", "roll", "triple", "ufo", "jet", "claws" or "soul");
 ## so does the Dino Pack's epic T. Rex ("spin").
 
 ## Rarity id -> [name, colour] (the colours from the owner's slides).
@@ -441,6 +514,9 @@ static func draw_hat_back(ci: CanvasItem, c: Vector2, r: float, hat: String, tim
 	if hat.begins_with("hh_"):
 		_draw_hallow_back(ci, c, r, hat, time, look)
 		return
+	if hat.begins_with("bp_"):
+		SeasonHats.draw_back(ci, c, r, hat, time, look)
+		return
 	if hat == "turkey":
 		var cols := [Color("c0392b"), Color("ff8c2a"), Color("ffd166"), Color("ff8c2a"), Color("c0392b")]
 		var base := c + Vector2(0, -r * 0.1)
@@ -461,6 +537,9 @@ static func draw_hat(ci: CanvasItem, c: Vector2, r: float, hat: String, time: fl
 		return
 	if hat.begins_with("hh_"):
 		_draw_hallow_front(ci, c, r, hat, time, look)
+		return
+	if hat.begins_with("bp_"):
+		SeasonHats.draw_front(ci, c, r, hat, time, look)
 		return
 	var x := c.x + look * r * 0.06
 	var by := c.y - r * 0.8  # where a hat sits on the head

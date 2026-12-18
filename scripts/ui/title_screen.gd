@@ -3,6 +3,7 @@ extends Control
 ## To change the words, edit scripts/config.gd.
 
 const UI = preload("res://scripts/ui/ui.gd")
+const ClansScript = preload("res://scripts/clans.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 const Skins = preload("res://scripts/skins.gd")
 const DailyWheel = preload("res://scripts/ui/daily_wheel.gd")
@@ -31,6 +32,7 @@ var _wheel_layer: DailyWheel
 var _spin_button: Button
 var _spin_icon: DailyWheel.Icon
 var _trophy_button: Button  # ACHIEVEMENTS, top left
+var _pass_button: Button  # BATTLE PASS, under it
 var _typed := ""  # letters typed on the title screen, to catch the secret code
 var _time := 0.0
 
@@ -128,6 +130,8 @@ func _ready() -> void:
 	_build_credits_button()
 	_build_friends_button()
 	_build_ideas_button()
+	_build_pass_button()
+	_build_clans_button()
 	if str(Game.current_skin().get("id", "")) == "team_calvin":
 		_build_studio_button()
 	_build_help()
@@ -143,6 +147,9 @@ func _ready() -> void:
 	if Game.world_news >= 0:
 		_show_world_news(Game.world_news)
 		Game.world_news = -1
+	elif not Game.season_news.is_empty():
+		_show_season_news(Game.season_news)
+		Game.season_news = {}
 
 
 ## "NEW WORLD UNLOCKED! SHADOW REALM", after the choice at the end of the classic levels.
@@ -199,6 +206,8 @@ func _process(delta: float) -> void:
 	# ACHIEVEMENTS glows too while there are gems to claim
 	if _trophy_button.has_meta("ready"):
 		_trophy_button.add_theme_color_override("font_color", Config.COLOR_GOLD.lerp(Color.WHITE, glow * 0.5))
+	if _pass_button.has_meta("ready"):
+		_pass_button.add_theme_color_override("font_color", Config.COLOR_GOLD.lerp(Color.WHITE, glow * 0.5))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -273,7 +282,7 @@ func _build_trophy_button() -> void:
 	add_child(_trophy_button)
 
 
-## DAILY CHALLENGE, top left under ACHIEVEMENTS (scripts/ui/daily_menu.gd): a new
+## DAILY CHALLENGE, top left under BATTLE PASS (scripts/ui/daily_menu.gd): a new
 ## level every day with a board of the fastest times. Has a NEW badge until you play today's.
 func _build_daily_button() -> void:
 	var fresh := not Daily.played_today()
@@ -285,8 +294,8 @@ func _build_daily_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	b.offset_left = 16
 	b.offset_right = 236
-	b.offset_top = 72
-	b.offset_bottom = 120
+	b.offset_top = 128
+	b.offset_bottom = 176
 	b.pressed.connect(Daily.open_screen)
 	add_child(b)
 	if fresh:  # a little NEW badge on the corner
@@ -300,6 +309,71 @@ func _build_daily_button() -> void:
 		b.add_child(badge)
 
 
+## BATTLE PASS, top left under ACHIEVEMENTS (scripts/ui/battle_pass_menu.gd),
+## in this month's colour, with how many rewards are ready to claim.
+func _build_pass_button() -> void:
+	Game.check_season()
+	var ready := Game.season_claimable_count()
+	var col: Color = Game.BattlePass.info(Game.bp_season)["color"]
+	_pass_button = UI.make_button("BATTLE PASS" if ready == 0 else "BATTLE PASS (%d)" % ready, false, 200)
+	_pass_button.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(col, 0.7 if ready > 0 else 0.4)))
+	_pass_button.add_theme_color_override("font_color", col)
+	_pass_button.add_theme_font_size_override("font_size", 18)
+	_pass_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_pass_button.offset_left = 16
+	_pass_button.offset_right = 236
+	_pass_button.offset_top = 72
+	_pass_button.offset_bottom = 120
+	if ready > 0:
+		_pass_button.set_meta("ready", true)
+	_pass_button.pressed.connect(Game.goto_battle_pass)
+	add_child(_pass_button)
+
+
+## Last month's pass ended with rewards you hadn't claimed: they were given
+## to you at the switch (Game.check_season), so say what you got.
+func _show_season_news(news: Dictionary) -> void:
+	var layer := ColorRect.new()
+	layer.color = Color(0, 0, 0, 0.82)
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(layer)
+	var center := UI.make_center()
+	layer.add_child(center)
+	var panel := UI.make_panel(520)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	box.add_child(UI.make_title("A NEW BATTLE PASS!", 44))
+	var old: Dictionary = Game.BattlePass.info(str(news["season"]))
+	var lines := ["%s is over. You still had rewards to claim, so here they are:" % old["name"]]
+	if int(news["gems"]) > 0:
+		lines.append("+%s gems" % Skins.format_gems(int(news["gems"])))
+	for id in news["skins"]:
+		lines.append("the %s skin" % Skins.find(id).get("name", ""))
+	if int(news["packs"]) > 0:
+		lines.append("%d free pack%s (look in the shop's BOUGHT and PETS tabs)" % [news["packs"], "" if news["packs"] == 1 else "s"])
+	var now: Dictionary = Game.BattlePass.info(Game.bp_season)
+	lines.append("\nNow it's %s, with new skins to win!" % now["name"])
+	var text := UI.make_label("\n".join(lines), 17, Config.COLOR_BONE)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(text)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	var go := UI.make_button("SEE THE PASS", true, 200)
+	go.pressed.connect(Game.goto_battle_pass)
+	row.add_child(go)
+	var later := UI.make_button("LATER", false, 150)
+	later.pressed.connect(func():
+		layer.queue_free()
+		_play_button.grab_focus())
+	row.add_child(later)
+	Sfx.play("unlock")
+	go.grab_focus()
+
+
 ## PIXEL STUDIO, top left under DAILY CHALLENGE, only while wearing Calvin the Comic.
 func _build_studio_button() -> void:
 	var b := UI.make_button("PIXEL STUDIO", false, 200)
@@ -309,8 +383,8 @@ func _build_studio_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	b.offset_left = 16
 	b.offset_right = 236
-	b.offset_top = 128
-	b.offset_bottom = 176
+	b.offset_top = 184
+	b.offset_bottom = 232
 	b.pressed.connect(Game.goto_pixel_studio)
 	add_child(b)
 
@@ -345,6 +419,29 @@ func _build_friends_button() -> void:
 	b.offset_bottom = 176
 	b.pressed.connect(Game.goto_friends)
 	add_child(b)
+
+
+## CLANS, top right under IDEAS: make or join a clan (scripts/ui/clans_menu.gd),
+## with your clan's badge on the button (and the crown if it won last week).
+func _build_clans_button() -> void:
+	var crown := Clans.has_crown()
+	var b := UI.make_button("CLANS", false, 200)
+	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_GOLD if crown else Config.COLOR_GEM, 0.7 if crown else 0.4)))
+	if crown:
+		b.add_theme_color_override("font_color", Config.COLOR_GOLD)
+	b.add_theme_font_size_override("font_size", 18)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	b.offset_left = -216
+	b.offset_right = -16
+	b.offset_top = 240
+	b.offset_bottom = 288
+	b.pressed.connect(Game.goto_clans)
+	add_child(b)
+	if Clans.in_clan():
+		var badge := ClansScript.Badge.new(Clans.clan["c"], Clans.clan["i"], crown, 40)
+		badge.position = Vector2(8, 4)
+		badge.size = Vector2(40, 40)
+		b.add_child(badge)
 
 
 ## The team, by department (elias's list; keep the names spelled as he gave them).
@@ -469,7 +566,7 @@ func _build_help() -> void:
 		["Ground slam", "S / Down arrow in mid-air  (from level 12)"],
 		["Pause", "ESC / P"],
 		["Restart level", "R"],
-		["Legendary skins", "C: fire, UFO, jetpack, claws, tail spin.  Donut: UP at a wall.  Pepe: triple jump"],
+		["Legendary skins", "C: fire, UFO, jetpack, claws, tail spin, soul rush.  Donut: UP at a wall.  Pepe: triple jump"],
 		["Touch screen", "Joystick to move (down in mid-air to slam), buttons to\njump and dash (and fire). Move them: pause, MOVE TOUCH BUTTONS"],
 	]
 	var grid := GridContainer.new()
@@ -505,9 +602,11 @@ func _build_modes() -> void:
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
 	box.add_child(UI.make_title("GAMEMODE", 50))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 10)
+	# (a flow, so more modes wrap onto a second row, centred)
+	var row := HFlowContainer.new()
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("h_separation", 10)
+	row.add_theme_constant_override("v_separation", 14)
 	box.add_child(row)
 	var best := "Best: %d kills" % Game.horde_best if Game.horde_best > 0 else "Can you beat wave 5?"
 	_mode_first = _mode_card(row, "CLASSIC",
@@ -518,12 +617,16 @@ func _build_modes() -> void:
 		"Play online with friends!\nRACE to the end, or team\nup in CO-OP!", "Host a game with a PIN", Game.goto_multiplayer)
 	_mode_card(row, "IRON HEART",
 		"Every boss, one after\nanother, on one clock.\nDie once and start over!", "A boss rush!", _show_iron.bind(true))
+	var golds := Game.medal_count(3)
+	_mode_card(row, "SPEEDRUN",
+		"Race the clock and the\nghost of your best run.\nWin medals!", "%d gold medal%s" % [golds, "" if golds == 1 else "s"] \
+		if golds > 0 else "Bronze, silver, gold, SKULL", Game.goto_speedrun_select)
 	var back := UI.make_button("BACK", false, 160)
 	back.pressed.connect(_show_modes.bind(false))
 	box.add_child(_centered(back))
 
 
-func _mode_card(row: HBoxContainer, title: String, text: String, extra: String, start: Callable) -> Button:
+func _mode_card(row: Container, title: String, text: String, extra: String, start: Callable) -> Button:
 	var card := VBoxContainer.new()
 	card.custom_minimum_size = Vector2(212, 0)
 	card.add_theme_constant_override("separation", 8)
@@ -675,7 +778,7 @@ func _show_iron(show: bool) -> void:
 
 
 func _play_text() -> String:
-	if Game.unlocked <= 1:
+	if not Game.has_progress():
 		return "PLAY"
 	var i := Game.continue_level()
 	if Game.world_of(i) == 0:
@@ -710,7 +813,7 @@ func _build_worlds() -> void:
 		card.custom_minimum_size = Vector2(260, 0)
 		card.add_theme_constant_override("separation", 8)
 		row.add_child(card)
-		var text: String = Game.WORLDS[w]["text"] if open else "Locked!\nBeat William the Warp Demon\nat the end of CLASSIC."
+		var text: String = Game.WORLDS[w]["text"] if open else "Locked!\nBeat William the Warp Demon\nin CLASSIC level %d." % int(Game.WORLDS[w].get("gate", 80))
 		var desc := UI.make_label(text, 16, Config.COLOR_BONE if open else Config.COLOR_MUTED)
 		desc.custom_minimum_size.y = 72
 		desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

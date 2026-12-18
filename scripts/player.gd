@@ -74,6 +74,9 @@ const WAVES := 8  # William's Sound Wave: how many bursts march out in front
 const JET_LIFT := 330.0  # Gigatron's jetpack: climbs at this speed...
 const JET_ACCEL := 2200.0
 const JET_FALL := 140.0  # ...and floats down no faster than this
+const SOUL_SPEED := 1.5  # the Skullrun skin's Soul Rush: runs this many times as fast...
+const SOUL_REACH := 320.0  # ...and soul gems this close (10 tiles) fly to it
+const SOUL_PULL := 900.0  # how fast they fly (px/s)
 const SPIN_REACH := 30.0  # the T. Rex's tail spin hits enemies this close
 const CAW_RADIUS := 6.0 * 32.0  # Jett's crows stun enemies this close...
 const CAW_STUN := 3.0  # ...for this long
@@ -604,6 +607,8 @@ func _update_abilities(delta: float, dir: float, g: float) -> void:
 		_update_roll(delta, dir, g)
 	if active.has("spin"):
 		_level_call("slam_near", [global_position, SPIN_REACH])  # the T. Rex's tail
+	if active.has("soul"):
+		_soul_pull(delta)
 	for id in slots:
 		if not Input.is_action_just_pressed(Abilities.ACTIONS[slots[id]]):
 			continue
@@ -702,6 +707,13 @@ func _use_ability(id: String) -> void:
 		"spin":
 			Sfx.play("dash", 0.8)
 			_squash = Vector2(1.3, 0.8)
+		"soul":
+			_speed *= SOUL_SPEED
+			Sfx.play("cast", 1.2)
+			Sfx.play("dash", 1.3)
+			_squash = Vector2(0.8, 1.25)
+			_burst(Color("39b6ff"), 18)
+			_banner("SOUL RUSH!")
 		"sixseven":
 			six_seven = true
 			_level_call("set_six_seven", [true])
@@ -735,6 +747,9 @@ func _end_ability(id: String) -> void:
 		_roll_dice()
 	if id == "luck_fast":
 		_speed /= 2.0
+	if id == "soul":
+		_speed /= SOUL_SPEED
+		_burst(Color("39b6ff"), 10)
 	if id == "luck_star":
 		Sfx.play("blink", 0.8)
 
@@ -970,6 +985,20 @@ func _jet(delta: float, g: float) -> void:
 		if velocity.y * g > JET_FALL:
 			velocity.y = JET_FALL * g
 		_jet_on = false
+
+
+## The Skullrun skin's Soul Rush: soul gems within SOUL_REACH fly into the skull
+## (gem.gd collects them when they touch it).
+func _soul_pull(delta: float) -> void:
+	if dead:
+		return
+	for gem in get_tree().get_nodes_in_group("soul_gem"):
+		var g := gem as Node2D
+		var to := global_position - g.global_position
+		var d := to.length()
+		if d > SOUL_REACH or d < 1.0:
+			continue
+		g.global_position += to / d * minf(d, SOUL_PULL * delta)
 
 
 ## True while the Velociraptor's Claw Click is showing hidden magma, fake
@@ -1669,6 +1698,17 @@ func _draw_ability_fx() -> void:
 		var a0: float = k * TAU * 2.5
 		draw_arc(Vector2.ZERO, SPIN_REACH, a0, a0 + 2.6, 16, Color(Color("5aa850"), 0.85), 6.0, true)
 		draw_arc(Vector2.ZERO, SPIN_REACH + 5.0, a0 + 0.4, a0 + 2.2, 12, Color(1, 1, 1, 0.35), 2.0, true)
+	if active.has("soul"):
+		# Soul Rush: blue soul fire licking up round the skull
+		var left: float = active["soul"]
+		var a := 1.0 if left > 1.0 else 0.5 + 0.5 * sin(_time * 24.0)
+		var g := gravity_dir
+		for i in 5:
+			var x := -14.0 + i * 7.0
+			var h := 28.0 + 7.0 * sin(_time * 18.0 + i * 1.7) - absf(x) * 0.5
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 5.0, 8.0 * g), Vector2(x + 5.0, 8.0 * g),
+				Vector2(x - facing * 5.0, (8.0 - h) * g)]), Color(Color("39b6ff"), 0.55 * a))
+		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 24, Color(Color("5ef2ff"), 0.35 * a), 2.0, true)
 	if active.has("claws"):
 		# a faint orange glow while hidden things are showing
 		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 24, Color(Color("ffb23e"), 0.25 + 0.15 * sin(_time * 5.0)), 2.0, true)

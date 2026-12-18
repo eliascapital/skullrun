@@ -10,6 +10,7 @@ var _taken := false
 
 
 func _ready() -> void:
+	add_to_group("soul_gem")  # (the Skullrun skin's Soul Rush pulls these in)
 	collision_layer = 0
 	collision_mask = 2
 	monitorable = false

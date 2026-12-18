@@ -19,7 +19,11 @@ const ACHIEVEMENTS_SCENE := "res://scenes/achievements.tscn"
 const BANNED_SCENE := "res://scenes/banned.tscn"
 const FRIENDS_SCENE := "res://scenes/friends.tscn"
 const IDEAS_SCENE := "res://scenes/ideas.tscn"
+const CLANS_SCENE := "res://scenes/clans.tscn"
+const LEVEL_SHARE_SCENE := "res://scenes/level_share.tscn"
 const Achievements = preload("res://scripts/achievements.gd")
+const BattlePass = preload("res://scripts/battle_pass.gd")
+const BATTLE_PASS_SCENE := "res://scenes/battle_pass.tscn"
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
 ## text file each, in the same format as the game's own levels.
@@ -43,15 +47,21 @@ var builder_form := ""  # the skin a morphed skull was wearing
 var level_paths: PackedStringArray = []
 var level_headers: Array = []
 var current_level := 0
-var mode := "classic"  # "classic" (the levels), "horde", "rush" (IRON HEART), "custom" (a level you made), "builder", "race" (multiplayer, scripts/net.gd) or "daily" (DAILY CHALLENGE, scripts/daily.gd)
+var mode := "classic"  # "classic" (the levels), "speedrun" (the levels, timed, with a ghost), "horde", "rush" (IRON HEART), "custom" (a level you made), "builder", "race" (multiplayer, scripts/net.gd) or "daily" (DAILY CHALLENGE, scripts/daily.gd)
 var username := ""  # your name in multiplayer (asked for the first time)
 ## The level you made that's being played or edited (a file in MY_LEVELS_DIR).
 var custom_path := ""
+## True while custom_path is someone's level from LEVEL SHARE (BACK goes to LEVEL SHARE, no editor).
+var shared_play := false
 ## Where the editor's camera was for custom_path, so a test run comes back to the same spot.
 var editor_view := {}
 
 # Progress (saved to disk)
-var unlocked := 1  # number of levels you can play
+## How many levels of each world you can play (index = world; 0 = that world is
+## still locked). Each world has its own progress: the Shadow Realm opens when
+## its "gate" level is beaten (classic level 80, William), whatever comes after
+## it in CLASSIC. Use is_unlocked(i) / world_unlocked(w).
+var opened: Array = [1]
 var best_times := {}  # level index (String) -> seconds (real runs only)
 var code_best := -1.0  # the time a secret code gives on every level (-1 = no code entered)
 var show_code_scores := false  # the level menu shows the code score instead of the real one
@@ -86,6 +96,12 @@ var active_pets: Array = []  # pets you paid to activate (scripts/pets.gd)
 var pet_id := ""  # the pet that comes with you ("" = none)
 var dead_pets: Array = []  # pets that were beaten (they need reviving)
 var pet_army: Array = []  # the Shapeshifter's hypnotized enemies (their kinds)
+var bp_season := ""  # BATTLE PASS: the season ("YYYY-MM") the stars below belong to
+var bp_stars := 0  # stars earned this season
+var bp_claimed: Array = []  # tiers (0-based) whose rewards you took this season
+var bp_runs := {}  # {"day": "YYYY-MM-DD", level index (String): times it gave stars today}
+var stars_added := 0  # stars the last finished level gave (for the HUD)
+var season_news := {}  # rewards from last month you didn't claim, given at the switch (shown once)
 var last_spin := ""  # the day (YYYY-MM-DD, the player's own clock) of the last DAILY SPIN
 ## Counters for ACHIEVEMENTS (scripts/achievements.gd): stat name -> number, or a
 ## list of level indices for "flawless" (finished without dying) and "all_gems".
@@ -158,8 +174,10 @@ func is_last_level(index: int) -> bool:
 ## name, the folder of its level files, and its colour on the WORLDS screen.
 const WORLDS := [
 	{"name": "CLASSIC", "dir": Config.LEVELS_DIR, "color": Color("e63946"),
-		"text": "Escape the Reaper,\nall the way down to\nWilliam the Warp Demon!"},
-	{"name": "SHADOW REALM", "dir": "res://levels/shadow", "color": Color("a855ff"),
+		"text": "Escape the Reaper,\nall the way down to\nthe Edit God!"},
+	# "gate": the CLASSIC level number whose boss opens this world (with the
+	# choice cutscene); CLASSIC goes on after it the normal way.
+	{"name": "SHADOW REALM", "dir": "res://levels/shadow", "color": Color("a855ff"), "gate": 80,
 		"text": "So dark you only see\na little way... and an\narmy of skeletons waits!"},
 ]
 var _world_firsts: Array = []  # each world's first index in level_paths
@@ -191,10 +209,55 @@ func world_end(w: int) -> int:
 	return world_first(w + 1) if w + 1 < _world_firsts.size() else level_count()
 
 
-## A world opens once the level before its first one is beaten (for the
-## Shadow Realm: classic level 80, William).
+## A world opens once its gate level is beaten (for the Shadow Realm: classic
+## level 80, William).
 func world_unlocked(w: int) -> bool:
-	return w == 0 or unlocked > world_first(w)
+	return w == 0 or open_count(w) > 0
+
+
+## How many levels the world has.
+func world_size(w: int) -> int:
+	return world_end(w) - world_first(w)
+
+
+## How many of the world's levels you can play (0 = the world is locked).
+func open_count(w: int) -> int:
+	var n := int(opened[w]) if w < opened.size() else 0
+	return maxi(n, 1) if w == 0 else n
+
+
+## True if you can play the level with this index.
+func is_unlocked(index: int) -> bool:
+	return index >= 0 and index < level_count() and level_number(index) <= open_count(world_of(index))
+
+
+## True once you've got past the very first level anywhere (PLAY becomes CONTINUE).
+func has_progress() -> bool:
+	return open_count(0) > 1 or world_unlocked(1)
+
+
+## Lets you play the first `n` levels of world `w` (never fewer than before).
+func _open_levels(w: int, n: int) -> void:
+	while opened.size() < world_count():
+		opened.append(0)
+	if w < opened.size():
+		opened[w] = maxi(int(opened[w]), mini(n, world_size(w)))
+
+
+## The world whose gate (WORLDS "gate") is this level, or -1.
+func world_gated_by(index: int) -> int:
+	if world_of(index) != 0:
+		return -1
+	for w in range(1, world_count()):
+		if int(WORLDS[w].get("gate", -1)) == level_number(index):
+			return w
+	return -1
+
+
+## Opens every level of every world (a secret code).
+func _open_everything() -> void:
+	for w in world_count():
+		_open_levels(w, world_size(w))
 
 
 func world_label(w: int) -> String:
@@ -236,12 +299,14 @@ func restart_level() -> void:
 	elif mode == "rush":
 		start_rush(rush_levels, rush_key)  # one life: always from the first boss
 	elif mode == "custom":
-		play_custom(custom_path)
+		play_custom(custom_path, shared_play)
 	elif mode == "daily":
 		Daily.play()
 	elif mode == "builder":
 		builder_time = 0.0
 		play_builder()
+	elif mode == "speedrun":
+		start_speedrun(current_level)
 	else:
 		start_level(current_level)
 
@@ -262,6 +327,8 @@ static func horde_wave_gems(wave: int) -> int:
 ## A wave of THE HORDE is cleared: its gems go straight in the bag.
 func add_horde_gems(gems: int) -> void:
 	gem_bag += gems
+	add_season_stars(BattlePass.STAR_HORDE_WAVE)
+	Clans.add_points(gems)
 	save_progress()
 
 
@@ -296,7 +363,7 @@ func rush_worlds() -> Array:
 	for w in world_count():
 		var levels: Array = []
 		for i in range(world_first(w), world_end(w)):
-			if i < unlocked and i < level_headers.size() and level_headers[i].get("boss", false):
+			if is_unlocked(i) and i < level_headers.size() and level_headers[i].get("boss", false):
 				levels.append(i)
 		out.append({"world": w, "label": world_label(w), "levels": levels})
 	return out
@@ -334,6 +401,8 @@ func finish_rush(time: float) -> bool:
 		iron_best[rush_key] = time
 	rush_gems_added = IRON_GEMS_PER_BOSS * rush_levels.size()
 	gem_bag += rush_gems_added
+	add_season_stars(BattlePass.STAR_RUSH_BOSS * rush_levels.size())
+	Clans.add_points(rush_gems_added)
 	add_stat("iron_hearts")  # for ACHIEVEMENTS
 	best_stat("iron_bosses", rush_levels.size())
 	save_progress()
@@ -341,13 +410,149 @@ func finish_rush(time: float) -> bool:
 
 
 # ---------------------------------------------------------------------
+#  SPEEDRUN (title screen → GAMEMODE → SPEEDRUN, scripts/speedrun.gd): a big
+#  timer, a ghost of your fastest speedrun on the level, and medals.
+#  Speedrun times and ghosts are keyed by the level's file (level_key), not
+#  its index, so adding classic levels never mixes them up.
+# ---------------------------------------------------------------------
+## [name, the most time allowed (times the level's S time), colour, gems the
+## first time you get it], worst first. Medal n (1-4) = MEDALS[n - 1].
+const MEDALS := [
+	["BRONZE", 1.5, Color("d98c4a"), 5],
+	["SILVER", 1.25, Color("d6dde8"), 10],
+	["GOLD", 1.0, Color("ffd166"), 15],
+	["SKULL", 0.9, Color("c9a7ff"), 25],
+]
+const GHOST_DIR := "user://ghosts"
+var speed_best := {}  # level key -> your fastest speedrun (saved)
+var speedrun_menu := false  # the level menu is picking a level to speedrun
+var medal_gems_added := 0  # what the last speedrun's new medals put in the bag
+
+
+## A level's name that stays the same when levels are added ("level_05.txt",
+## "shadow/level_01.txt").
+func level_key(index: int) -> String:
+	if index < 0 or index >= level_paths.size():
+		return ""
+	return level_paths[index].trim_prefix(Config.LEVELS_DIR + "/")
+
+
+## 0 = no medal, 1 bronze, 2 silver, 3 gold, 4 skull (levels with no S time have none).
+func medal_for(index: int, time: float) -> int:
+	var s := s_time(index)
+	if s <= 0.0 or time < 0.0:
+		return 0
+	var m := 0
+	for i in MEDALS.size():
+		if time <= s * MEDALS[i][1] + 0.0001:
+			m = i + 1
+	return m
+
+
+## The time to beat for the next medal up (-1 for a skull medal, or no S time).
+func next_medal_time(index: int, time: float) -> float:
+	var s := s_time(index)
+	var m := medal_for(index, time)
+	if s <= 0.0 or m >= MEDALS.size():
+		return -1.0
+	return floorf(s * MEDALS[m][1] * 100.0) / 100.0  # rounded down, so it really does get it
+
+
+func speed_best_of(index: int) -> float:
+	return float(speed_best.get(level_key(index), -1.0))
+
+
+func medal_of(index: int) -> int:
+	var best := speed_best_of(index)
+	return medal_for(index, best) if best >= 0.0 else 0
+
+
+## How many levels have at least medal `m` (for the level menu and ACHIEVEMENTS).
+func medal_count(m: int = 1) -> int:
+	var n := 0
+	for i in level_count():
+		if medal_of(i) >= m:
+			n += 1
+	return n
+
+
+## The level menu, picking a level to speedrun.
+func goto_speedrun_select() -> void:
+	speedrun_menu = true
+	mode = "classic"
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LEVEL_SELECT_SCENE)
+
+
+func start_speedrun(index: int) -> void:
+	start_level(index)
+	mode = "speedrun"
+
+
+## A speedrun reached the exit (after complete_level). Keeps the time if it's
+## your best and puts the gems for any new medals in the bag. Returns true for
+## a new best (the caller saves the ghost then).
+func finish_speedrun(index: int, time: float) -> bool:
+	var key := level_key(index)
+	var old := speed_best_of(index)
+	var had := medal_of(index)
+	var best := old < 0.0 or time < old
+	if best:
+		speed_best[key] = time
+	medal_gems_added = 0
+	for m in range(had, medal_of(index)):
+		medal_gems_added += int(MEDALS[m][3])
+	gem_bag += medal_gems_added
+	gems_added += medal_gems_added
+	add_stat("speedruns")
+	save_progress()
+	return best
+
+
+func ghost_path(index: int) -> String:
+	return GHOST_DIR.path_join(level_key(index).replace("/", "_").get_basename() + ".ghost")
+
+
+## The ghost of your fastest speedrun on a level ({} if there's none):
+## {"time", "skin", "frames" (PackedFloat32Array of t, x, y, facing per frame),
+## "splits" (checkpoint times)}.
+func load_ghost(index: int) -> Dictionary:
+	var path := ghost_path(index)
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_DEFLATE)
+	if f == null:
+		return {}
+	var g = f.get_var()
+	f.close()
+	if typeof(g) != TYPE_DICTIONARY or typeof(g.get("frames")) != TYPE_PACKED_FLOAT32_ARRAY:
+		return {}
+	return g
+
+
+func save_ghost(index: int, ghost: Dictionary) -> void:
+	DirAccess.make_dir_recursive_absolute(GHOST_DIR)
+	var f := FileAccess.open_compressed(ghost_path(index), FileAccess.WRITE, FileAccess.COMPRESSION_DEFLATE)
+	if f:
+		f.store_var(ghost)
+		f.close()
+
+
+## A time with hundredths, for the speedrun timer: "1:05.27".
+static func format_split(seconds: float) -> String:
+	var cs := int(roundf(absf(seconds) * 100.0))
+	return "%d:%02d.%02d" % [cs / 6000, (cs / 100) % 60, cs % 100]
+
+
+# ---------------------------------------------------------------------
 #  Your own levels (the level editor)
 # ---------------------------------------------------------------------
 ## Plays a level you made (from the editor or MY LEVELS). Gems in your own
 ## levels don't go in the gem bag, and nothing is unlocked.
-func play_custom(path: String) -> void:
+func play_custom(path: String, shared: bool = false) -> void:
 	mode = "custom"
 	custom_path = path
+	shared_play = shared
 	get_tree().paused = false
 	get_tree().change_scene_to_file(LEVEL_SCENE)
 
@@ -377,8 +582,22 @@ func is_building() -> bool:
 	return custom_path == BUILDER_PATH
 
 
+## Plays a level from LEVEL SHARE (scripts/level_share.gd): like your own levels,
+## no gems for the bag and nothing unlocked.
+func play_shared(path: String) -> void:
+	play_custom(path, true)
+
+
+func goto_level_share() -> void:
+	mode = "classic"
+	shared_play = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LEVEL_SHARE_SCENE)
+
+
 func open_editor(path: String) -> void:
 	mode = "classic"
+	shared_play = false
 	custom_path = path
 	get_tree().paused = false
 	get_tree().change_scene_to_file(EDITOR_SCENE)
@@ -392,13 +611,17 @@ func goto_my_levels() -> void:
 
 ## Where a level's EXIT / MAIN MENU buttons go: back to the editor from your own level.
 func leave_level() -> void:
-	if mode == "custom":
+	if mode == "custom" and shared_play:
+		goto_level_share()
+	elif mode == "custom":
 		open_editor(custom_path)
 	elif mode == "daily":
 		Daily.open_screen()
 	elif mode == "race":
 		Net.leave()  # leaving a race leaves the game too
 		goto_multiplayer()
+	elif mode == "speedrun":
+		goto_speedrun_select()
 	else:
 		goto_title()
 
@@ -453,6 +676,8 @@ func delete_my_level(path: String) -> void:
 func next_level() -> void:
 	if is_last_level(current_level):
 		goto_title()
+	elif mode == "speedrun":
+		start_speedrun(current_level + 1)
 	else:
 		start_level(current_level + 1)
 
@@ -502,9 +727,19 @@ func goto_friends() -> void:
 	get_tree().change_scene_to_file(FRIENDS_SCENE)
 
 
+func goto_clans() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(CLANS_SCENE)
+
+
 func goto_ideas() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(IDEAS_SCENE)
+
+
+func goto_battle_pass() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(BATTLE_PASS_SCENE)
 
 
 func goto_achievements() -> void:
@@ -518,6 +753,7 @@ func goto_shop() -> void:
 
 
 func goto_level_select() -> void:
+	speedrun_menu = false
 	get_tree().paused = false
 	get_tree().change_scene_to_file(LEVEL_SELECT_SCENE)
 
@@ -525,7 +761,7 @@ func goto_level_select() -> void:
 ## The level the PLAY button starts: the furthest one you've unlocked.
 func continue_level() -> int:
 	var w := world if world_unlocked(world) else 0
-	return clampi(unlocked - 1, world_first(w), maxi(world_end(w) - 1, world_first(w)))
+	return world_first(w) + clampi(open_count(w) - 1, 0, maxi(world_size(w) - 1, 0))
 
 
 # ---------------------------------------------------------------------
@@ -573,11 +809,16 @@ func complete_level(index: int, time: float, gems: int, deaths: int = -1, total:
 		best_times[key] = time
 	if not best_gems.has(key) or gems > best_gems[key]:
 		best_gems[key] = gems
-	unlocked = maxi(unlocked, mini(index + 2, level_count()))
+	_open_levels(world_of(index), level_number(index) + 1)
+	var gated := world_gated_by(index)
+	if gated > 0:
+		_open_levels(gated, 1)  # William opens the Shadow Realm
 	# your rank gives gems too (S 75, A 55, B 45...), every time you finish
 	rank_gems_added = rank_gems(rank_for(index, time))
 	gems_added = gems + rank_gems_added + int(pet_buff("gems"))
 	gem_bag += gems_added
+	stars_added = season_level_stars(index, rank_for(index, time))
+	Clans.add_points(gems_added)  # every gem you win is a point for your clan
 	save_progress()
 
 
@@ -933,6 +1174,12 @@ func achievement_value(goal: String) -> int:
 			return maxi(stat("pet_packs"), got_pets.size() + active_pets.size())
 		"horde_kills":
 			return horde_best
+		"medals":
+			return medal_count(1)
+		"gold_medals":
+			return medal_count(3)
+		"skull_medals":
+			return medal_count(4)
 	return stat(goal)
 
 
@@ -1033,6 +1280,7 @@ func claim_spin(index: int) -> Dictionary:
 		return {}
 	last_spin = today()
 	add_stat("spins")
+	add_season_stars(BattlePass.STAR_SPIN)
 	var slice: Dictionary = WHEEL[index]
 	var out := {}
 	if slice.get("pack", false):
@@ -1044,6 +1292,107 @@ func claim_spin(index: int) -> Dictionary:
 		gem_bag += out["gems"]
 	save_progress()
 	return out
+
+
+# ---------------------------------------------------------------------
+#  BATTLE PASS (title screen → BATTLE PASS; the track is scripts/battle_pass.gd)
+# ---------------------------------------------------------------------
+## A new month is a new season: rewards you reached last month but didn't
+## claim are given now (season_news says what, for the title screen), then the
+## stars start again. Returns true if the season changed (save afterwards).
+func check_season() -> bool:
+	var now := BattlePass.season_of(today())
+	if bp_season == now:
+		return false
+	if bp_season != "":
+		var news := {"season": bp_season, "gems": 0, "skins": [], "packs": 0}
+		for t in BattlePass.tiers_reached(bp_stars):
+			if t in bp_claimed:
+				continue
+			var got := _give_tier(bp_season, t)
+			news["gems"] += int(got.get("gems", 0)) + int(got.get("refund", 0))
+			if got.has("skin"):
+				news["skins"].append(got["skin"])
+			if got.has("pack"):
+				news["packs"] += 1
+		if news["gems"] > 0 or not news["skins"].is_empty() or news["packs"] > 0:
+			season_news = news
+	bp_season = now
+	bp_stars = 0
+	bp_claimed = []
+	return true
+
+
+## Adds BATTLE PASS stars (doesn't save). Returns how many were added.
+func add_season_stars(n: int) -> int:
+	check_season()
+	var before := bp_stars
+	bp_stars = mini(bp_stars + maxi(n, 0), BattlePass.max_stars())
+	best_stat("bp_tier", BattlePass.tiers_reached(bp_stars))  # for ACHIEVEMENTS
+	return bp_stars - before
+
+
+## Stars for finishing a level: each level gives them RUNS_PER_DAY times a
+## day, and the first level of the day gives a bonus.
+func season_level_stars(index: int, rank: String) -> int:
+	var day := today()
+	if str(bp_runs.get("day", "")) != day:
+		bp_runs = {"day": day}
+	var key := str(index)
+	var runs := int(bp_runs.get(key, 0))
+	if runs >= BattlePass.RUNS_PER_DAY:
+		return 0
+	var n := BattlePass.level_stars(rank)
+	if bp_runs.size() == 1:  # only "day": the first level finished today
+		n += BattlePass.STAR_DAY_BONUS
+	bp_runs[key] = runs + 1
+	return add_season_stars(n)
+
+
+func season_tier_ready(t: int) -> bool:
+	return t < BattlePass.tiers_reached(bp_stars) and not t in bp_claimed
+
+
+func season_claimable_count() -> int:
+	var n := 0
+	for t in BattlePass.tier_count():
+		if season_tier_ready(t):
+			n += 1
+	return n
+
+
+## Takes a tier's reward. Returns what it gave ({"gems"}, {"skin"} or the
+## pack's {"id", "new", "refund", "pack"}), or {} if it isn't ready.
+func claim_season_tier(t: int) -> Dictionary:
+	check_season()
+	if not season_tier_ready(t):
+		return {}
+	bp_claimed.append(t)
+	var out := _give_tier(bp_season, t)
+	save_progress()
+	return out
+
+
+## Gives tier `t` of `season`'s track (doesn't save or mark it claimed).
+func _give_tier(season: String, t: int) -> Dictionary:
+	var tier: Dictionary = BattlePass.TIERS[t]
+	if tier.has("gems"):
+		gem_bag += int(tier["gems"])
+		return {"gems": int(tier["gems"])}
+	if tier.has("skin"):
+		var id := BattlePass.tier_skin(season, t)
+		if not owns_skin(id):
+			owned_skins.append(id)
+			add_stat("skins")
+		return {"skin": id}
+	if tier.get("pack", "") == "pet":
+		var out := open_pet_pack(true)
+		out["pack"] = "pet"
+		return out
+	var pack: Dictionary = Skins.PACKS[randi() % Skins.PACKS.size()]
+	var got := open_pack(pack["id"], true)
+	got["pack"] = pack["id"]
+	return got
 
 
 func can_afford(cost: int) -> bool:
@@ -1187,7 +1536,7 @@ func try_collab_code(code: String) -> int:
 		return -1
 	var added := 0
 	for s in Skins.SKINS:
-		if s.get("collab", collab) != collab or s.has("team"):
+		if s.get("collab", collab) != collab or s.has("team") or s.has("bp"):
 			continue
 		if not owns_skin(s["id"]):
 			owned_skins.append(s["id"])
@@ -1230,7 +1579,7 @@ func try_code(code: String) -> bool:
 	var t := code_time(code)
 	if t < 0.0:
 		return false
-	unlocked = maxi(level_count(), 1)
+	_open_everything()
 	# real best times are kept: the code score is separate (the level menu switches)
 	code_best = t if code_best < 0.0 else minf(code_best, t)
 	show_code_scores = true
@@ -1241,7 +1590,8 @@ func try_code(code: String) -> bool:
 
 func save_progress() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("progress", "unlocked", unlocked)
+	cfg.set_value("progress", "opened", opened)
+	cfg.set_value("progress", "classic_count", world_size(0))
 	cfg.set_value("progress", "best_times", best_times)
 	cfg.set_value("progress", "code_best", code_best)
 	cfg.set_value("settings", "show_code_scores", show_code_scores)
@@ -1252,7 +1602,12 @@ func save_progress() -> void:
 	cfg.set_value("progress", "used_gem_codes", used_gem_codes)
 	cfg.set_value("progress", "horde_best", horde_best)
 	cfg.set_value("progress", "iron_best", iron_best)
+	cfg.set_value("progress", "speed_best", speed_best)
 	cfg.set_value("progress", "last_spin", last_spin)
+	cfg.set_value("progress", "bp_season", bp_season)
+	cfg.set_value("progress", "bp_stars", bp_stars)
+	cfg.set_value("progress", "bp_claimed", bp_claimed)
+	cfg.set_value("progress", "bp_runs", bp_runs)
 	cfg.set_value("progress", "got_pets", got_pets)
 	cfg.set_value("progress", "active_pets", active_pets)
 	cfg.set_value("progress", "dead_pets", dead_pets)
@@ -1277,8 +1632,11 @@ func load_progress() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
 		return
-	unlocked = clampi(int(cfg.get_value("progress", "unlocked", 1)), 1, maxi(level_count(), 1))
 	best_times = cfg.get_value("progress", "best_times", {})
+	best_gems = cfg.get_value("progress", "best_gems", {})
+	var saved_stats = cfg.get_value("progress", "stats", {})
+	stats = saved_stats if typeof(saved_stats) == TYPE_DICTIONARY else {}
+	_load_opened(cfg)
 	code_best = cfg.get_value("progress", "code_best", -1.0)
 	show_code_scores = cfg.get_value("settings", "show_code_scores", false)
 	# older saves wrote code times straight into the best times: no real run
@@ -1287,8 +1645,7 @@ func load_progress() -> void:
 		if best_times[key] <= 0.1001:
 			code_best = best_times[key] if code_best < 0.0 else minf(code_best, best_times[key])
 			best_times.erase(key)
-	best_gems = cfg.get_value("progress", "best_gems", {})
-	seen_intro = cfg.get_value("progress", "seen_intro", unlocked > 1)
+	seen_intro = cfg.get_value("progress", "seen_intro", has_progress())
 	touch_layout = cfg.get_value("settings", "touch_layout", {})
 	username = str(cfg.get_value("settings", "username", ""))
 	music_on = bool(cfg.get_value("settings", "music_on", true))
@@ -1307,7 +1664,19 @@ func load_progress() -> void:
 	horde_best = maxi(int(cfg.get_value("progress", "horde_best", 0)), 0)
 	var iron = cfg.get_value("progress", "iron_best", {})
 	iron_best = iron if typeof(iron) == TYPE_DICTIONARY else {}
+	var speed = cfg.get_value("progress", "speed_best", {})
+	speed_best = speed if typeof(speed) == TYPE_DICTIONARY else {}
 	last_spin = str(cfg.get_value("progress", "last_spin", ""))
+	bp_season = str(cfg.get_value("progress", "bp_season", ""))
+	bp_stars = clampi(int(cfg.get_value("progress", "bp_stars", 0)), 0, BattlePass.max_stars())
+	bp_claimed = []
+	var bpc = cfg.get_value("progress", "bp_claimed", [])
+	if typeof(bpc) == TYPE_ARRAY:
+		for t in bpc:
+			if int(t) >= 0 and int(t) < BattlePass.tier_count() and not int(t) in bp_claimed:
+				bp_claimed.append(int(t))
+	var runs = cfg.get_value("progress", "bp_runs", {})
+	bp_runs = runs if typeof(runs) == TYPE_DICTIONARY else {}
 	got_pets = _pet_list(cfg.get_value("progress", "got_pets", []))
 	active_pets = _pet_list(cfg.get_value("progress", "active_pets", []))
 	dead_pets = _pet_list(cfg.get_value("progress", "dead_pets", []))
@@ -1326,8 +1695,8 @@ func load_progress() -> void:
 		for id in claimed:
 			if not str(id) in claimed_achievements:
 				claimed_achievements.append(str(id))
-	var saved_stats = cfg.get_value("progress", "stats", null)
-	stats = saved_stats if typeof(saved_stats) == TYPE_DICTIONARY else _starting_stats()
+	if typeof(stats) != TYPE_DICTIONARY or stats.is_empty():
+		stats = _starting_stats()  # (read and moved over in _load_opened)
 	infinite_gems = bool(cfg.get_value("progress", "infinite_gems", false))
 	banned = bool(cfg.get_value("progress", "banned", false))
 	# gems were reset: older saves start again with an empty gem bag
@@ -1342,7 +1711,8 @@ func load_progress() -> void:
 	skin_id = str(cfg.get_value("settings", "skin", "classic"))
 	if not owns_skin(skin_id) or not Skins.exists(skin_id):
 		skin_id = "classic"
-	if reset_gems or revoked:
+	var new_season := check_season()
+	if reset_gems or revoked or new_season:
 		save_progress()
 
 
@@ -1375,8 +1745,58 @@ func _revoke_skins(done: int) -> bool:
 	return true
 
 
+## Reads which levels are open, and moves older saves over:
+##  - saves from before per-world progress kept one "unlocked" count over the
+##    whole list (classic, then the Shadow Realm);
+##  - every Shadow Realm level's index moves when CLASSIC gets new levels, so
+##    best times, gems and achievement lists past the old CLASSIC count are
+##    shifted by the number of new levels ("classic_count" is saved).
+func _load_opened(cfg: ConfigFile) -> void:
+	var old_classic := int(cfg.get_value("progress", "classic_count", 80))
+	var new_classic := world_size(0)
+	opened = [1]
+	var saved = cfg.get_value("progress", "opened", []) if cfg.has_section_key("progress", "opened") else null
+	if typeof(saved) == TYPE_ARRAY:
+		for w in (saved as Array).size():
+			_open_levels(w, int(saved[w]))
+	else:
+		var u := int(cfg.get_value("progress", "unlocked", 1))
+		_open_levels(0, mini(u, old_classic))
+		if u > old_classic:
+			_open_levels(1, u - old_classic)
+	if new_classic != old_classic:
+		var shift := new_classic - old_classic
+		best_times = _shift_keys(best_times, old_classic, shift)
+		best_gems = _shift_keys(best_gems, old_classic, shift)
+		for list_name in ["flawless", "all_gems"]:
+			var lst = stats.get(list_name, null)
+			if typeof(lst) == TYPE_ARRAY:
+				var moved: Array = []
+				for i in lst:
+					moved.append(int(i) + shift if int(i) >= old_classic else int(i))
+				stats[list_name] = moved
+	# a beaten level always opens the one after it (so new levels after the
+	# last one you beat open up), and its gate opens its world
+	for key in best_times.keys():
+		var i := int(key)
+		if i >= 0 and i < level_count():
+			_open_levels(world_of(i), level_number(i) + 1)
+			if world_gated_by(i) > 0:
+				_open_levels(world_gated_by(i), 1)
+	if float(cfg.get_value("progress", "code_best", -1.0)) >= 0.0:
+		_open_everything()  # a code opens every level, new ones too
+
+
+static func _shift_keys(d: Dictionary, from: int, shift: int) -> Dictionary:
+	var out := {}
+	for key in d.keys():
+		var i := int(key)
+		out[str(i + shift) if i >= from else str(key)] = d[key]
+	return out
+
+
 func reset_progress() -> void:
-	unlocked = 1
+	opened = [1]
 	best_times = {}
 	best_gems = {}
 	code_best = -1.0

@@ -120,7 +120,7 @@ func _ready() -> void:
 	pages.add_child(grid)
 	_pages.append(grid)
 	for s in Skins.SKINS:
-		if not s.has("season") and not s.has("pack") and not s.has("collab") and not s.has("team"):
+		if not s.has("season") and not s.has("pack") and not s.has("collab") and not s.has("team") and not s.has("bp"):
 			grid.add_child(_card(s["id"]))
 	grid.add_child(_card(Skins.CUSTOM_ID))
 
@@ -180,7 +180,7 @@ func _ready() -> void:
 	_fill_bought()
 	var wearing := Skins.find(Game.skin_id)
 	var start := 0
-	if wearing.has("pack") or wearing.has("collab") or wearing.has("team") or (wearing.has("season") and not Skins.season_on_sale(wearing["season"])):
+	if wearing.has("pack") or wearing.has("collab") or wearing.has("team") or wearing.has("bp") or (wearing.has("season") and not Skins.season_on_sale(wearing["season"])):
 		start = 3
 	elif wearing.has("season"):
 		start = 1
