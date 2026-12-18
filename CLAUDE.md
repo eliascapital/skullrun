@@ -232,6 +232,18 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   **a new boss's map character goes there too**. Gems are one-off: all of them together are ~7,000 (keep
   new ones in line: 25-100 small, 150-350 medium, 500-750 for the biggest). New features (a new mode,
   pack or world) can get a branch: add `LIST` entries hanging off `first_level` in a free row.
+- BATTLE PASS (title screen, top left under ACHIEVEMENTS; `scripts/battle_pass.gd`, screen
+  `scripts/ui/battle_pass_menu.gd`, `scenes/battle_pass.tscn`): a free track that changes every calendar month
+  by the player's clock (`Game.bp_season` = "YYYY-MM"; `Game.check_season()` at load/claims starts a new one and gives
+  last month's unclaimed rewards, shown once on the title screen via `Game.season_news`). Stars (`Game.add_season_stars`):
+  levels in `complete_level` (`season_level_stars`: `STAR_LEVEL` + `RANK_STARS`, each level `RUNS_PER_DAY` (2) times a
+  day, `STAR_DAY_BONUS` for the day's first; `Game.stars_added` for the HUD's "Pass stars" row), daily spin, HORDE waves,
+  IRON HEART bosses, race stages. `TIERS` (20, `STARS_PER_TIER` 75): 850 gems, a free skin pack, a free pet pack, and
+  the month's two skins (`MONTHS[m]` "mid" at tier 10, "top" at 20). Month skins are in `SKINS` with `"bp"`: the month;
+  never for sale, collab codes don't give them, they come back the same month next year. Their hats start with `bp_`
+  and are drawn in `scripts/season_hats.gd` (not in the skull maker's `HATS`). Saved: `bp_season`, `bp_stars`,
+  `bp_claimed`, `bp_runs` in `[progress]`. Achievements `pass_5/10/20` count `stats["bp_tier"]` (best tier in a month).
+  Website: `website/img/battle_pass.webp` (every month's pair, 900 wide) in `#skins`.
 - CREDITS (title screen, top right under DAILY SPIN; `CREDITS` in `scripts/ui/title_screen.gd`): rolls the team up the screen by
   department, as elias gave it (keep the spellings), with "Made with the help of Claude" at the bottom.
 - DAILY SPIN (title screen, top right; `scripts/ui/daily_wheel.gd`, wheel drawn in code): once a day by
@@ -724,7 +736,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
 - `Game.MEDALS` (bronze 1.5×, silver 1.25×, gold 1.0×, skull 0.9× the level's S time; gems 5/10/15/25, my picks, once
   each), `medal_for`, `medal_of`, `medal_count`. Speedrun bests (`speed_best`, saved in `[progress]`) and ghosts
   (`user://ghosts/*.ghost`, compressed `store_var`) are keyed by `Game.level_key(i)` (the level's file), not its index.
-  Achievements `medal_1`, `medal_gold`, `medal_skull` (row 18).
+  Achievements `medal_1`, `medal_gold`, `medal_skull` (row 19).
 
 ### MULTIPLAYER (title screen → GAMEMODE → MULTIPLAYER): RACE or CO-OP
 - `scenes/multiplayer.tscn` (`multiplayer_menu.gd`): username (`Game.username`, saved in `[settings]`;

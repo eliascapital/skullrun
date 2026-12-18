@@ -1276,6 +1276,8 @@ func _on_exit_reached() -> void:
 		# multiplayer: straight on to the race's next level (no gems, nothing unlocked)
 		var last := Net.stage + 1 >= Net.levels.size()
 		hud.show_banner("FINISHED!" if last else "NEXT LEVEL!", 1.0, 34)
+		Game.add_season_stars(Game.BattlePass.STAR_RACE_STAGE)  # BATTLE PASS stars
+		Game.save_progress()
 		Sfx.play("win")
 		create_tween().tween_callback(Net.stage_done).set_delay(0.0 if last else 0.8)
 		return
