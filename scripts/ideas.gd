@@ -13,6 +13,9 @@ extends Node
 ##                            the name and the idea locked with the owner's PUBLIC
 ##                            key (RSA), so only the owner's device can read it:
 ##                            other players never see each other's ideas.
+##   ideas/reply/<friend code> the owner's replies to one player (retained, each
+##                            signed): v, list = the last KEEP_REPLIES [{id, ts, idea,
+##                            text, sig}] (`idea` = the id of the idea it answers).
 ##   ideas/picked             the owner's picks (retained, signed): at, list
 ##                            [{id, ts, name, text, who}], sig. `who` is a hash of the
 ##                            sender's friend code, so their game can say "yours!".
@@ -39,6 +42,8 @@ const MAX_AGE := 60 * 86400  # older ideas are not sent again (or read)
 const SEND_GAP := 60  # seconds between two ideas
 const BOX_BYTES := 245  # the most an RSA-2048 lock holds
 const WHO_SALT := "skullrun-ideas|"
+const KEEP_REPLIES := 10  # owner replies kept per player (on the server and on devices)
+const REPLY_LENGTH := 140
 
 ## Rude words: rude anywhere inside a word (dots and look-alike digits are taken
 ## out first, so "f.u.c.k" and "sh1t" are caught too).
@@ -59,6 +64,9 @@ var picked_at := 0
 var told_picked := {}  # id -> true: "your idea was picked!" already shown
 var inbox := {}  # owner only: id -> {id, ts, from, name, text, state ("new", "picked", "hidden")}
 var blocked := {}  # owner only: friend code -> name (their ideas are ignored)
+var replies: Array = []  # owner replies to you: [{id, ts, idea, text}]
+var unread_replies := 0
+var sent_replies := {}  # owner only: friend code -> [{id, ts, idea, text, sig}]
 var _last_sent := 0
 
 
@@ -71,13 +79,17 @@ func topic_in(code: String) -> String:
 	return Chat.TOPIC_ROOT + "ideas/in/" + code
 
 
+func topic_reply(code: String) -> String:
+	return Chat.TOPIC_ROOT + "ideas/reply/" + code
+
+
 func topic_picked() -> String:
 	return Chat.TOPIC_ROOT + "ideas/picked"
 
 
 ## The topics Chat subscribes to (the owner also gets everyone's ideas).
 func topics(owner: bool) -> Array:
-	var t := [topic_picked()]
+	var t := [topic_picked(), topic_reply(Chat.my_code)]
 	if owner:
 		t.append(topic_in("+"))
 	return t
@@ -217,8 +229,11 @@ func _publish_mine(only: Variant = null) -> void:
 
 func on_ready(client) -> void:
 	_publish_mine(client)
-	if Chat.is_owner() and not picked.is_empty():
-		client.publish(topic_picked(), _picked_payload(), true)
+	if Chat.is_owner():
+		if not picked.is_empty():
+			client.publish(topic_picked(), _picked_payload(), true)
+		for code in sent_replies:
+			client.publish(topic_reply(code), _replies_payload(code), true)
 
 
 # ---------------------------------------------------------------------
@@ -227,6 +242,8 @@ func on_ready(client) -> void:
 func on_message(rel: String, d: Dictionary) -> void:
 	if rel == "ideas/picked":
 		_on_picked(d)
+	elif rel == "ideas/reply/" + Chat.my_code:
+		_on_replies(d)
 	elif rel.begins_with("ideas/in/") and Chat.is_owner():
 		_on_ideas(rel.substr(9), d)
 
@@ -398,6 +415,86 @@ func _send_picked() -> void:
 
 
 # ---------------------------------------------------------------------
+#  The owner's replies to one player
+# ---------------------------------------------------------------------
+static func _reply_text(code: String, r: Dictionary) -> String:
+	return "ireply|%s|%s|%d|%s|%s" % [code, r["id"], int(r["ts"]), r["idea"], r["text"]]
+
+
+## The owner answers an idea: only that player gets it. Returns "" or why not.
+func send_reply(idea_id: String, text: String) -> String:
+	text = Chat.clean_text(text).left(REPLY_LENGTH)
+	if not Chat.is_owner() or not inbox.has(idea_id):
+		return "Only the owner can do that."
+	if text == "":
+		return "Type your reply first!"
+	if not Chat.online():
+		return "Not connected yet. Try again in a moment!"
+	var code := str(inbox[idea_id]["from"])
+	var r := {"id": Chat._new_id(), "ts": int(Time.get_unix_time_from_system()), "idea": idea_id, "text": text}
+	r["sig"] = Chat._sign(_reply_text(code, r))
+	var list: Array = sent_replies.get(code, [])
+	list.append(r)
+	while list.size() > KEEP_REPLIES:
+		list.pop_front()
+	sent_replies[code] = list
+	Chat._publish(topic_reply(code), _replies_payload(code), true)
+	_save()
+	changed.emit()
+	return ""
+
+
+## The owner's replies to an idea (owner: what was sent; player: what came in).
+func replies_to(idea_id: String) -> Array:
+	var out := []
+	if Chat.is_owner() and inbox.has(idea_id):
+		for r in sent_replies.get(str(inbox[idea_id]["from"]), []):
+			if r["idea"] == idea_id:
+				out.append(r)
+	else:
+		for r in replies:
+			if r["idea"] == idea_id:
+				out.append(r)
+	return out
+
+
+func _replies_payload(code: String) -> PackedByteArray:
+	return JSON.stringify({"v": 1, "list": sent_replies.get(code, [])}).to_utf8_buffer()
+
+
+func _on_replies(d: Dictionary) -> void:
+	var list = d.get("list", [])
+	if typeof(list) != TYPE_ARRAY:
+		return
+	var known := {}
+	for r in replies:
+		known[r["id"]] = true
+	var fresh := []
+	for m in list.slice(-KEEP_REPLIES):
+		if typeof(m) != TYPE_DICTIONARY:
+			continue
+		var r := {"id": str(m.get("id", "")).left(32), "ts": int(m.get("ts", 0)), "idea": str(m.get("idea", "")).left(32),
+			"text": str(m.get("text", ""))}
+		if r["id"] == "" or known.has(r["id"]) or not Chat._verify(_reply_text(Chat.my_code, r), str(m.get("sig", ""))):
+			continue
+		r["text"] = Chat.clean_text(r["text"]).left(REPLY_LENGTH)
+		replies.append(r)
+		known[r["id"]] = true
+		fresh.append(r)
+	if fresh.is_empty():
+		return
+	while replies.size() > KEEP_REPLIES:
+		replies.pop_front()
+	var scene := get_tree().current_scene
+	if scene == null or scene.scene_file_path != Game.IDEAS_SCENE:
+		unread_replies += fresh.size()
+	if Chat._banner:
+		Chat._banner.show_message("THE OWNER REPLIED TO YOUR IDEA!", fresh[-1]["text"], "owner", "")
+	_save()
+	changed.emit()
+
+
+# ---------------------------------------------------------------------
 #  Saving (its own file, like chat)
 # ---------------------------------------------------------------------
 func _save() -> void:
@@ -407,6 +504,9 @@ func _save() -> void:
 	cfg.set_value("ideas", "picked_at", picked_at)
 	cfg.set_value("ideas", "told_picked", told_picked)
 	cfg.set_value("ideas", "last_sent", _last_sent)
+	cfg.set_value("ideas", "replies", replies)
+	cfg.set_value("ideas", "unread_replies", unread_replies)
+	cfg.set_value("owner", "sent_replies", sent_replies)
 	cfg.set_value("owner", "inbox", inbox)
 	cfg.set_value("owner", "blocked", blocked)
 	cfg.save(SAVE_PATH)
@@ -423,5 +523,9 @@ func _load() -> void:
 	picked_at = int(cfg.get_value("ideas", "picked_at", 0))
 	told_picked = Chat._dict(cfg.get_value("ideas", "told_picked", {}))
 	_last_sent = int(cfg.get_value("ideas", "last_sent", 0))
+	a = cfg.get_value("ideas", "replies", [])
+	replies = a if typeof(a) == TYPE_ARRAY else []
+	unread_replies = int(cfg.get_value("ideas", "unread_replies", 0))
+	sent_replies = Chat._dict(cfg.get_value("owner", "sent_replies", {}))
 	inbox = Chat._dict(cfg.get_value("owner", "inbox", {}))
 	blocked = Chat._dict(cfg.get_value("owner", "blocked", {}))

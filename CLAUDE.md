@@ -719,6 +719,10 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BLOCKED with PICK, HIDE, BLOCK. Picks (max `MAX_PICKED` 10) are a signed retained message on `ideas/picked`
   (`_picked_text` is what's signed); every player sees them, and the sender (`who` = salted hash of their code)
   gets a "YOUR IDEA WAS PICKED!" banner once. The title button shows the owner how many new ideas wait.
+- REPLY (elias): the owner answers one idea; only its sender sees it. `Ideas.send_reply` keeps the last
+  `KEEP_REPLIES` per player in `sent_replies` and publishes them (retained, each signed, `_reply_text`) on
+  `ideas/reply/<friend code>`; the player's game verifies them, shows them in gold under that idea, banners
+  "THE OWNER REPLIED TO YOUR IDEA!", and the title button shows `unread_replies`.
 
 ### The level editor (title screen → CREATE)
 - `scenes/my_levels.tscn` (`my_levels.gd`): MY LEVELS, the player's levels (newest first), NEW LEVEL /
