@@ -33,7 +33,7 @@ const COLOR_GOLD := Color("ffd166")
 
 # ---------------------------------------------------------------------
 #  Level folder. Any file named level_XX.txt in here becomes a level,
-#  in alphabetical order (so use level_01, level_02 … level_80).
+#  in number order (level_01, level_02 … level_99, level_100).
 # ---------------------------------------------------------------------
 const LEVELS_DIR := "res://levels"
 
@@ -253,6 +253,16 @@ const THEMES := {
 		"tile_top": Color("c38cff"), "platform": Color("5e4c80"),
 		"hazard": Color("ecdcff"), "liquid": Color("9a4cff"),
 		"moon": false, "scenery": "void", "style": "void",
+	},
+	# Charlotte the Music Goddess's concert hall (levels 91-100): a dark stage
+	# with neon lights, speaker-box blocks and electric cyan pools.
+	"stage": {
+		"sky_top": Color("07040f"), "sky_bottom": Color("2a0f3d"),
+		"far": Color("150a24"), "near": Color("1e0f30"),
+		"tile": Color("2a2238"), "tile_dark": Color("16121f"), "tile_light": Color("4a3d63"),
+		"tile_top": Color("ff4fd8"), "platform": Color("6b4fa0"),
+		"hazard": Color("f0e6ff"), "liquid": Color("39e6ff"),
+		"moon": false, "scenery": "stage", "style": "stage",
 	},
 	# The Shadow Realm (its own world, levels/shadow/, opened by the portal after William):
 	# all purple and black, and so dark you only see a little way round the

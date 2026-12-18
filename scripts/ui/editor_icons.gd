@@ -44,12 +44,13 @@ const Cog = preload("res://scripts/objects/cog.gd")
 const Watcher = preload("res://scripts/objects/watcher.gd")
 const William = preload("res://scripts/objects/william.gd")
 const PhantomRider = preload("res://scripts/objects/phantom_rider.gd")
+const Charlotte = preload("res://scripts/objects/charlotte.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
 
 const TILE_CHARS := "#-I=m"
 const CELL_CHARS := "%?*:XH^v~FMVx{}|"
-const BOSS_CHARS := "KLAOunjp("
+const BOSS_CHARS := "KLAOunjp(\\"
 ## Only one of each of these in a level (all the bosses count as one).
 const UNIQUE_CHARS := "PEYZKLAOunjp("
 const SIGN := "1"  # the palette's sign: placing it picks the next free number
@@ -144,6 +145,7 @@ const TABS := [
 		["j", "KING GOLIATH", "The spider king! Room 30 wide, ceiling 11 up. Jump on him when he refills."],
 		["p", "WILLIAM", "The Warp Demon! Room 32 wide, ceiling 12 up. Jump on his effigy when he drops it."],
 		["(", "PHANTOM RIDER", "The red rider! Room 30 wide, ceiling 9 up. Jump on him when his horse throws him off."],
+		["\\", "CHARLOTTE", "The Music Goddess! Room 32 wide, ceiling 12 up. Jump on her when she loses her voice."],
 		["Y", "REAPER CHASE", "The Reaper starts chasing you here!"],
 		["Z", "CHASE END", "The Reaper stops chasing you here."],
 	]],
@@ -202,6 +204,8 @@ static func offset(ch: String) -> Vector2:
 			return Vector2(0, 16)  # the floor under him (he hovers high above it)
 		"(":
 			return Vector2(0, 16)  # the horse's hooves on the floor
+		"\\":
+			return Vector2(0, 16)  # her feet on the floor
 		"0":
 			return Vector2(0, 16.0 - SpiderEgg.RADIUS)
 		"y":
@@ -239,6 +243,8 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-84, -170, 168, 186)
 		"(":
 			return Rect2(-70, -130, 140, 146)
+		"\\":
+			return Rect2(-40, -118, 80, 134)
 		")":
 			return Rect2(-10, -30, 20, 46)
 		"'":
@@ -498,6 +504,10 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 		"(":
 			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
 			PhantomRider.draw_phantom_rider(ci, Vector2.ZERO, 0.0)
+			ci.draw_set_transform(Vector2.ZERO)
+		"\\":
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
+			Charlotte.draw_charlotte(ci, Vector2.ZERO, 0.0)
 			ci.draw_set_transform(Vector2.ZERO)
 		")":
 			ShadowLamp.draw_lamp(ci, Vector2.ZERO, 0.0, true)

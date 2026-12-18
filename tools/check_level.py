@@ -34,6 +34,20 @@ HW, HH = 10.0, 13.0  # half size of the skull
 SOLID = set("#Im?=*HX")
 
 
+def header_beat(path):
+    """The level's `beat:` (seconds between red/blue swaps, 0 = levers only)."""
+    for raw in open(path, encoding="utf-8"):
+        line = raw.strip()
+        if line == "---":
+            break
+        if line.lower().startswith("beat:"):
+            try:
+                return float(line.split(":", 1)[1])
+            except ValueError:
+                return 0.0
+    return 0.0
+
+
 def load(path):
     lines = open(path, encoding="utf-8").read().replace("\r", "").split("\n")
     i = 0
@@ -109,6 +123,7 @@ class Level:
                 if c in "abcdefgh":
                     self.warps.setdefault(c, []).append((x, y))
         self.open_doors = {}  # door cell -> partner cell (both ways once open)
+        self.beat = 0.0  # `beat:` levels swap red and blue blocks by themselves
         self.cannons = False  # tools/s_times.py turns cannons (< >) on
 
     def at(self, x, y):
@@ -506,6 +521,15 @@ def explore(lv, starts, key_mode, max_nodes=3000):
         if key in seen:
             continue
         seen.add(key)
+        if lv.beat > 0:
+            # beat blocks: wait here for the swap (falling if the floor goes)
+            w = Sim(lv, x, y, 0, key_mode, not flip)
+            for _ in range(120):
+                w.step((0, False, False, False, False))
+                if w.on_floor or w.dead:
+                    break
+            if not w.dead and w.on_floor:
+                queue.append((w.x, w.y, not flip))
         for name, d, prog in PROGS[key_mode]:
             vx0 = d * RUN if name not in ("walk",) else 0.0
             s = Sim(lv, x, y, vx0, key_mode, flip)
@@ -553,6 +577,7 @@ def main():
     path = sys.argv[1]
     verbose = "-v" in sys.argv
     lv = Level(load(path))
+    lv.beat = header_beat(path)
     p = find(lv, "P")[0]
     start = (p[0] * T + 16, p[1] * T + 16 + 2)
     # settle the start onto the ground

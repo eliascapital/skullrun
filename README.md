@@ -136,6 +136,16 @@ menu (it asks first).
 | 78 | Warp Maze | Rooms with walls too tall to climb: find the portal to each next room (one is high up, one at the top of two flaming shafts, one past a crumbling bridge), plus a secret gem room |
 | 79 | Edge of the Void | Everything together: watchers, shadow flames, flame jets, a double flaming shaft, a portal to a crumbling ledge, a flaming tunnel and rides over the void |
 | 80 | William the Warp Demon | **Boss**: hop through William's **warp gates** (portals over the goo, a shadow flame, a ride and crumbling stones under a watcher), then face **William the Warp Demon**. Every 5 attacks he drops his effigy: jump on it to crack it, 6 times. He gets maniacal at 4 and awakened at 2, then there's his EVENT HORIZON. Beat him and you face a choice: the way out, or a strange portal... (the Shadow Realm opens) |
+| 91 | Backstage Pass | Into **Charlotte's concert hall**: speaker-box stacks, little electric pools, **spotlight beams** (flame jets), a crumbling bridge, a watcher bounce, skeletons |
+| 92 | On the Beat | **Beat blocks**: the red and blue blocks swap **by themselves** on the beat (every 2 seconds), with three ticks before each swap. Beat bridges with stone posts to wait on, beat walls, beat stairs |
+| 93 | Speaker Stacks | Climb the speaker stacks: wall-jump shafts under hanging columns, jump pads, and stone ledges with beat ledges between them |
+| 94 | Mosh Pit | The crowd goes wild: skeletons, zombies, witches and watchers on stage, and cannon shots over the pit |
+| 95 | Light Rig | Ride the light rig (moving platforms) over long electric pools, between rows of spotlight beams |
+| 96 | Fast Tempo | The beat speeds up (a swap every 1.3 seconds): quick beat bridges, beat stairs and beat walls |
+| 97 | Warp Tour | Walls too tall to climb: warp portals take you from stage to stage, with beat bridges between |
+| 98 | Disco on Ice | A slippery dance floor (ice), cannons over electric pools and beat blocks |
+| 99 | Soundcheck | Everything in the concert hall one last time: shafts, portals, rides, witches, beat climbs, cannons |
+| 100 | Char's Big Show | **Boss**: **Charlotte the Music Goddess**. She drops mics from the ceiling, fires finger lasers, throws bouncing CDs and glowsticks. After 5 attacks she **loses her voice**: jump on her then! 6 hits, and at 3 she goes into **DISCO FRENZY** (laser lightshow, subwoofer smash, rap battle, beat drop, ENCORE!) |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -276,6 +286,35 @@ on it (or slam it) to crack it before he grabs it back. Six cracks, and every tw
 After the sixth crack: **EVENT HORIZON**. In a dark room William kneels over his broken effigy and
 whispers "no, ... it's not over yet"... then he becomes a black hole that pulls you in for 10
 seconds while bits of the arena fly at you. Dying there only restarts the black hole.
+
+### Charlotte's concert hall (levels 91–100)
+
+Theme `stage`: a dark concert hall with neon lights, a cheering crowd far off, speaker-box blocks
+with a neon strip on top and electric cyan pools. **Beat blocks**: in a level with a `beat:` line
+(seconds) the red `{` and blue `}` blocks swap by themselves on the beat, no lever needed. They blink
+and tick three times just before each swap, and the beat starts again from the top when you respawn.
+
+**Charlotte the Music Goddess** ("Char", elias's design and attacks) waits on her stage in level 100:
+big black hair like a visor, headphones with green notes, orange hair and a headset mic. She can't be
+hurt while she sings. **After every 5 attacks she loses her voice for 4 seconds**: that's the only
+time jumping on her hurts her (any other time she shrugs you off, and touching her hurts).
+
+- **Mic drop**: mini microphones drop from the ceiling (each one blinks first).
+- **Sondurus screech**: she points her finger at you and rapid-fires lasers.
+- **CD spin**: two CDs crossed at her chest, thrown at you: they rebound off the walls.
+- **Glowstick throw**: she throws 10 glowsticks at you, one after another. Keep moving!
+
+At 3 hits left she goes into **DISCO FRENZY** ("ALL RIGHT! A real challenge! IT'S GAME ON!"):
+
+- **Laser lightshow**: a disco ball drops from the ceiling and spits deadly lasers (thin flickering
+  lines show where they'll go first).
+- **Subwoofer smash**: sound-wave shotgun blasts, then she throws the giant subwoofer at you.
+- **Rap battle**: she raps into her mic and DJ faders shoot up out of the floor after a 2 second
+  flashing warning.
+- **Beat drop**: she glitches away and the room goes dark for 5 seconds, with a yellow spotlight on
+  you. When the light comes back she zooms in with a flaming mic where the spotlight was a second ago.
+- **ENCORE!**: the lights go down and a spotlight shines on her: she dashes madly across the stage
+  (double jump over her), leaving confetti that explodes into lasers shooting straight up.
 
 ### Worlds, and the Shadow Realm
 

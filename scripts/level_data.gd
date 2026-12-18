@@ -6,10 +6,10 @@ const MIN_HEIGHT := 20  # levels shorter than this get empty sky added on top
 
 ## Map characters that are a boss (a level with one is a boss level, for
 ## ACHIEVEMENTS). Add a new boss here too. `r` is the Reaper's fight.
-const BOSS_CHARS := "KLAOunjp("
+const BOSS_CHARS := "KLAOunjp(\\"
 const REAPER_FIGHT := "r"
 
-const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*$+[]z@inswjxy0123456789/{}l|p\"()' "
+const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*$+[]z@inswjxy0123456789/{}l|p\"()'\\ "
 
 
 static func list_level_files(dir: String = Config.LEVELS_DIR) -> PackedStringArray:
@@ -19,9 +19,11 @@ static func list_level_files(dir: String = Config.LEVELS_DIR) -> PackedStringArr
 		var name := f.trim_suffix(".remap")
 		if name.begins_with("level_") and name.ends_with(".txt") and not files.has(name):
 			files.append(name)
-	files.sort()
+	# by number, so level_100 comes after level_99 (not before level_11)
+	var sorted: Array = Array(files)
+	sorted.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	var paths := PackedStringArray()
-	for f in files:
+	for f in sorted:
 		paths.append(dir.path_join(f))
 	return paths
 
@@ -137,6 +139,8 @@ static func _parse_header_line(line: String, info: Dictionary) -> void:
 		info["signs"][key[4]] = value.replace("\\n", "\n")
 	elif key in ["name", "theme", "abilities", "banner"]:
 		info[key] = value.replace("\\n", "\n")
+	elif key == "beat" and value.is_valid_float():
+		info[key] = value.to_float()
 	elif key == "s_time" and value.is_valid_float():
 		info[key] = value.to_float()
 

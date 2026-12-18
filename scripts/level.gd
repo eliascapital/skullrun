@@ -50,6 +50,7 @@ const ReaperBoss = preload("res://scripts/objects/reaper_boss.gd")
 const WorldChoice = preload("res://scripts/objects/world_choice.gd")
 const Darkness = preload("res://scripts/darkness.gd")
 const PhantomRider = preload("res://scripts/objects/phantom_rider.gd")
+const Charlotte = preload("res://scripts/objects/charlotte.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
 const Griselda = preload("res://scripts/objects/griselda.gd")
@@ -92,7 +93,7 @@ var height := 0
 
 var player: Player
 var hud: Hud
-var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra, Ben, King Goliath or William
+var boss: Node2D  # the Bone King, Mortis the Lich, Alethea the Happy Clown, Jett the Scarecrow, Alexandra, Ben, King Goliath, William, the Phantom Rider or Charlotte
 var boss_name := ""
 var boss_home := Vector2.ZERO  # the boss's map cell (the middle of it)
 ## The Shadow Realm's darkness (themes with "dark"): only a little light round
@@ -481,6 +482,7 @@ func _build_objects() -> Vector2:
 		if (row as String).contains("{") or (row as String).contains("}") or (row as String).contains("/"):
 			switch_blocks = SwitchBlocks.new()
 			switch_blocks.grid = grid
+			switch_blocks.beat = data.get("beat", 0.0)
 			add_child(switch_blocks)
 			break
 	var warps := {}  # letter -> portals
@@ -521,7 +523,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n", "j", "p", "(":
+				"K", "L", "A", "O", "u", "n", "j", "p", "(", "\\":
 					boss_home = center
 					if c == "K":
 						boss = BoneKing.new()
@@ -543,6 +545,10 @@ func _build_objects() -> Vector2:
 						boss = William.new()
 						boss.position = center + Vector2(0, 16.0)
 						boss_name = William.BOSS_NAME
+					elif c == "\\":
+						boss = Charlotte.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = Charlotte.BOSS_NAME
 					elif c == "(":
 						boss = PhantomRider.new()
 						boss.position = center + Vector2(0, 16.0)

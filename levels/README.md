@@ -4,10 +4,9 @@
 you drag things into a level and play it straight away. It saves your levels in this same format.)
 
 Every level is a plain text file in this folder. The game finds them on its own:
-any file named `level_XX.txt` becomes a level, in alphabetical order. So to add
+any file named `level_XX.txt` becomes a level, in number order. So to add
 level 16, copy `level_15.txt` to `level_16.txt` and start editing (`level_10` and `level_20` are boss levels, so don't copy those). Use two digits
-(`level_06`, `level_42`), or three if you ever go past 99 (`level_100` would sort
-before `level_11`, so rename them all to `level_001` and so on).
+(`level_06`, `level_42`) and then three from 100 (`level_100`): the game sorts them by number.
 
 ## File layout
 

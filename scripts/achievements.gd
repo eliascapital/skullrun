@@ -28,6 +28,8 @@ const LIST := [
 		"icon": "portal", "gems": 350, "goal": ["levels", 50], "at": Vector2(4, 0)},
 	{"id": "levels_75", "parent": "levels_50", "name": "Unstoppable", "text": "Beat 75 levels.",
 		"icon": "crown", "gems": 600, "goal": ["levels", 75], "at": Vector2(5, 0)},
+	{"id": "levels_100", "parent": "levels_75", "name": "One Hundred!", "text": "Beat 100 levels.",
+		"icon": "crown", "gems": 750, "goal": ["levels", 100], "at": Vector2(6, 0)},
 
 	# ranks
 	{"id": "rank_a", "parent": "levels_5", "name": "Speedy", "text": "Get an A rank (or better) on a level.",

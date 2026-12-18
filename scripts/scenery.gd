@@ -512,6 +512,42 @@ func _draw() -> void:
 					# a chain hanging off it into the dark
 					for k in 6:
 						draw_rect(Rect2(c + Vector2(w * 0.5 - 3, w * 0.25 + k * 12.0), Vector2(6, 8)), color.lightened(0.08))
+		"stage":
+			# Charlotte's concert hall: a crowd waving glowsticks and light beams far
+			# off; stage trusses with spotlights and speaker stacks up close
+			if depth < 0.5:
+				for i in 5:
+					var x := (i + 0.5) * SEGMENT / 5.0
+					var a := rng.randf_range(-0.4, 0.4)
+					var col: Color = [Color("ff4fd8"), Color("39e6ff"), Color("d9f24a"), Color("2fd35b")][i % 4]
+					draw_colored_polygon(PackedVector2Array([Vector2(x - 6, -40), Vector2(x + 6, -40),
+						Vector2(x + 90 + a * 400, ground), Vector2(x - 90 + a * 400, ground)]), Color(col, 0.06))
+				for i in 46:
+					var x := i * SEGMENT / 46.0 + rng.randf_range(-6, 6)
+					var hy := ground - 26.0 - rng.randf_range(0, 14)
+					draw_circle(Vector2(x, hy), 9.0, color)
+					draw_rect(Rect2(x - 11, hy + 6, 22, 40), color)
+					if rng.randf() < 0.3:
+						var col: Color = [Color("ff4fd8"), Color("39e6ff"), Color("d9f24a"), Color("2fd35b")][rng.randi() % 4]
+						var s := -1.0 if rng.randf() < 0.5 else 1.0
+						draw_line(Vector2(x + s * 6, hy + 4), Vector2(x + s * 14, hy - 22), Color(col, 0.7), 3.0)
+			else:
+				# a truss along the top with hanging lights
+				draw_rect(Rect2(0, 30, SEGMENT, 6), color)
+				draw_rect(Rect2(0, 54, SEGMENT, 6), color)
+				for k in 32:
+					var x := k * SEGMENT / 32.0
+					draw_line(Vector2(x, 33), Vector2(x + SEGMENT / 64.0, 57), color, 3.0)
+				for i in 6:
+					var x := rng.randf_range(20, SEGMENT - 20)
+					draw_rect(Rect2(x - 8, 60, 16, 18), color)
+					draw_rect(Rect2(x - 5, 76, 10, 3), Color(Color("ffd23f"), 0.35))
+				for i in 2:
+					# a stack of speaker boxes
+					var x := rng.randf_range(0, SEGMENT - 80)
+					for k in 3:
+						draw_rect(Rect2(x, ground - 60 - k * 56, 70, 54), color)
+						draw_arc(Vector2(x + 35, ground - 33 - k * 56), 16.0, 0.0, TAU, 16, color.lightened(0.08), 3.0)
 		"shadow":
 			# the Shadow Realm: purple mist, thorny black trees far off;
 			# thorn vines hanging down close by
