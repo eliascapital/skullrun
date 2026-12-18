@@ -19,6 +19,7 @@ const ACHIEVEMENTS_SCENE := "res://scenes/achievements.tscn"
 const BANNED_SCENE := "res://scenes/banned.tscn"
 const FRIENDS_SCENE := "res://scenes/friends.tscn"
 const IDEAS_SCENE := "res://scenes/ideas.tscn"
+const LEVEL_SHARE_SCENE := "res://scenes/level_share.tscn"
 const Achievements = preload("res://scripts/achievements.gd")
 
 ## Levels made in the level editor (title screen → CREATE) are saved here, one
@@ -47,6 +48,8 @@ var mode := "classic"  # "classic" (the levels), "horde", "rush" (IRON HEART), "
 var username := ""  # your name in multiplayer (asked for the first time)
 ## The level you made that's being played or edited (a file in MY_LEVELS_DIR).
 var custom_path := ""
+## True while custom_path is someone's level from LEVEL SHARE (BACK goes to LEVEL SHARE, no editor).
+var shared_play := false
 ## Where the editor's camera was for custom_path, so a test run comes back to the same spot.
 var editor_view := {}
 
@@ -287,7 +290,7 @@ func restart_level() -> void:
 	elif mode == "rush":
 		start_rush(rush_levels, rush_key)  # one life: always from the first boss
 	elif mode == "custom":
-		play_custom(custom_path)
+		play_custom(custom_path, shared_play)
 	elif mode == "builder":
 		builder_time = 0.0
 		play_builder()
@@ -394,9 +397,10 @@ func finish_rush(time: float) -> bool:
 # ---------------------------------------------------------------------
 ## Plays a level you made (from the editor or MY LEVELS). Gems in your own
 ## levels don't go in the gem bag, and nothing is unlocked.
-func play_custom(path: String) -> void:
+func play_custom(path: String, shared: bool = false) -> void:
 	mode = "custom"
 	custom_path = path
+	shared_play = shared
 	get_tree().paused = false
 	get_tree().change_scene_to_file(LEVEL_SCENE)
 
@@ -426,8 +430,22 @@ func is_building() -> bool:
 	return custom_path == BUILDER_PATH
 
 
+## Plays a level from LEVEL SHARE (scripts/level_share.gd): like your own levels,
+## no gems for the bag and nothing unlocked.
+func play_shared(path: String) -> void:
+	play_custom(path, true)
+
+
+func goto_level_share() -> void:
+	mode = "classic"
+	shared_play = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file(LEVEL_SHARE_SCENE)
+
+
 func open_editor(path: String) -> void:
 	mode = "classic"
+	shared_play = false
 	custom_path = path
 	get_tree().paused = false
 	get_tree().change_scene_to_file(EDITOR_SCENE)
@@ -441,7 +459,9 @@ func goto_my_levels() -> void:
 
 ## Where a level's EXIT / MAIN MENU buttons go: back to the editor from your own level.
 func leave_level() -> void:
-	if mode == "custom":
+	if mode == "custom" and shared_play:
+		goto_level_share()
+	elif mode == "custom":
 		open_editor(custom_path)
 	elif mode == "race":
 		Net.leave()  # leaving a race leaves the game too
