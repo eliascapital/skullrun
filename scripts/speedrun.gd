@@ -134,16 +134,16 @@ func finish(time: float) -> Dictionary:
 	_done = true
 	_record(time)
 	var old := Game.speed_best_of(Game.current_level)
-	var had := Game.medal_of(Game.current_level)
 	var best := Game.finish_speedrun(Game.current_level, time)
-	if best and time <= MAX_TIME:
+	# (no ghost yet, e.g. the browser forgot it: this run becomes the ghost)
+	if (best or ghost.is_empty()) and time <= MAX_TIME:
 		Game.save_ghost(Game.current_level, {"time": time, "skin": Game.skin_id,
 			"frames": _frames, "splits": _splits})
 	var ghost_time := float(ghost.get("time", -1.0))
 	if ghost_time > 0.0:
 		_show_split(time - ghost_time)
 	return {"best": best, "old": old, "medal": Game.medal_of(Game.current_level),
-		"run_medal": Game.medal_for(Game.current_level, time), "new_medal": Game.medal_of(Game.current_level) > had,
+		"run_medal": Game.medal_for(Game.current_level, time), "new_medal": Game.medal_gems_added > 0,
 		"gems": Game.medal_gems_added, "ghost": ghost_time}
 
 
