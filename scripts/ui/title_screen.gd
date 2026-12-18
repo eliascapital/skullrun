@@ -124,6 +124,7 @@ func _ready() -> void:
 
 	_build_spin_button()
 	_build_trophy_button()
+	_build_daily_button()
 	_build_credits_button()
 	_build_friends_button()
 	_build_ideas_button()
@@ -272,7 +273,34 @@ func _build_trophy_button() -> void:
 	add_child(_trophy_button)
 
 
-## PIXEL STUDIO, top left under ACHIEVEMENTS, only while wearing Calvin the Comic.
+## DAILY CHALLENGE, top left under ACHIEVEMENTS (scripts/ui/daily_menu.gd): a new
+## level every day with a board of the fastest times. Has a NEW badge until you play today's.
+func _build_daily_button() -> void:
+	var fresh := not Daily.played_today()
+	var b := UI.make_button("DAILY CHALLENGE", false, 200)
+	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_GEM, 0.7 if fresh else 0.35)))
+	if fresh:
+		b.add_theme_color_override("font_color", Config.COLOR_GEM)
+	b.add_theme_font_size_override("font_size", 17)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	b.offset_left = 16
+	b.offset_right = 236
+	b.offset_top = 72
+	b.offset_bottom = 120
+	b.pressed.connect(Daily.open_screen)
+	add_child(b)
+	if fresh:  # a little NEW badge on the corner
+		var badge := UI.make_label("NEW", 12, Config.COLOR_BONE)
+		var sb := UI.style_box(Config.COLOR_ACCENT, Config.COLOR_ACCENT, 0, 6)
+		sb.content_margin_left = 5
+		sb.content_margin_right = 5
+		badge.add_theme_stylebox_override("normal", sb)
+		badge.position = Vector2(184, -8)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(badge)
+
+
+## PIXEL STUDIO, top left under DAILY CHALLENGE, only while wearing Calvin the Comic.
 func _build_studio_button() -> void:
 	var b := UI.make_button("PIXEL STUDIO", false, 200)
 	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color("ffe14d", 0.7)))
@@ -281,8 +309,8 @@ func _build_studio_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	b.offset_left = 16
 	b.offset_right = 236
-	b.offset_top = 72
-	b.offset_bottom = 120
+	b.offset_top = 128
+	b.offset_bottom = 176
 	b.pressed.connect(Game.goto_pixel_studio)
 	add_child(b)
 

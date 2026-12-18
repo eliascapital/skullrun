@@ -43,7 +43,7 @@ var builder_form := ""  # the skin a morphed skull was wearing
 var level_paths: PackedStringArray = []
 var level_headers: Array = []
 var current_level := 0
-var mode := "classic"  # "classic" (the levels), "horde", "rush" (IRON HEART), "custom" (a level you made), "builder" or "race" (multiplayer, scripts/net.gd)
+var mode := "classic"  # "classic" (the levels), "horde", "rush" (IRON HEART), "custom" (a level you made), "builder", "race" (multiplayer, scripts/net.gd) or "daily" (DAILY CHALLENGE, scripts/daily.gd)
 var username := ""  # your name in multiplayer (asked for the first time)
 ## The level you made that's being played or edited (a file in MY_LEVELS_DIR).
 var custom_path := ""
@@ -237,6 +237,8 @@ func restart_level() -> void:
 		start_rush(rush_levels, rush_key)  # one life: always from the first boss
 	elif mode == "custom":
 		play_custom(custom_path)
+	elif mode == "daily":
+		Daily.play()
 	elif mode == "builder":
 		builder_time = 0.0
 		play_builder()
@@ -392,6 +394,8 @@ func goto_my_levels() -> void:
 func leave_level() -> void:
 	if mode == "custom":
 		open_editor(custom_path)
+	elif mode == "daily":
+		Daily.open_screen()
 	elif mode == "race":
 		Net.leave()  # leaving a race leaves the game too
 		goto_multiplayer()

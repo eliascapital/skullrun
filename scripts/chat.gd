@@ -113,6 +113,7 @@ func _start() -> void:
 		return
 	var topics := [TOPIC_ROOT + "u/" + my_code + "/+", TOPIC_ROOT + "all"]
 	topics.append_array(Ideas.topics(is_owner()))  # IDEAS rides on the same connection
+	topics.append_array(Daily.topics())  # so do the DAILY CHALLENGE boards
 	for url in brokers:
 		var c := Client.new(str(url), topics)
 		c.on_message = _on_message
@@ -391,6 +392,7 @@ func _on_ready(c: Client) -> void:
 			_send_envelope(code)
 			_clients = keep
 	Ideas.on_ready(c)
+	Daily.on_ready(c)
 
 
 # ---------------------------------------------------------------------
@@ -408,6 +410,9 @@ func _on_message(topic: String, payload: PackedByteArray) -> void:
 		return
 	if rel.begins_with("ideas/"):
 		Ideas.on_message(rel, d)
+		return
+	if rel.begins_with("daily/"):
+		Daily.on_message(rel, d)
 		return
 	var parts := rel.split("/")
 	if parts.size() != 3 or parts[0] != "u" or parts[1] != my_code:

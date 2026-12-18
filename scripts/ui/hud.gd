@@ -48,6 +48,7 @@ var _stolen_label: Label
 var horde := false
 ## A level made in the level editor (set by the level): its buttons go back to the editor.
 var custom := false
+var daily := false  # DAILY CHALLENGE (scripts/daily.gd): its own ranks, and MAIN MENU goes to its screen
 ## A multiplayer race (scripts/race.gd): leaving goes back to the multiplayer menu.
 var race := false
 ## Co-op (a kind of multiplayer game, scripts/race.gd): GO TO A FRIEND in the pause menu.
@@ -322,7 +323,7 @@ func _build_pause(root: Control) -> void:
 		var friend := UI.make_button("GO TO A FRIEND")
 		friend.pressed.connect(func(): friend_requested.emit())
 		box.add_child(friend)
-	var menu := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "MAIN MENU")
+	var menu := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "LEADERBOARD" if daily else "MAIN MENU")
 	menu.pressed.connect(func(): menu_requested.emit())
 	box.add_child(menu)
 	var music := UI.make_button(_music_word())
@@ -391,6 +392,8 @@ func _build_exit_confirm(root: Control) -> void:
 		why = "You'll go back to the main menu\nand your boss rush will end."
 	elif custom:
 		why = "You'll go back to the level editor."
+	elif daily:
+		why = "You'll go back to the DAILY CHALLENGE\nand lose this run."
 	elif coop:
 		why = "You'll leave the game\nand your team will play on without you."
 	elif race:
@@ -399,7 +402,7 @@ func _build_exit_confirm(root: Control) -> void:
 	_exit_first = UI.make_button("KEEP PLAYING", true)
 	_exit_first.pressed.connect(show_exit_confirm.bind(false))
 	box.add_child(_exit_first)
-	var leave := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "MAIN MENU")
+	var leave := UI.make_button("BACK TO EDITOR" if custom else _leave_word() if race else "LEADERBOARD" if daily else "MAIN MENU")
 	leave.pressed.connect(func(): menu_requested.emit())
 	box.add_child(leave)
 
@@ -420,6 +423,8 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	var time_text := Game.format_time(time) + ("   NEW BEST!" if new_best else "")
 	var gem_text := "%d / %d" % [gems, total_gems] + ("   ALL FOUND!" if gems == total_gems and total_gems > 0 else "")
 	var bag_text := "+%d   (%s in the bag)" % [Game.gems_added, Game.gem_text().to_lower()]
+	if daily and Game.gems_added == 0:
+		bag_text = "today's gems are in the bag!"
 	var rows := [["Time", time_text], ["Soul gems", gem_text], ["Gem bag", bag_text], ["Deaths", str(deaths)]]
 	if custom:
 		rows.remove_at(2)  # gems in your own levels don't go in the bag
@@ -427,13 +432,17 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 		stats.add_child(UI.make_label(pair[0], 18, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
 		stats.add_child(UI.make_label(pair[1], 18, Config.COLOR_BONE, HORIZONTAL_ALIGNMENT_LEFT))
 	# (your own levels have no S time, so no rank)
-	var rank := "" if custom else Game.rank_for(Game.current_level, time)
+	var rank := "" if custom else Daily.rank_for(time) if daily else Game.rank_for(Game.current_level, time)
 	if rank != "":
 		_add_rank_row(stats, rank, time)
 	var center := CenterContainer.new()
 	center.add_child(stats)
 	_complete_box.add_child(center)
-	if is_last and not custom:
+	if daily:
+		var place := Daily.my_place()
+		var where := "You're #%d today!" % place if place > 0 else "Your time is on today's board!"
+		_complete_box.add_child(UI.make_label(where if Chat.online() else "Go online to join the board!", 16, Config.COLOR_GOLD))
+	elif is_last and not custom:
 		var more := UI.make_label("That's every level for now —\nmore are coming soon!", 16, Config.COLOR_GOLD)
 		_complete_box.add_child(more)
 	var spacer := Control.new()
@@ -444,8 +453,12 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 		first = UI.make_button("NEXT LEVEL", true)
 		first.pressed.connect(func(): next_requested.emit())
 		_complete_box.add_child(first)
-	var retry := UI.make_button("PLAY AGAIN", is_last and not custom)
+	var retry := UI.make_button("PLAY AGAIN", is_last and not custom and not daily)
 	retry.pressed.connect(func(): restart_requested.emit())
+	if daily:
+		first = UI.make_button("LEADERBOARD", true)
+		first.pressed.connect(func(): menu_requested.emit())
+		_complete_box.add_child(first)
 	if custom:
 		first = UI.make_button("BACK TO EDITOR", true)
 		first.pressed.connect(func(): menu_requested.emit())
@@ -453,7 +466,7 @@ func show_complete(time: float, gems: int, total_gems: int, deaths: int, new_bes
 	_complete_box.add_child(retry)
 	var menu := UI.make_button("MAIN MENU")
 	menu.visible = not custom
-	menu.pressed.connect(func(): menu_requested.emit())
+	menu.pressed.connect(func(): Game.goto_title() if daily else menu_requested.emit())
 	_complete_box.add_child(menu)
 	if first == null:
 		first = retry
@@ -480,9 +493,9 @@ func _add_rank_row(stats: GridContainer, rank: String, time: float) -> void:
 	row.add_child(holder)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 0)
-	if Game.rank_gems_added > 0:  # (an F gives none)
+	if Game.rank_gems_added > 0:  # (an F gives none; nor does a DAILY CHALLENGE played again)
 		words.add_child(UI.make_label("+%d gems!" % Game.rank_gems_added, 16, Config.COLOR_GOLD, HORIZONTAL_ALIGNMENT_LEFT))
-	var goal := Game.next_rank_time(Game.current_level, time)
+	var goal := Daily.next_rank_time(time) if daily else Game.next_rank_time(Game.current_level, time)
 	var why := "the best there is!" if rank == "S" else ""
 	if goal > 0.0:
 		var next: String = Game.RANKS[maxi(0, "SABCDF".find(rank) - 1)][0]

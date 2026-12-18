@@ -345,6 +345,16 @@ have **one life**: die and the rush is over, so you start again from the first b
 **25 gems per boss** in your gem bag, and your best time is saved for each pick of worlds. The level
 side is in [`scripts/iron_heart.gd`](scripts/iron_heart.gd).
 
+### DAILY CHALLENGE (top left of the title screen)
+
+A brand new level every day, the same for everyone on that date. The game builds it from the pieces
+in [`levels/daily/chunks.txt`](levels/daily/chunks.txt) (easy, then medium, then hard, with two
+checkpoints), and the date picks the pieces, the theme, the enemies and the name. Your fastest time
+goes on the board of the day's fastest players (over the same free online servers as FRIENDS), next
+to yesterday's champion. The first finish each day puts your soul gems and your rank's gems in the
+bag; after that you can keep playing to beat your time. After changing the pieces, run
+`python3 tools/daily_check.py --write` (it checks every piece and works out its par time).
+
 ### MULTIPLAYER (GAMEMODE on the title screen)
 
 Pick a username (saved; **CHANGE NAME** to change it), then **HOST A GAME** or **JOIN A GAME**.
@@ -452,6 +462,7 @@ scripts/ui/            menus and the in-game HUD
 levels/                level_01.txt … level_75.txt, and horde.txt (THE HORDE's arena)
 scripts/horde.gd       THE HORDE game mode: waves, kills, lives
 scripts/iron_heart.gd  IRON HEART game mode: the boss rush (one life, one clock)
+scripts/daily.gd       DAILY CHALLENGE: builds the day's level from levels/daily/, the board of fastest times
 scripts/net.gd         MULTIPLAYER: hosting/joining by PIN (WebRTC), the lobby, the race
 scripts/chat.gd        FRIENDS chat: friend codes, requests, messages, signed owner messages (MQTT)
 scripts/race.gd        MULTIPLAYER in a level: other skulls, stomping them, scoreboard, winner; CO-OP bubbles and rescues
