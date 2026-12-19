@@ -132,6 +132,8 @@ func _ready() -> void:
 	_build_ideas_button()
 	_build_pass_button()
 	_build_clans_button()
+	if Chat.is_owner():
+		_build_admin_button()
 	if str(Game.current_skin().get("id", "")) == "team_calvin":
 		_build_studio_button()
 	_build_help()
@@ -442,6 +444,22 @@ func _build_clans_button() -> void:
 		badge.position = Vector2(8, 4)
 		badge.size = Vector2(40, 40)
 		b.add_child(badge)
+
+
+## ADMIN, top right under CLANS, only on the owner's device: who's online, and
+## gifts for them (scripts/ui/admin_menu.gd).
+func _build_admin_button() -> void:
+	var b := UI.make_button("ADMIN", false, 120)  # narrow, so it clears the story text
+	b.add_theme_stylebox_override("normal", UI.style_box(Color(0, 0, 0, 0.25), Color(Config.COLOR_GOLD, 0.7)))
+	b.add_theme_color_override("font_color", Config.COLOR_GOLD)
+	b.add_theme_font_size_override("font_size", 18)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	b.offset_left = -136
+	b.offset_right = -16
+	b.offset_top = 296
+	b.offset_bottom = 344
+	b.pressed.connect(Game.goto_admin)
+	add_child(b)
 
 
 ## The team, by department (elias's list; keep the names spelled as he gave them).
