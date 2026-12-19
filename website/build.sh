@@ -17,9 +17,11 @@ test -s build/play/index.wasm
 test -s build/play/index.pck
 # give the game data a new name for every version so browsers don't keep an old copy
 python3 website/cache_bust.py build/play
+# the music as MP3s for the browser's own player (website/play/music.js), so game lag can't stutter it
+python3 website/web_music.py build/play
 
 cp -r website/. build/
-rm -f build/build.sh build/.gdignore build/gen_levels.py build/cache_bust.py
+rm -f build/build.sh build/.gdignore build/gen_levels.py build/cache_bust.py build/web_music.py
 python3 website/gen_levels.py build/index.html
 touch build/.nojekyll
 echo "Website built in ./build"

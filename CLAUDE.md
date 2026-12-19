@@ -174,7 +174,11 @@ code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Music is the exception: elia
 `Music` autoload (`scripts/music.gd`): `base` everywhere, and a boss's track while its boss bar shows
 (`BOSS_TRACKS`, matched by the bar's name: Mortis, Alethea, Jett; a new boss track goes there).
 Tracks cross-fade and carry on where they stopped. The music players use `PLAYBACK_TYPE_STREAM`: Godot 4.3's web default ("sample") unpacks a whole
-track into browser memory (~70 MB a track, plus ~70 MB of JS heap), which crashed Chrome ("Aw, Snap!"); keep long sounds streamed. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
+track into browser memory (~70 MB a track, plus ~70 MB of JS heap), which crashed Chrome ("Aw, Snap!"); keep long sounds streamed. On the website the browser plays the music instead (`website/play/music.js`, loaded by the
+Web export's head include; `Music` only calls `skullMusic.want(track, volume)`): the web export has no threads, so Godot mixes
+sound on the game's thread and any slow frame (the shop, busy levels) made the music stutter. `website/web_music.py` (run by
+`build.sh`, needs ffmpeg; the workflow installs it) turns every `assets/music/*.ogg` into a hashed MP3 + `music/tracks.json`,
+so a new track needs nothing extra. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
 title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat), `Ideas`, `Clans`, `Share`, `Daily`, `Admin`.
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
