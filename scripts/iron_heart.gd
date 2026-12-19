@@ -8,9 +8,9 @@ extends Node
 ## The run itself (which levels, which stage, the time so far) lives in Game.
 
 ## Map characters left out in a rush: the Reaper's chase (`Y`/`Z`) and fight
-## (`r`), Alexandra's caged babies (`q`, so she fights as soon as you walk in),
-## Griselda (`&`) and the collab picture (`$`).
-const SKIP := "YZrq&$"
+## (`r`), Alexandra's caged babies (`q`, so she fights as soon as you walk in)
+## and Griselda (`&`).
+const SKIP := "YZrq&"
 ## Seconds between a boss going down and the next one.
 const NEXT_WAIT := 2.6
 ## How far into the arena (in tiles, from its left wall) the skull starts.

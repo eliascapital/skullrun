@@ -9,7 +9,7 @@ const MIN_HEIGHT := 20  # levels shorter than this get empty sky added on top
 const BOSS_CHARS := "KLAOunjp(_`\\"
 const REAPER_FIGHT := "r"
 
-const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*$+[]z@inswjxy0123456789/{}l|p\"()'_,`\\ "
+const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*+[]z@inswjxy0123456789/{}l|p\"()'_,`\\ "
 
 
 static func list_level_files(dir: String = Config.LEVELS_DIR) -> PackedStringArray:

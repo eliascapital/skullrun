@@ -17,7 +17,7 @@ extends RefCounted
 ## it (the daily spin alone is ~1,350 gems a month).
 ##
 ## The month skins are normal skins in Skins.SKINS with "bp": the month (1-12).
-## They're never for sale and collab codes don't give them; once you have one
+## They're never for sale; once you have one
 ## it's on the shop's BOUGHT tab for good. The same month next year brings its
 ## skins back (a second chance for anyone who missed them).
 

@@ -4,7 +4,7 @@ extends Control
 ##   SKINS     skins to buy, and MAKE YOUR OWN (opens the skull maker)
 ##   SEASONAL  each season's skins, while that season is on sale
 ##   PACKS     packs that give a random skin (rarer skins are harder to get)
-##   BOUGHT    every skin you own, so seasonal, pack and collab skins are never lost
+##   BOUGHT    every skin you own, so seasonal and pack skins are never lost
 ##   PETS      the Pet Pack, and every pet: activate, bring, revive (scripts/pets.gd)
 ## The skins, seasons and packs themselves are listed in scripts/skins.gd.
 
@@ -115,12 +115,12 @@ func _ready() -> void:
 	var pages := VBoxContainer.new()
 	center.add_child(pages)
 
-	# SKINS: every skin without a season, a pack or a collab, then MAKE YOUR OWN
+	# SKINS: every skin without a season or a pack, then MAKE YOUR OWN
 	var grid := _grid()
 	pages.add_child(grid)
 	_pages.append(grid)
 	for s in Skins.SKINS:
-		if not s.has("season") and not s.has("pack") and not s.has("collab") and not s.has("team") and not s.has("bp"):
+		if not s.has("season") and not s.has("pack") and not s.has("team") and not s.has("bp"):
 			grid.add_child(_card(s["id"]))
 	grid.add_child(_card(Skins.CUSTOM_ID))
 
@@ -180,7 +180,7 @@ func _ready() -> void:
 	_fill_bought()
 	var wearing := Skins.find(Game.skin_id)
 	var start := 0
-	if wearing.has("pack") or wearing.has("collab") or wearing.has("team") or wearing.has("bp") or (wearing.has("season") and not Skins.season_on_sale(wearing["season"])):
+	if wearing.has("pack") or wearing.has("team") or wearing.has("bp") or (wearing.has("season") and not Skins.season_on_sale(wearing["season"])):
 		start = 3
 	elif wearing.has("season"):
 		start = 1
