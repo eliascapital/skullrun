@@ -89,6 +89,10 @@ const GEM_RESET := 1
 ## Add a new entry with the next number to take skins away again.
 const SKIN_REVOKES := {
 	1: ["team_william", "team_calvin", "team_rosie"],
+	# elias (2026-12-19): the collab code leaked, so the Hallow Heads skins and
+	# the Thanksgiving skins are gone from the game.
+	2: ["turkey", "pilgrim", "pie", "hh_mask", "hh_bonesy", "hh_shade", "hh_stitches", "hh_fang",
+		"hh_wrapz", "hh_rotter", "hh_wick", "hh_plague", "hh_reaper", "hh_voidcrown", "hh_olive"],
 }
 var gems_added := 0  # gems the last finished level put in the bag (for the HUD)
 var rank_gems_added := 0  # how many of those came from its rank
@@ -1119,7 +1123,7 @@ func _starting_stats() -> Dictionary:
 	var packs := 0
 	for id in owned_skins:
 		var s := Skins.find(id)
-		if s.is_empty() or s.has("team") or s.has("collab") or id == "classic":
+		if s.is_empty() or s.has("team") or id == "classic":
 			continue
 		skins += 1
 		if s.has("pack"):
@@ -1438,15 +1442,6 @@ const GEM_CODES := {
 ## The infinite gems code (only its SHA-256 hash): turns infinite gems on.
 const INFINITE_CODE := "946804eb79155fae2e00241884cc2e1f9ad4e0b29cf4a539d977bb38f55dde3e"
 
-## Collab codes (also only SHA-256 hashes): hash -> collab id. A collab code
-## gives every skin: the shop's, the seasonal ones, every pack skin, MAKE YOUR
-## OWN, and that collab's skins (the ones with that "collab" in Skins.SKINS).
-## "hallow" = Hallow Heads, a friend's game that has the same code for its skins.
-const COLLAB_CODES := {
-	"83cd49db0fb0fac6e9b820c1248782d074c43630a8d9ba015302ae2e62cd3739": "hallow",
-}
-
-
 ## Skin codes: each gives one skin that's never for sale (a "team" skin in
 ## Skins.SKINS). Salted SHA-256 hashes only: hash -> skin id.
 const SKIN_SALT := "e8c8b35c786b4e29"
@@ -1483,11 +1478,11 @@ static func _gem_hash(code: String) -> String:
 	return (GEM_SALT + code.strip_edges().to_lower().replace(" ", "")).sha256_text()
 
 
-## True if `code` is any secret code (a level code, a gem code, a collab
+## True if `code` is any secret code (a level code, a gem code, a skin
 ## code or the infinite gems code).
 func is_code(code: String) -> bool:
 	var h := _code_hash(code)
-	return code_time(code) >= 0.0 or GEM_CODES.has(_gem_hash(code)) or COLLAB_CODES.has(h) or is_infinite_code(code) \
+	return code_time(code) >= 0.0 or GEM_CODES.has(_gem_hash(code)) or is_infinite_code(code) \
 		or skin_code(code) != "" or is_ban_code(code) or Chat.is_owner_code(code)
 
 
@@ -1533,27 +1528,6 @@ func try_gem_code(code: String) -> int:
 	gem_bag += int(GEM_CODES[h])
 	save_progress()
 	return int(GEM_CODES[h])
-
-
-## Gives a collab code's skins. Returns how many new skins you got (0 if you
-## had them all already), or -1 if `code` isn't a collab code.
-func try_collab_code(code: String) -> int:
-	var collab: String = COLLAB_CODES.get(_code_hash(code), "")
-	if collab == "":
-		return -1
-	var added := 0
-	for s in Skins.SKINS:
-		if s.get("collab", collab) != collab or s.has("team") or s.has("bp"):
-			continue
-		if not owns_skin(s["id"]):
-			owned_skins.append(s["id"])
-			added += 1
-	# MAKE YOUR OWN too
-	if not owns_skin(Skins.CUSTOM_ID):
-		owned_skins.append(Skins.CUSTOM_ID)
-		added += 1
-	save_progress()
-	return added
 
 
 ## The skin a skin code gives, or "".
