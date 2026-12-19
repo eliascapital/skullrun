@@ -33,7 +33,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
   card counts as one). Skins with a `"season"` go on the SEASONAL tab under that season's
-  heading (`SEASONS`: Christmas, 3 skins). Thanksgiving was taken out for good (elias, 2026-12-19: its skins are gone,
+  heading (`SEASONS`: Christmas, 3 skins; New Year's (`newyear`), 3 skins: Firework, Midnight, Confetti). Thanksgiving was taken out for good (elias, 2026-12-19: its skins are gone,
   `Game.SKIN_REVOKES` 2 takes them from saves; the skull maker keeps the turkey/pilgrim/pie hats).
   When a season is over, set its "on sale" flag in `SEASONS` to false; never delete its skins
   (owners keep them on the BOUGHT tab, which lists every skin you own).

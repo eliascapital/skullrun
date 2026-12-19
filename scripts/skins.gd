@@ -57,6 +57,12 @@ const SKINS := [
 		"bone": Color("c89a6a"), "eye": Color("ffe14d"), "hat": "antlers", "fx": ""},
 	{"id": "snowman", "name": "Snowman", "price": 800, "season": "christmas",
 		"bone": Color("ffffff"), "eye": Color("6ec8ff"), "hat": "snowman", "fx": ""},
+	{"id": "firework", "name": "Firework", "price": 600, "season": "newyear",
+		"bone": Color("e8e4ff"), "eye": Color("ffd166"), "hat": "firework", "fx": ""},
+	{"id": "midnight", "name": "Midnight", "price": 700, "season": "newyear",
+		"bone": Color("c4c8ff"), "eye": Color("4d6bff"), "hat": "clock", "fx": ""},
+	{"id": "confetti", "name": "Confetti", "price": 800, "season": "newyear",
+		"bone": Color("ffffff"), "eye": Color("ff5fa2"), "hat": "confetti", "fx": ""},
 	# the BATTLE PASS: two skins a month, only from that month's free track
 	# (scripts/battle_pass.gd); "bp" = the month. Hats in scripts/season_hats.gd.
 	{"id": "bp_icecube", "name": "Ice Cube", "bp": 1,
@@ -292,6 +298,7 @@ const SKINS := [
 ## players who bought them keep them on the BOUGHT tab).
 const SEASONS := [
 	["christmas", "Christmas", Color("7cff6b"), true],
+	["newyear", "New Year's", Color("ffd166"), true],
 ]
 
 ## The PACKS tab. Opening a pack costs "price" gems and gives one of its skins
@@ -332,13 +339,14 @@ const EYE_COLORS := [
 	Color("2ec4ff"), Color("4d6bff"), Color("c77dff"), Color("ff5fa2"), Color("ffffff"),
 ]
 const HATS := ["", "party", "crown", "tophat", "witch", "horns", "halo", "bow", "beanie", "cap", "stem",
-	"turkey", "pilgrim", "pie", "santa", "antlers", "snowman"]
+	"turkey", "pilgrim", "pie", "santa", "antlers", "snowman", "firework", "clock", "confetti"]
 const HAT_NAMES := {
 	"": "No hat", "party": "Party hat", "crown": "Crown", "tophat": "Top hat",
 	"witch": "Witch hat", "horns": "Horns", "halo": "Halo", "bow": "Bow",
 	"beanie": "Woolly hat", "cap": "Cap", "stem": "Pumpkin stem",
 	"turkey": "Turkey", "pilgrim": "Pilgrim hat", "pie": "Pumpkin pie",
 	"santa": "Santa hat", "antlers": "Antlers", "snowman": "Snowman",
+	"firework": "Firework", "clock": "Midnight clock", "confetti": "Confetti hat",
 }
 const FX := ["", "rainbow", "ghost"]
 const FX_NAMES := {"": "None", "rainbow": "Rainbow", "ghost": "Ghost"}
@@ -638,6 +646,64 @@ static func draw_hat(ci: CanvasItem, c: Vector2, r: float, hat: String, time: fl
 			var red := Color("e0303a")
 			ci.draw_rect(Rect2(c.x - r * 0.7, c.y + r * 0.78, r * 1.4, r * 0.2), red)
 			ci.draw_rect(Rect2(c.x - s * r * 0.45 - r * 0.12, c.y + r * 0.82, r * 0.24, r * 0.3), red.darkened(0.15))
+		"firework":
+			# a rocket standing on the head, and a burst of sparks over it every second
+			var red := Color("e0303a")
+			ci.draw_rect(Rect2(x - r * 0.2, by - r * 0.8, r * 0.4, r * 0.85), red)
+			ci.draw_rect(Rect2(x - r * 0.2, by - r * 0.5, r * 0.4, r * 0.14), Color("ffffff"))
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(x - r * 0.28, by - r * 0.78),
+				Vector2(x + r * 0.28, by - r * 0.78), Vector2(x, by - r * 1.18)]), Color("ffd166"))
+			for s in [-1.0, 1.0]:
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(x + s * r * 0.2, by - r * 0.3),
+					Vector2(x + s * r * 0.42, by + r * 0.05), Vector2(x + s * r * 0.2, by + r * 0.05)]), Color("3a7bd5"))
+			var t := fmod(time, 1.1) / 1.1
+			var hub := Vector2(x, by - r * 1.75)
+			var spark_cols := [Color("ffd166"), Color("ff5fa2"), Color("5ef2c2"), Color("7cff6b")]
+			var col: Color = spark_cols[int(time / 1.1) % spark_cols.size()]
+			var spread := r * (0.15 + t * 0.6)
+			var size := maxf(1.0, r * 0.18 * (1.0 - t * 0.5))
+			var fade := 1.0 - maxf(0.0, t - 0.5) * 2.0
+			for i in 8:
+				var a := TAU * i / 8.0
+				var p := hub + Vector2(cos(a), sin(a)) * spread
+				ci.draw_rect(Rect2(p.x - size * 0.5, p.y - size * 0.5, size, size), Color(col, fade))
+				var q := hub + Vector2(cos(a), sin(a)) * spread * 0.55
+				ci.draw_rect(Rect2(q.x - size * 0.3, q.y - size * 0.3, size * 0.6, size * 0.6), Color(1, 1, 1, fade * 0.8))
+		"clock":
+			# a gold alarm clock: the minute hand sweeps round to midnight
+			var gold := Color("ffc43d")
+			var cc := Vector2(x, by - r * 0.55)
+			for s in [-1.0, 1.0]:
+				ci.draw_circle(cc + Vector2(s * r * 0.42, -r * 0.42), r * 0.18, gold.darkened(0.15))
+				ci.draw_line(cc + Vector2(s * r * 0.3, r * 0.4), cc + Vector2(s * r * 0.42, r * 0.58), gold.darkened(0.3), maxf(1.5, r * 0.1))
+			ci.draw_circle(cc, r * 0.58, gold)
+			ci.draw_circle(cc, r * 0.46, Color("fff8ec"))
+			for i in 4:
+				var a := TAU * i / 4.0
+				var m := cc + Vector2(sin(a), -cos(a)) * r * 0.36
+				ci.draw_rect(Rect2(m.x - r * 0.04, m.y - r * 0.04, r * 0.08, r * 0.08), Color("1d1a26"))
+			var w := maxf(1.2, r * 0.08)
+			ci.draw_line(cc, cc + Vector2(0, -r * 0.24), Color("1d1a26"), w)
+			var ma := fmod(time * 0.6, TAU)
+			ci.draw_line(cc, cc + Vector2(sin(ma), -cos(ma)) * r * 0.36, Color("e0303a"), w)
+		"confetti":
+			# a glittery gold top hat, with confetti falling round the head
+			var gold := Color("ffc43d")
+			ci.draw_rect(Rect2(x - r * 0.8, by - r * 0.08, r * 1.6, r * 0.16), gold.darkened(0.2))
+			ci.draw_rect(Rect2(x - r * 0.46, by - r * 1.02, r * 0.92, r * 0.96), gold)
+			ci.draw_rect(Rect2(x - r * 0.46, by - r * 0.32, r * 0.92, r * 0.16), Color("ff5fa2"))
+			for i in 4:
+				var twinkle := 0.5 + 0.5 * sin(time * 5.0 + i * 1.7)
+				var g := Vector2(x - r * 0.3 + (i % 2) * r * 0.5 + i * r * 0.04, by - r * (0.5 + 0.18 * floorf(i / 2.0)))
+				var gs := r * 0.08 * (0.5 + twinkle)
+				ci.draw_rect(Rect2(g.x - gs * 0.5, g.y - gs * 0.5, gs, gs), Color(1, 1, 1, 0.5 + 0.5 * twinkle))
+			var bits := [Color("ff5fa2"), Color("5ef2c2"), Color("ffd166"), Color("6ec8ff"), Color("7cff6b"), Color("c77dff")]
+			for i in 6:
+				var fall := fmod(time * 0.5 + i * 0.37, 1.0)
+				var px := c.x + (float(i) - 2.5) * r * 0.42 + sin(time * 3.0 + i) * r * 0.1
+				var py := c.y - r * 1.3 + fall * r * 2.4
+				var wide := r * 0.22 * absf(cos(time * 6.0 + i))
+				ci.draw_rect(Rect2(px - wide * 0.5, py - r * 0.06, maxf(1.0, wide), r * 0.12), Color(bits[i], 1.0 - fall * 0.5))
 		"stem":
 			var top := c.y - r * 1.15
 			ci.draw_rect(Rect2(x - r * 0.1, top - r * 0.38, r * 0.22, r * 0.45), Color("5a3a1a"))

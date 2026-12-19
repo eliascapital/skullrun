@@ -519,7 +519,7 @@ FRIENDS chat ([`scripts/level_share.gd`](scripts/level_share.gd)).
 * **Skins**: every gem you carry into an exit portal goes in your gem bag, and the **SHOP**
   on the title screen spends them on skull skins. **Make your own** (500,000 gems) opens the
   skull maker: pick the skull colour, eyes, hat and magic. The **SEASONAL** tab has Christmas
-  skins. The **PACKS** tab sells packs (the Medieval Pack, The Skullsons, the Meme Pack, the Space Pack, the Robot Pack, the Dino Pack and the Video Game Pack) that
+  and New Year's skins (Firework, Midnight and Confetti). The **PACKS** tab sells packs (the Medieval Pack, The Skullsons, the Meme Pack, the Space Pack, the Robot Pack, the Dino Pack and the Video Game Pack) that
   give a random pixel-art skin, each with its own chance (Common to Legendary); a skin you already
   have gives back half the price. Legendary skins have a power with a 15-second cooldown: the
   Dragon breathes fire (**C**, or the fire button on phones) that beats an enemy like a stomp,
