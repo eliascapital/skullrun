@@ -55,7 +55,6 @@ const Charlotte = preload("res://scripts/objects/charlotte.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
 const Griselda = preload("res://scripts/objects/griselda.gd")
-const CollabPicture = preload("res://scripts/objects/collab_picture.gd")
 const VanishBlock = preload("res://scripts/objects/vanish_block.gd")
 const UnicornCage = preload("res://scripts/objects/unicorn_cage.gd")
 const Alexandra = preload("res://scripts/objects/alexandra.gd")
@@ -854,10 +853,6 @@ func _build_objects() -> Vector2:
 					cg.grid = grid
 					objects.add_child(cg)
 					cogs.append(cg)
-				"$":
-					var cpic := CollabPicture.new()
-					cpic.position = center
-					objects.add_child(cpic)
 				_:
 					if c.is_valid_int() and c != "0":
 						var s := HintSign.new()

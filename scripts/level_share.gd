@@ -47,7 +47,7 @@ const KEEP_TOP := 8  # picks kept in share/top
 const FETCH_TIME := 8.0  # seconds to wait for a code's level
 const SHARE_GAP := 20  # seconds between two shares
 const WEEK := 7 * 86400
-const NOT_SHARED := "$&@"  # story-only map characters never travel (the collab picture, Griselda, horde spots)
+const NOT_SHARED := "&@"  # story-only map characters never travel (Griselda, horde spots)
 
 var mine := {}  # level file path -> {code, at, name, level, size}
 var likes := {}  # code -> {friend code: true}: likes on your levels (and, for the owner, everyone's)

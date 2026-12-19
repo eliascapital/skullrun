@@ -33,7 +33,8 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
   card counts as one). Skins with a `"season"` go on the SEASONAL tab under that season's
-  heading (`SEASONS`: Christmas, 3 skins; Thanksgiving is off sale (elias asked to delete it, its skins stay for owners)).
+  heading (`SEASONS`: Christmas, 3 skins). Thanksgiving was taken out for good (elias, 2026-12-19: its skins are gone,
+  `Game.SKIN_REVOKES` 2 takes them from saves; the skull maker keeps the turkey/pilgrim/pie hats).
   When a season is over, set its "on sale" flag in `SEASONS` to false; never delete its skins
   (owners keep them on the BOUGHT tab, which lists every skin you own).
 - **New pack skin:** skins with a `"pack"` (`PACKS`: Medieval Pack, The Skullsons, Meme, Space, Robot, Dino and Video Game Packs) can't be
@@ -87,7 +88,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   Thomas the Train (named after elias's friend Thomas; an original green engine, id `team_tucker` kept so saves still own it), Tim the Frog,
   Jhon the Sniper Guy (Jhon Ransom, testing team), Noah the Beaver and Chance the Dice (in-person advertising); heads of departments get 2 abilities, everyone else 1): never
   for sale and not on the website; each one comes from its own code in `Game.SKIN_CODES` (salted
-  SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab. The collab code must never give them.
+  SHA-256 hashes only, `SKIN_SALT`), then it's on the BOUGHT tab.
   Their `"abilities"` are in `scripts/abilities.gd` (`LIST`: name, how, cooldown, time, key slot;
   keys C / V / B = actions `power`, `power2`, `power3`, gamepad Y / B / LB, touch buttons), done in
   `player.gd` under "Skin abilities" (`_use_ability`), and reach into the level through
@@ -149,7 +150,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   and PLAY / BACK return in `"builder"` mode, which counts like the real level.
 - **New map character:** add it to `LevelData.KNOWN_CHARS` and the level editor's palette too (`TABS` in
   `scripts/ui/editor_icons.gd`, with a picture in `draw_object` or `draw_cell`, and its
-  `offset`/`bounds` if it isn't one tile big). Story-only characters (`$`, `&`, `q`, `r`, `@`) stay out.
+  `offset`/`bounds` if it isn't one tile big). Story-only characters (`&`, `q`, `r`, `@`) stay out.
 - **THE HORDE:** new kinds of horde enemies go in `KINDS` in `scripts/horde.gd` (skeletons,
   zombies from wave 2, gremlins from wave 3); mention them in the `#horde` section of the website.
 - **New world/theme:** consider adding a screenshot to the gallery (`website/img/<name>.webp`,
@@ -195,13 +196,8 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   save's gem bag once (and turns infinite gems off; bought skins are kept). The level menu's SCORES: REAL / CODE button
   (only there once a code was used) flips `Game.show_code_scores`; `Game.shown_best(i)` picks. `Game.CODES` holds only SHA-256 hashes of the codes. **Never write a code itself
   anywhere on GitHub** (code, comments, docs, commit messages, PRs): the owner keeps them secret.
-- Collab with a friend's game, Hallow Heads: `Game.COLLAB_CODES` (hash → collab id, like the other
-  codes) gives every skin (shop, seasonal, every pack skin, MAKE YOUR OWN) plus the skins with that `"collab"` in
-  `SKINS` (12 Hallow Heads heads, redrawn as skulls with `hh_*` hats in `_draw_hallow_back/front`).
-  Collab skins are never for sale: they're only on the BOUGHT tab. The code is on a page whose
-  address is split between the two games: `$` (`collab_picture.gd`) shows the left half of the
-  diamond picture (`assets/collab_diamond_left.png`) and the first half of the address; Hallow
-  Heads shows the rest. Level 50 hides it at the top of invisible stairs (`*`: solid, never drawn).
+- No collab codes: the Hallow Heads collab code leaked, so elias had it, its 12 Hallow Heads skins and level 50's
+  collab picture (`$`) and invisible stairs taken out (2026-12-19; `SKIN_REVOKES` 2 takes the skins from saves).
 - Skins (`scripts/skins.gd`, shop in `scripts/ui/shop.gd`, title screen → SHOP; tabs SKINS,
   SEASONAL, PACKS, BOUGHT): gems carried
   into the exit portal go in `Game.gem_bag` (`complete_level`). `Skins.draw_skin(ci, c, r, skin, time, look)`
@@ -240,7 +236,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   day, `STAR_DAY_BONUS` for the day's first; `Game.stars_added` for the HUD's "Pass stars" row), daily spin, HORDE waves,
   IRON HEART bosses, race stages. `TIERS` (20, `STARS_PER_TIER` 75): 850 gems, a free skin pack, a free pet pack, and
   the month's two skins (`MONTHS[m]` "mid" at tier 10, "top" at 20). Month skins are in `SKINS` with `"bp"`: the month;
-  never for sale, collab codes don't give them, they come back the same month next year. Their hats start with `bp_`
+  never for sale, they come back the same month next year. Their hats start with `bp_`
   and are drawn in `scripts/season_hats.gd` (not in the skull maker's `HATS`). Saved: `bp_season`, `bp_stars`,
   `bp_claimed`, `bp_runs` in `[progress]`. Achievements `pass_5/10/20` count `stats["bp_tier"]` (best tier in a month).
   Website: `website/img/battle_pass.webp` (every month's pair, 900 wide) in `#skins`.
