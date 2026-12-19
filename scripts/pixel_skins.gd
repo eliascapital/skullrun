@@ -41,6 +41,15 @@ static func top(skin: Dictionary) -> float:
 	return (0.5 - min_y) / GRID
 
 
+## Every way a skull looks about in the shop (one per painting kept in the cache).
+const LOOKS := [-0.7, -0.3, 0.3, 0.7]
+
+
+## Paints a skin looking `look` ahead of time (painting is slow), so it's ready to draw.
+static func warm(skin: Dictionary, look: float) -> void:
+	_runs(skin, look, Color(0, 0, 0, 0))
+
+
 static func _runs(skin: Dictionary, look: float, eye: Color) -> Array:
 	var step := clampi(roundi(look * 1.4), -1, 1)
 	var face := -1 if look < -0.05 else 1

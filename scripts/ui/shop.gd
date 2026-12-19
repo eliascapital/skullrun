@@ -29,6 +29,10 @@ const COLUMNS := 6
 const CARD := Vector2(136, 132)
 const TILE := Vector2(96, 98)  # a skin inside a pack
 const SHAKE_TIME := 1.3  # how long a pack shakes before it opens
+## Skull pictures are redrawn this often (their looking about is slow, so 30 a second is
+## plenty), and only the ones you can see: redrawing every card every frame made the
+## shop so slow on the website that the music crackled.
+const REDRAW_GAP := 1.0 / 30.0
 
 var _cards: Array = []  # skin card Buttons (meta "skin" = id, "tile" = a skin in a pack)
 var _bag_label: Label
@@ -40,7 +44,10 @@ var _bought_grid: GridContainer
 var _pack_buttons := {}  # pack id -> its OPEN button
 var _back: Button
 var _time := 0.0
-var _pics: Array = []  # skull pictures, redrawn every frame
+var _pics: Array = []  # skull pictures, redrawn while they're on screen
+var _redraw_t := 0.0
+var _scroll: ScrollContainer
+var _warm: Array = []  # [pack skin, look] pixel paintings not made yet
 var _pet_cards: Array = []  # pet card Buttons (meta "pet" = id, "" = no pet)
 var _pet_id := ""  # the pet the pet window is showing
 
@@ -105,6 +112,7 @@ func _ready() -> void:
 	box.add_child(_hint)
 
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
@@ -186,12 +194,28 @@ func _ready() -> void:
 		start = 1
 	_set_tab(start, false)
 	_focus_skin(Game.skin_id)
+	for skin in Skins.SKINS:
+		if skin.has("art"):
+			for look in Skins.PixelSkins.LOOKS:
+				_warm.append([skin, look])
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	for p in _pics:
-		if is_instance_valid(p) and p.is_visible_in_tree():
+	# Paint one pack skin's pixel art a frame ahead of time, so opening a tab
+	# doesn't paint a whole page of them at once.
+	if not _warm.is_empty():
+		var w: Array = _warm.pop_back()
+		Skins.PixelSkins.warm(w[0], w[1])
+	_redraw_t += delta
+	if _redraw_t >= REDRAW_GAP:
+		_redraw_t = fmod(_redraw_t, REDRAW_GAP)
+		var view := _scroll.get_global_rect()
+		for p in _pics:
+			if not is_instance_valid(p) or not p.is_visible_in_tree():
+				continue
+			if _scroll.is_ancestor_of(p) and not view.intersects(p.get_global_rect()):
+				continue  # scrolled out of sight
 			p.queue_redraw()
 	if _pack_layer.visible:
 		_pull_t += delta
