@@ -174,7 +174,7 @@ code (`scripts/sfx.gd`, `Sfx.play("name", pitch)`). Music is the exception: elia
 (`BOSS_TRACKS`, matched by the bar's name: Mortis, Alethea, Jett; a new boss track goes there).
 Tracks cross-fade and carry on where they stopped. The music players use `PLAYBACK_TYPE_STREAM`: Godot 4.3's web default ("sample") unpacks a whole
 track into browser memory (~70 MB a track, plus ~70 MB of JS heap), which crashed Chrome ("Aw, Snap!"); keep long sounds streamed. Pause menu → MUSIC: ON/OFF (`Game.music_on`, saved). Autoloads: `Config` (colours, themes,
-title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat), `Ideas`, `Clans`, `Share`, `Daily`.
+title text), `Game` (level list, save file, scene changes, input map, phone zoom), `Sfx`, `Music`, `Net` (multiplayer), `Chat` (FRIENDS chat), `Ideas`, `Clans`, `Share`, `Daily`, `Admin`.
 
 - `scripts/level.gd` builds a level from its text file: `level_data.gd` parses it (blocks
   are placed left to right, bottom-aligned, min height 20), `tile_chunk.gd` draws tiles in
@@ -252,7 +252,7 @@ title text), `Game` (level list, save file, scene changes, input map, phone zoom
   turns. The pack slice is `open_pack(id, true)` (free; a skin you own gives half back). The owner said
   "don't make it too OP": it averages ~45 gems a day (less than one S rank), so keep prizes small.
 - Save file: `user://skullrun_save.cfg` — `[progress]` (unlocked, best times/gems, code_best,
-  seen_intro, gem_bag, owned_skins, used_gem_codes, horde_best, speed_best, last_spin, got_pets, active_pets, dead_pets, pet_army,
+  seen_intro, gem_bag, owned_skins, used_gem_codes, admin_gifts, horde_best, speed_best, last_spin, got_pets, active_pets, dead_pets, pet_army,
   stats, achievements) and `[settings]` (touch_layout, show_code_scores, skin, custom_skin, username, pet, music_on). `Game.save_progress()` writes both.
 
 ### Player numbers (1 tile = 32 px)
@@ -850,6 +850,21 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
 - Like chat, anyone can fake messages on a public server (an edited game could post a fake clan); the cap limits it.
 - Testing: the local aedes broker (see MULTIPLAYER), `Chat.brokers = [...]; Chat.restart()`, a different
   `XDG_DATA_HOME` per instance; publish fake members with `Chat._publish(Chat.TOPIC_ROOT + "clans/m/<code>", ...)`.
+
+### ADMIN (title screen, top right under CLANS, a narrow button; only on the owner's device)
+- elias: "see everyone who is online and give them things". `Admin` autoload (`scripts/admin.gd`), screen
+  `scenes/admin.tscn` (`scripts/ui/admin_menu.gd`), the owner's lists in `user://skullrun_admin.cfg`. Rides on `Chat`'s
+  MQTT connection (`Chat._start` adds `Admin.topics()`, `_on_message` hands `admin/...` to `Admin.on_message`, `_on_ready`
+  → `Admin.on_ready`).
+- Who's online: while the screen is open it sends a signed `admin/ping` every `PING_GAP` (15 s); every game answers on
+  `admin/here/<code>` (not retained, at most every `ANSWER_GAP`, also once on connect) with name, skin, `where_now()`,
+  gems and clan RSA-locked with the owner's PUBLIC key (like IDEAS), so only the owner can read who's playing. Online =
+  answered within `ONLINE_FOR` (40 s); RECENT keeps players seen in the last `SEEN_DAYS`.
+- Gifts (`Admin.give(codes, kind, what, n)`): "gems", "skin", "pack" (free open), "petpack", "pet" (activated). Each is
+  signed (`_gift_text`) and kept retained on `admin/gift/<code>` (last `KEEP_GIFTS`, re-sent on connect), so offline
+  players get it later (within `MAX_AGE` 30 days). Given ids go in `Game.admin_gifts` (main save) so each is given once;
+  a banner says what came. Targets: the picked player, EVERYONE ONLINE, MY CLAN (`Clans.my_board()` members); the
+  two big ones ask "SURE?" once. Team skins and admin-only pets can't be given (`gift_blocker`: they stay with codes).
 
 ### LEVEL SHARE (title screen → CREATE → SHARE / LEVEL SHARE)
 - `Share` autoload (`scripts/level_share.gd`), screen `scenes/level_share.tscn` (`scripts/ui/level_share_menu.gd`),

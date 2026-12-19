@@ -116,6 +116,7 @@ func _start() -> void:
 	topics.append_array(Clans.topics())  # and so do CLANS
 	topics.append_array(Share.topics(is_owner()))  # and so does LEVEL SHARE
 	topics.append_array(Daily.topics())  # and so do the DAILY CHALLENGE boards
+	topics.append_array(Admin.topics(is_owner()))  # and so does ADMIN (who's online, gifts)
 	for url in brokers:
 		var c := Client.new(str(url), topics)
 		c.on_message = _on_message
@@ -404,6 +405,7 @@ func _on_ready(c: Client) -> void:
 	Clans.on_ready(c)
 	Share.on_ready(c)
 	Daily.on_ready(c)
+	Admin.on_ready(c)
 
 
 # ---------------------------------------------------------------------
@@ -432,6 +434,9 @@ func _on_message(topic: String, payload: PackedByteArray) -> void:
 		return
 	if rel.begins_with("share/"):
 		Share.on_message(rel, d)
+		return
+	if rel.begins_with("admin/"):
+		Admin.on_message(rel, d)
 		return
 	var parts := rel.split("/")
 	if parts.size() != 3 or parts[0] != "u" or parts[1] != my_code:

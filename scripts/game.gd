@@ -21,6 +21,7 @@ const FRIENDS_SCENE := "res://scenes/friends.tscn"
 const IDEAS_SCENE := "res://scenes/ideas.tscn"
 const CLANS_SCENE := "res://scenes/clans.tscn"
 const LEVEL_SHARE_SCENE := "res://scenes/level_share.tscn"
+const ADMIN_SCENE := "res://scenes/admin.tscn"
 const Achievements = preload("res://scripts/achievements.gd")
 const BattlePass = preload("res://scripts/battle_pass.gd")
 const BATTLE_PASS_SCENE := "res://scenes/battle_pass.tscn"
@@ -79,6 +80,7 @@ var owned_skins: Array = ["classic"]
 var skin_id := "classic"
 var custom_skin := Skins.DEFAULT_CUSTOM.duplicate()
 var used_gem_codes: Array = []  # hashes of the gem codes this save has used
+var admin_gifts: Array = []  # ids of the owner's gifts this save got (scripts/admin.gd), so each is given once
 var infinite_gems := false  # the infinite gems code was used
 ## Bump this to empty every save's gem bag once (and turn infinite gems off).
 const GEM_RESET := 1
@@ -730,6 +732,11 @@ func goto_friends() -> void:
 func goto_clans() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(CLANS_SCENE)
+
+
+func goto_admin() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(ADMIN_SCENE)
 
 
 func goto_ideas() -> void:
@@ -1600,6 +1607,7 @@ func save_progress() -> void:
 	cfg.set_value("progress", "gem_bag", gem_bag)
 	cfg.set_value("progress", "owned_skins", owned_skins)
 	cfg.set_value("progress", "used_gem_codes", used_gem_codes)
+	cfg.set_value("progress", "admin_gifts", admin_gifts)
 	cfg.set_value("progress", "horde_best", horde_best)
 	cfg.set_value("progress", "iron_best", iron_best)
 	cfg.set_value("progress", "speed_best", speed_best)
@@ -1661,6 +1669,8 @@ func load_progress() -> void:
 				owned_skins.append(str(id))
 	var used = cfg.get_value("progress", "used_gem_codes", [])
 	used_gem_codes = used if typeof(used) == TYPE_ARRAY else []
+	var gifts = cfg.get_value("progress", "admin_gifts", [])
+	admin_gifts = gifts if typeof(gifts) == TYPE_ARRAY else []
 	horde_best = maxi(int(cfg.get_value("progress", "horde_best", 0)), 0)
 	var iron = cfg.get_value("progress", "iron_best", {})
 	iron_best = iron if typeof(iron) == TYPE_DICTIONARY else {}

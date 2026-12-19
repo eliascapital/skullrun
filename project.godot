@@ -32,6 +32,7 @@ Ideas="*res://scripts/ideas.gd"
 Clans="*res://scripts/clans.gd"
 Share="*res://scripts/level_share.gd"
 Daily="*res://scripts/daily.gd"
+Admin="*res://scripts/admin.gd"
 
 [display]
 
