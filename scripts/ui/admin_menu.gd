@@ -4,6 +4,8 @@ extends Control
 ## (scripts/admin.gd sends and receives). Left: ONLINE NOW / RECENT players (tap one
 ## to pick them). Right: what to give (gems, a skin, a pack, the pet pack, a pet),
 ## then who gets it: the picked player, everyone online, or everyone in your clan.
+## CLAN POINTS adds to a clan's score on the clan board this week (the picked
+## player's clan or yours); TAKE BACK GEMS undoes every gem gift sent to them.
 
 const UI = preload("res://scripts/ui/ui.gd")
 const MenuBackground = preload("res://scripts/ui/menu_background.gd")
@@ -11,7 +13,9 @@ const Skins = preload("res://scripts/skins.gd")
 const Pets = preload("res://scripts/pets.gd")
 
 const GEM_PRESETS := [100, 1000, 10000, 100000, 1000000]
-const KIND_NAMES := {"gems": "GEMS", "skin": "SKIN", "pack": "PACK", "petpack": "PET PACK", "pet": "PET"}
+const PANEL_KINDS := ["gems", "skin", "pack", "petpack", "pet", "clanpts", "undo"]
+const KIND_NAMES := {"gems": "GEMS", "skin": "SKIN", "pack": "PACK", "petpack": "PET PACK", "pet": "PET",
+	"clanpts": "CLAN POINTS", "undo": "TAKE BACK GEMS"}
 
 var _tab := "online"  # "online" or "recent"
 var _picked := ""  # the picked player's friend code
@@ -23,7 +27,7 @@ var _sure := ""  # "online" / "clan": the big buttons ask "SURE?" once
 var _status: Label
 var _tabs: HBoxContainer
 var _list: VBoxContainer
-var _kinds: HBoxContainer
+var _kinds: HFlowContainer
 var _choices: HFlowContainer
 var _amount: LineEdit
 var _summary: Label
@@ -106,11 +110,12 @@ func _build() -> void:
 	rbox.add_theme_constant_override("separation", 6)
 	right.add_child(rbox)
 	rbox.add_child(UI.make_label("GIVE", 20, Config.COLOR_GOLD, HORIZONTAL_ALIGNMENT_LEFT))
-	_kinds = HBoxContainer.new()
-	_kinds.add_theme_constant_override("separation", 5)
+	_kinds = HFlowContainer.new()
+	_kinds.add_theme_constant_override("h_separation", 5)
+	_kinds.add_theme_constant_override("v_separation", 5)
 	rbox.add_child(_kinds)
 	var s := ScrollContainer.new()
-	s.custom_minimum_size = Vector2(0, 142)
+	s.custom_minimum_size = Vector2(0, 104)
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	rbox.add_child(s)
@@ -279,13 +284,19 @@ static func _ago(at: int) -> String:
 func _fill_choices() -> void:
 	for c in _kinds.get_children():
 		c.queue_free()
-	for k in Admin.KINDS:
+	for k in PANEL_KINDS:
 		_kinds.add_child(_small(KIND_NAMES[k], _set_kind.bind(k), _kind == k))
 	for c in _choices.get_children():
 		c.queue_free()
 	_amount = null
 	match _kind:
-		"gems":
+		"gems", "clanpts":
+			if _kind == "clanpts":
+				var how := UI.make_label("Points for the clan board this week (they count for next week's crown too).",
+					13, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+				how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				how.custom_minimum_size = Vector2(420, 0)
+				_choices.add_child(how)
 			for n in GEM_PRESETS:
 				_choices.add_child(_small(Skins.format_gems(n), _set_gems.bind(n), _gems == n, Config.COLOR_GEM))
 			_amount = LineEdit.new()
@@ -318,6 +329,12 @@ func _fill_choices() -> void:
 				_choices.add_child(_small(p["name"], _set_what.bind(p["id"]), _what == p["id"], p["color"]))
 		"petpack":
 			_choices.add_child(UI.make_label("Opens a free Pet Pack for them.", 14, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+		"undo":
+			var how := UI.make_label("Takes back every gem gift you gave them. If a gift hasn't reached them yet, it never will.",
+				13, Config.COLOR_MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+			how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			how.custom_minimum_size = Vector2(420, 0)
+			_choices.add_child(how)
 		"pet":
 			for p in Pets.PETS:
 				if Admin.gift_blocker("pet", p["id"], 1) == "":
@@ -345,38 +362,64 @@ func _set_what(id: String) -> void:
 
 
 func _blocker() -> String:
+	if _kind == "undo":
+		return ""
+	if _kind == "clanpts":
+		return "" if _gems > 0 else "Pick how many points."
 	return Admin.gift_blocker(_kind, _what, _gems if _kind == "gems" else 1)
 
 
 func _gift() -> String:
+	if _kind == "clanpts":
+		return "%s clan points" % Skins.format_gems(_gems)
 	return Admin.gift_name(_kind, _what, _gems)
+
+
+## The picked player's clan code ("" if none).
+func _picked_clan() -> String:
+	return str(Admin.seen.get(_picked, {}).get("clan_id", ""))
 
 
 func _refresh_targets() -> void:
 	if _summary == null:
 		return
 	var why := _blocker()
-	_summary.text = why if why != "" else "Give %s to:" % _gift()
+	if why != "":
+		_summary.text = why
+	elif _kind == "undo":
+		_summary.text = "Take back gem gifts from:"
+	elif _kind == "clanpts":
+		_summary.text = "Add %s to the score of:" % _gift()
+	else:
+		_summary.text = "Give %s to:" % _gift()
 	_summary.add_theme_color_override("font_color", Config.COLOR_MUTED if why != "" else Config.COLOR_BONE)
 	var name := ""
 	if Admin.seen.has(_picked):
 		name = str(Admin.seen[_picked]["name"])
 	_to_player.text = "PICK A PLAYER ON THE LEFT" if name == "" else name.to_upper()
 	_to_player.disabled = name == "" or why != ""
+	if _kind == "clanpts" and name != "":
+		var pc := str(Admin.seen[_picked].get("clan", ""))
+		_to_player.text = ("%s'S CLAN: %s" % [name, pc]).to_upper() if _picked_clan() != "" else "%s ISN'T IN A CLAN" % name.to_upper()
+		_to_player.disabled = _picked_clan() == "" or why != ""
 	var online := Admin.online_codes().size()
 	_to_online.text = "SURE? EVERYONE ONLINE (%d)" % online if _sure == "online" else "EVERYONE ONLINE (%d)" % online
-	_to_online.disabled = online == 0 or why != ""
+	_to_online.disabled = online == 0 or why != "" or _kind == "clanpts"
 	var clan := Admin.clan_codes()
 	if Clans.in_clan():
 		var c := "MY CLAN: %s (%d)" % [Clans.clan_name(Clans.clan["n"]).to_upper(), clan.size()]
 		_to_clan.text = "SURE? " + c if _sure == "clan" else c
 	else:
 		_to_clan.text = "MY CLAN (you're not in one)"
-	_to_clan.disabled = clan.is_empty() or why != ""
+	_to_clan.disabled = (clan.is_empty() and _kind != "clanpts") or not Clans.in_clan() and _kind == "clanpts" or why != ""
 
 
 func _give_player() -> void:
-	_send([_picked], str(Admin.seen.get(_picked, {}).get("name", "them")))
+	var name := str(Admin.seen.get(_picked, {}).get("name", "them"))
+	if _kind == "clanpts":
+		_send_points([_picked_clan()], "%s's clan" % name)
+		return
+	_send([_picked], name)
 
 
 func _give_group(group: String) -> void:
@@ -388,14 +431,32 @@ func _give_group(group: String) -> void:
 	if group == "online":
 		var codes := Admin.online_codes()
 		_send(codes, "%d players online" % codes.size())
+	elif _kind == "clanpts":
+		_send_points([Clans.clan["id"]], "your clan")
 	else:
 		var codes := Admin.clan_codes()
 		_send(codes, "%d players in your clan" % codes.size())
 
 
+func _send_points(ids: Array, who: String) -> void:
+	var why := Admin.give_clan_points(ids, _gems)
+	_say(why, "Added %s to %s's score!" % [_gift(), who])
+
+
 func _send(codes: Array, who: String) -> void:
+	if _kind == "undo":
+		var r = Admin.undo_gems(codes)
+		if typeof(r) == TYPE_STRING:
+			_say(r, "")
+		else:
+			_say("", "Took back %s gems from %d player%s." % [Skins.format_gems(r[1]), r[0], "" if r[0] == 1 else "s"])
+		return
 	var why := Admin.give(codes, _kind, _what, _gems)
-	_note.text = why if why != "" else "Sent %s to %s! Players who are offline get it next time they play." % [_gift(), who]
+	_say(why, "Sent %s to %s! Players who are offline get it next time they play." % [_gift(), who])
+
+
+func _say(why: String, done: String) -> void:
+	_note.text = why if why != "" else done
 	_note.add_theme_color_override("font_color", Config.COLOR_ACCENT if why != "" else Config.COLOR_GEM)
 	if why == "":
 		Sfx.play("gem")

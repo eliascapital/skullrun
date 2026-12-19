@@ -20,8 +20,15 @@ extends Node
 ##                           save (`Game.admin_gifts`) so it's only given once.
 ##
 ## Gifts: "gems" (n gems), "skin" (skin id w), "pack" (opens skin pack w for free),
-## "petpack" (opens the pet pack for free), "pet" (pet id w, activated). Team skins
-## and the admin-only pets can't be given: they stay with the team's codes.
+## "petpack" (opens the pet pack for free), "pet" (pet id w, activated), and "undo"
+## (takes back gem gift w's n gems; if that gift hasn't arrived yet, it never will).
+## Team skins and the admin-only pets can't be given: they stay with the team's codes.
+##
+## CLAN POINTS (elias: "give gems to the clan so we're first on the leader board"):
+## the owner's bonus points for a clan this week, signed and retained on
+## clans/bonus/<clan code>; every game's clan board adds them (Clans.bonus_points),
+## past the per-player cap. They count for the week they're given in (and so for
+## next week's crown), like points from playing.
 
 const Skins = preload("res://scripts/skins.gd")
 const Pets = preload("res://scripts/pets.gd")
@@ -38,10 +45,12 @@ const SEEN_DAYS := 14  # ... for this many days
 const KEEP_GIFTS := 20  # gifts kept in each player's retained message
 const MAX_AGE := 30 * 86400  # older gifts are ignored
 const MAX_GEMS := 100000000  # one gift's most gems
-const KINDS := ["gems", "skin", "pack", "petpack", "pet"]
+const KINDS := ["gems", "skin", "pack", "petpack", "pet", "undo"]  # what a player's game accepts
+const MAX_CLAN_POINTS := 100000000
 
 var seen := {}  # owner: friend code -> {name, skin, where, gems, clan, at}
 var sent := {}  # owner: friend code -> [gifts]
+var clan_bonus := {}  # owner: clan code -> {wk, pts, sig}
 var viewing := false  # the ADMIN screen is open (it pings)
 
 var _ping_wait := 0.0
@@ -91,6 +100,9 @@ func on_ready(client) -> void:
 	if Chat.is_owner():
 		for code in sent:
 			client.publish(topic_gift(code), _gifts_payload(code), true)
+		for id in clan_bonus:
+			if int(clan_bonus[id]["wk"]) >= Clans.week_now() - 1:
+				client.publish(_topic_bonus(id), JSON.stringify(clan_bonus[id]).to_utf8_buffer(), true)
 
 
 func on_message(rel: String, d: Dictionary) -> void:
@@ -287,6 +299,8 @@ static func gift_blocker(kind: String, what: String, n: int) -> String:
 			return "" if not Skins.find_pack(what).is_empty() else "Pick a pack."
 		"petpack":
 			return ""
+		"undo":
+			return "" if n > 0 and what != "" else "?"
 		"pet":
 			var p := Pets.find(what)
 			if p.is_empty():
@@ -364,7 +378,7 @@ func _on_gifts(d: Dictionary) -> void:
 		if not Chat._verify(_gift_text(Chat.my_code, g), str(m.get("sig", ""))):
 			continue
 		Game.admin_gifts.append(g["id"])
-		var text := _apply(g)
+		var text := _undo(g) if g["k"] == "undo" else _apply(g)
 		if text != "":
 			got.append(text)
 	if got.is_empty():
@@ -375,7 +389,18 @@ func _on_gifts(d: Dictionary) -> void:
 	Sfx.play("gem")
 	if Chat._banner:
 		for text in got.slice(-3):
-			Chat._banner.show_message("A GIFT FROM THE OWNER!", text, "owner", "")
+			var took: bool = text.begins_with("The owner took back")
+			Chat._banner.show_message("GEMS TAKEN BACK" if took else "A GIFT FROM THE OWNER!", text, "owner", "")
+
+
+## Takes back a gem gift: its gems if it came, or stops it coming.
+func _undo(g: Dictionary) -> String:
+	var n := clampi(int(g["n"]), 0, MAX_GEMS)
+	if g["w"] in Game.admin_gifts:
+		Game.gem_bag = maxi(Game.gem_bag - n, 0)
+		return "The owner took back %s gems." % Skins.format_gems(n)
+	Game.admin_gifts.append(g["w"])  # it never came: now it never will
+	return ""
 
 
 ## Gives a (checked) gift. Returns what you got, for the banner, or "".
@@ -420,6 +445,71 @@ func _apply(g: Dictionary) -> String:
 	return ""
 
 
+## The owner takes back every gem gift sent to these players (that isn't taken
+## back already). Returns [players, gems] taken back, or a String saying why not.
+func undo_gems(codes: Array) -> Variant:
+	if not Chat.is_owner():
+		return "Only the owner can do that."
+	if not Chat.online():
+		return "Not connected yet. Try again in a moment!"
+	var ts := _now()
+	var who := 0
+	var total := 0
+	for code in codes:
+		var undos := []
+		for g in sent.get(code, []):
+			if g["k"] == "gems" and not g.get("undone", false):
+				g["undone"] = true
+				var u := {"id": Chat._new_id(), "ts": ts, "k": "undo", "w": g["id"], "n": int(g["n"])}
+				u["sig"] = Chat._sign(_gift_text(code, u))
+				undos.append(u)
+				total += int(g["n"])
+		if undos.is_empty():
+			continue
+		who += 1
+		var list: Array = sent[code]
+		list.append_array(undos)
+		while list.size() > KEEP_GIFTS:
+			list.pop_front()
+		Chat._publish(topic_gift(code), _gifts_payload(code), true)
+	_save()
+	if who == 0:
+		return "No gem gifts to take back from them."
+	return [who, total]
+
+
+# ---------------------------------------------------------------------
+#  Clan points
+# ---------------------------------------------------------------------
+func _topic_bonus(id: String) -> String:
+	return Chat.TOPIC_ROOT + "clans/bonus/" + id
+
+
+## The owner adds points to clans' scores this week. Returns "" or why not.
+func give_clan_points(ids: Array, n: int) -> String:
+	if not Chat.is_owner():
+		return "Only the owner can do that."
+	if n <= 0 or n > MAX_CLAN_POINTS:
+		return "Pick how many points."
+	if ids.is_empty():
+		return "No clan to give them to!"
+	if not Chat.online():
+		return "Not connected yet. Try again in a moment!"
+	var wk := Clans.week_now()
+	for id in ids:
+		if not Clans.valid_code(str(id)):
+			continue
+		var b: Dictionary = clan_bonus.get(id, {})
+		var p := int(b.get("pts", 0)) if int(b.get("wk", -1)) == wk else 0
+		p = mini(p + n, MAX_CLAN_POINTS)
+		var msg := {"v": 1, "wk": wk, "pts": p, "sig": Chat._sign(Clans.bonus_text(id, wk, p))}
+		clan_bonus[id] = msg
+		Chat._publish(_topic_bonus(id), JSON.stringify(msg).to_utf8_buffer(), true)
+		Clans.on_message("clans/bonus/" + id, msg)
+	_save()
+	return ""
+
+
 ## Gifts sent to one player (owner), newest last.
 func gifts_to(code: String) -> Array:
 	return sent.get(code, [])
@@ -429,11 +519,12 @@ func gifts_to(code: String) -> Array:
 #  Saving (the owner's lists; given gift ids are in the main save)
 # ---------------------------------------------------------------------
 func _save() -> void:
-	if seen.is_empty() and sent.is_empty():
+	if seen.is_empty() and sent.is_empty() and clan_bonus.is_empty():
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("owner", "seen", seen)
 	cfg.set_value("owner", "sent", sent)
+	cfg.set_value("owner", "clan_bonus", clan_bonus)
 	cfg.save(SAVE_PATH)
 
 
@@ -443,3 +534,4 @@ func _load() -> void:
 		return
 	seen = Chat._dict(cfg.get_value("owner", "seen", {}))
 	sent = Chat._dict(cfg.get_value("owner", "sent", {}))
+	clan_bonus = Chat._dict(cfg.get_value("owner", "clan_bonus", {}))

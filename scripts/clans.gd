@@ -52,6 +52,7 @@ var pts := 0  # your points this week
 var prev := 0  # your points last week
 var members := {}  # friend code -> {name, clan, n, c, i, by, wk, pts, prev} (you too)
 var told_crown := 0  # the last week "YOUR CLAN WON!" was shown
+var bonus := {}  # clan code -> {wk, pts}: the owner's bonus points (ADMIN, signed, on clans/bonus/<code>)
 
 
 func _ready() -> void:
@@ -90,7 +91,7 @@ func in_clan() -> bool:
 
 
 func topics() -> Array:
-	return [Chat.TOPIC_ROOT + "clans/m/+"]
+	return [Chat.TOPIC_ROOT + "clans/m/+", Chat.TOPIC_ROOT + "clans/bonus/+"]
 
 
 ## A new week: this week's points become last week's.
@@ -202,7 +203,38 @@ func on_ready(client) -> void:
 		_publish_me(client)
 
 
+## What the owner signs for a clan's bonus points (scripts/admin.gd sends it).
+static func bonus_text(id: String, wk: int, p: int) -> String:
+	return "cbonus|%s|%d|%d" % [id, wk, p]
+
+
+func _on_bonus(id: String, d: Dictionary) -> void:
+	var wk := int(d.get("wk", 0))
+	var p := int(d.get("pts", 0))
+	if not valid_code(id) or p < 0 or wk < week_now() - 1 or wk > week_now() + 1:
+		return
+	if not Chat._verify(bonus_text(id, wk, p), str(d.get("sig", ""))):
+		return
+	bonus[id] = {"wk": wk, "pts": p}
+	_changed_soon()
+
+
+## The owner's bonus for a clan [this week, last week].
+func bonus_points(id: String, now: int) -> Array:
+	var b: Dictionary = bonus.get(id, {})
+	if b.is_empty():
+		return [0, 0]
+	if int(b["wk"]) == now:
+		return [int(b["pts"]), 0]
+	if int(b["wk"]) == now - 1:
+		return [0, int(b["pts"])]
+	return [0, 0]
+
+
 func on_message(rel: String, d: Dictionary) -> void:
+	if rel.begins_with("clans/bonus/"):
+		_on_bonus(rel.substr(12), d)
+		return
 	if not rel.begins_with("clans/m/"):
 		return
 	var from := rel.substr(8)
@@ -290,6 +322,10 @@ func board() -> Array:
 	var out := clans.values()
 	for b in out:
 		b["name"] = clan_name(b["n"])
+		var extra := bonus_points(b["id"], now)  # the owner's bonus (ADMIN)
+		b["bonus"] = extra[0]
+		b["week"] += extra[0]
+		b["last"] += extra[1]
 		b["members"].sort_custom(func(x, y): return x["week"] > y["week"] if x["week"] != y["week"] else x["name"] < y["name"])
 	out.sort_custom(func(x, y): return x["week"] > y["week"] if x["week"] != y["week"] else x["id"] < y["id"])
 	return out
@@ -462,6 +498,7 @@ func _save() -> void:
 	cfg.set_value("clan", "pts", pts)
 	cfg.set_value("clan", "prev", prev)
 	cfg.set_value("clan", "told_crown", told_crown)
+	cfg.set_value("clan", "bonus", bonus)
 	cfg.set_value("clan", "members", members)  # so the board shows before a server answers
 	cfg.save(SAVE_PATH)
 
@@ -476,6 +513,7 @@ func _load() -> void:
 	pts = int(cfg.get_value("clan", "pts", 0))
 	prev = int(cfg.get_value("clan", "prev", 0))
 	told_crown = int(cfg.get_value("clan", "told_crown", 0))
+	bonus = Chat._dict(cfg.get_value("clan", "bonus", {}))
 	members = {}
 	var m = cfg.get_value("clan", "members", {})
 	if typeof(m) == TYPE_DICTIONARY:

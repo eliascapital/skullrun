@@ -865,6 +865,10 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   players get it later (within `MAX_AGE` 30 days). Given ids go in `Game.admin_gifts` (main save) so each is given once;
   a banner says what came. Targets: the picked player, EVERYONE ONLINE, MY CLAN (`Clans.my_board()` members); the
   two big ones ask "SURE?" once. Team skins and admin-only pets can't be given (`gift_blocker`: they stay with codes).
+- TAKE BACK GEMS (`Admin.undo_gems(codes)`): an "undo" gift per gem gift not yet undone (`w` = its id): takes its gems
+  back (never below 0) if it came, else marks the id as done so it never comes. CLAN POINTS (`give_clan_points`):
+  elias wanted his clan first on the board, so the owner adds bonus points to a clan's week: signed, retained on
+  `clans/bonus/<clan code>` (`Clans.bonus_text`, `bonus`, `bonus_points`), added in `Clans.board()` past the player cap.
 
 ### LEVEL SHARE (title screen → CREATE → SHARE / LEVEL SHARE)
 - `Share` autoload (`scripts/level_share.gd`), screen `scenes/level_share.tscn` (`scripts/ui/level_share_menu.gd`),
