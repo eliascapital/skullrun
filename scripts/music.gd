@@ -3,6 +3,9 @@ extends Node
 ## menus and in levels; a boss with its own track gets it while its boss bar shows.
 ## Tracks cross-fade, and each one carries on from where it stopped.
 ## Turned off with MUSIC: OFF in the pause menu (Game.music_on, saved in [settings]).
+## On the website the browser plays the music instead (website/play/music.js, MP3s made
+## by website/web_music.py): Godot's web export (no threads) mixes sound on the game's
+## own thread, so every slow frame, in the shop or in a level, made the music stutter.
 
 const DIR := "res://assets/music/"
 const BASE := "base"
@@ -21,10 +24,14 @@ var _active := 0  # index in _players of the track fading in / playing
 var _track := ""
 var _streams := {}
 var _resume := {}  # track -> seconds to carry on from
+var _web := false  # the website's music.js plays the music
+var _web_sent := "-"  # what music.js was last told to play
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps playing on the pause menu
+	if OS.has_feature("web"):
+		_web = bool(JavaScriptBridge.eval("typeof window.skullMusic === 'object'", true))
 	for i in 2:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = SILENT_DB
@@ -37,6 +44,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _web:
+		var track := wanted_track() if Game.music_on else ""
+		if track != _web_sent:
+			_web_sent = track
+			JavaScriptBridge.eval("skullMusic.want('%s', %f)" % [track.c_escape(), db_to_linear(VOLUME_DB)], true)
+		return
 	var want := wanted_track()
 	if want != _track:
 		_switch(want)

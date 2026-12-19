@@ -38,6 +38,9 @@ jobs:
           unzip -q -j templates.tpz 'templates/web_*' 'templates/version.txt' -d "$tpl"
           rm templates.tpz godot.zip
 
+      - name: Install ffmpeg (the website's music is converted to MP3)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Build website
         run: website/build.sh ./godot
 
