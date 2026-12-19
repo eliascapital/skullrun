@@ -255,12 +255,13 @@ func _build_spin_button() -> void:
 	_spin_button.offset_left = -216
 	_spin_button.offset_right = -16
 	_spin_button.offset_top = 16
-	_spin_button.offset_bottom = 64
+	_spin_button.offset_bottom = 56
+	_spin_button.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	_spin_button.pressed.connect(_open_wheel)
 	add_child(_spin_button)
 	_spin_icon = DailyWheel.Icon.new()
 	_spin_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_spin_icon.position = Vector2(12, 8)
+	_spin_icon.position = Vector2(12, 4)
 	_spin_icon.size = Vector2(32, 32)
 	_spin_button.add_child(_spin_icon)
 
@@ -277,7 +278,8 @@ func _build_trophy_button() -> void:
 	_trophy_button.offset_left = 16
 	_trophy_button.offset_right = 236
 	_trophy_button.offset_top = 16
-	_trophy_button.offset_bottom = 64
+	_trophy_button.offset_bottom = 56
+	_trophy_button.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	if ready > 0:
 		_trophy_button.set_meta("ready", true)
 	_trophy_button.pressed.connect(Game.goto_achievements)
@@ -296,8 +298,9 @@ func _build_daily_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	b.offset_left = 16
 	b.offset_right = 236
-	b.offset_top = 128
-	b.offset_bottom = 176
+	b.offset_top = 108
+	b.offset_bottom = 148
+	b.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	b.pressed.connect(Daily.open_screen)
 	add_child(b)
 	if fresh:  # a little NEW badge on the corner
@@ -324,8 +327,9 @@ func _build_pass_button() -> void:
 	_pass_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_pass_button.offset_left = 16
 	_pass_button.offset_right = 236
-	_pass_button.offset_top = 72
-	_pass_button.offset_bottom = 120
+	_pass_button.offset_top = 62
+	_pass_button.offset_bottom = 102
+	_pass_button.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	if ready > 0:
 		_pass_button.set_meta("ready", true)
 	_pass_button.pressed.connect(Game.goto_battle_pass)
@@ -385,8 +389,9 @@ func _build_studio_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	b.offset_left = 16
 	b.offset_right = 236
-	b.offset_top = 184
-	b.offset_bottom = 232
+	b.offset_top = 154
+	b.offset_bottom = 194
+	b.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	b.pressed.connect(Game.goto_pixel_studio)
 	add_child(b)
 
@@ -399,8 +404,9 @@ func _build_credits_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	b.offset_left = -216
 	b.offset_right = -16
-	b.offset_top = 72
-	b.offset_bottom = 120
+	b.offset_top = 62
+	b.offset_bottom = 102
+	b.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	b.pressed.connect(_show_credits.bind(true))
 	add_child(b)
 
@@ -417,8 +423,9 @@ func _build_friends_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	b.offset_left = -216
 	b.offset_right = -16
-	b.offset_top = 128
-	b.offset_bottom = 176
+	b.offset_top = 108
+	b.offset_bottom = 148
+	b.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	b.pressed.connect(Game.goto_friends)
 	add_child(b)
 
@@ -435,14 +442,15 @@ func _build_clans_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	b.offset_left = -216
 	b.offset_right = -16
-	b.offset_top = 240
-	b.offset_bottom = 288
+	b.offset_top = 200
+	b.offset_bottom = 240
+	b.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	b.pressed.connect(Game.goto_clans)
 	add_child(b)
 	if Clans.in_clan():
-		var badge := ClansScript.Badge.new(Clans.clan["c"], Clans.clan["i"], crown, 40)
-		badge.position = Vector2(8, 4)
-		badge.size = Vector2(40, 40)
+		var badge := ClansScript.Badge.new(Clans.clan["c"], Clans.clan["i"], crown, 34)
+		badge.position = Vector2(8, 3)
+		badge.size = Vector2(34, 34)
 		b.add_child(badge)
 
 
@@ -456,8 +464,9 @@ func _build_admin_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	b.offset_left = -136
 	b.offset_right = -16
-	b.offset_top = 296
-	b.offset_bottom = 344
+	b.offset_top = 246
+	b.offset_bottom = 286
+	b.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	b.pressed.connect(Game.goto_admin)
 	add_child(b)
 
@@ -475,8 +484,9 @@ func _build_ideas_button() -> void:
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	b.offset_left = -216
 	b.offset_right = -16
-	b.offset_top = 184
-	b.offset_bottom = 232
+	b.offset_top = 154
+	b.offset_bottom = 194
+	b.custom_minimum_size.y = 40  # short, so the side columns clear the story text
 	b.pressed.connect(Game.goto_ideas)
 	add_child(b)
 
