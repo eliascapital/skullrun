@@ -16,7 +16,8 @@ theme: graveyard                 <- crypt, graveyard, bonecaves, forge, tower,
                                     frost, wells, ossuary, throne, abyss, keep,
                                     bog, cauldron, circus, serpent, olive,
                                     cave, hollow, plains, castle, dungeon,
-                                    sewer, nest, clockwork, void or shadow
+                                    sewer, nest, clockwork, void, shadow
+                                    or deadwood
 about: Double jump, skeletons     <- short description for the website's level list
 abilities: jump double           <- any of: jump double dash wall slam (leave it out for all of them)
 s_time: 45.5                     <- seconds for an S rank (tools/s_times.py works it out: run it after changing the map)
@@ -113,6 +114,7 @@ that their bottoms line up.
 | `'`  | shade: a little shadow with red eyes (in the dark you only see the eyes). When the skull comes within 7 tiles it floats after it, straight through walls (slower than you run), and gives up past 13 tiles. It won't go into a lit lamp's light. Touching it hurts; jump on it (or slam close by) to pop it, which bounces you up. Shades come back when you respawn. Keep them 9+ tiles from checkpoints, or put a lamp by the checkpoint |
 | `(`  | the Phantom Rider (one boss per level, Shadow Realm). Put him on the floor of an arena with a wall at each end, about 30 tiles wide with the ceiling 9+ tiles up. He rides about and charges from wall to wall; when his horse crashes into a wall it throws him off, and that's the only time jumping on him hurts him. 6 hits, furious at 3. In a `shadow` level his saber lights up the arena while he fights. The exit `E` stays hidden until he's beaten |
 | `_`  | the Skeleton Commander (one boss per level, Shadow Realm). Put him on the floor of an arena with a wall at each end, about 30 tiles wide with the ceiling 10+ tiles up. He calls up skeletons and guards (in weird colours), rains arrows on red marks, sends bone spikes along the floor and charges with his shield; when he crashes into a wall he's dizzy, and that's the only time jumping on him hurts him. 6 hits, furious at 3. The exit `E` stays hidden until he's beaten |
+| `$`  | the Whispering Willow (one boss per level, Shadow Realm). Put her on the floor of an arena with a wall at each end, about 32 tiles wide with the ceiling 12 tiles up. She attacks with roots, leaf pits, sap, leaf tornadoes and jumps (red and fertilized at 3 hits: a grabbing vine, a scream, poison ivy, spores); every 5 attacks she syphons souls, and that's the only time jumping on her hurts her. 6 hits. The exit `E` stays hidden until she's beaten |
 | `@`  | horde spot (only in `horde.txt`, THE HORDE's arena): skeletons and zombies climb out of the ground here. Put it in the cell right above ground or a wooden ledge |
 | `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead) |
 

@@ -35,9 +35,11 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	if player.dead or player.held:
 		return
+	if float(player.get("hexed")) > 0.0:
+		_target = null  # the Whispering Willow's Terror: no fighting
 	if _target != null and (not is_instance_valid(_target) or _target.is_queued_for_deletion()):
 		_target = null
-	if _target == null and _cool <= 0.0:
+	if _target == null and _cool <= 0.0 and float(player.get("hexed")) <= 0.0:
 		_target = _find()
 	var goal: Vector2
 	if _target:

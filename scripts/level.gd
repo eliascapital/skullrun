@@ -51,6 +51,7 @@ const WorldChoice = preload("res://scripts/objects/world_choice.gd")
 const Darkness = preload("res://scripts/darkness.gd")
 const PhantomRider = preload("res://scripts/objects/phantom_rider.gd")
 const SkeletonCommander = preload("res://scripts/objects/skeleton_commander.gd")
+const WhisperingWillow = preload("res://scripts/objects/whispering_willow.gd")
 const Charlotte = preload("res://scripts/objects/charlotte.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
@@ -550,7 +551,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_", "`", "\\":
+				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_", "`", "\\", "$":
 					boss_home = center
 					if c == "K":
 						boss = BoneKing.new()
@@ -588,6 +589,10 @@ func _build_objects() -> Vector2:
 						boss = SkeletonCommander.new()
 						boss.position = center + Vector2(0, 16.0)
 						boss_name = SkeletonCommander.BOSS_NAME
+					elif c == "$":
+						boss = WhisperingWillow.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = WhisperingWillow.BOSS_NAME
 					elif c == "j":
 						boss = KingGoliath.new()
 						boss.position = center + Vector2(0, 16.0)

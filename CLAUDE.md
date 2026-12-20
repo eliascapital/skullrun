@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 100 levels, SHADOW REALM: 10 so far), twelve bosses,
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 100 levels, SHADOW REALM: 15 so far), thirteen bosses (plus the Reaper fight),
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` `` and `\`)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` ``, `\` and `$`)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,7 +28,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess and the Skeleton Commander as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess, the Skeleton Commander and the Whispering Willow as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -682,6 +682,31 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   bounces you off. Every soldier is a `boss_projectile`, cleared on a hit. A bot fight with a stomp at every chance took
   ~94 s (`BOSS_TIME` 90).
 
+### Shadow Realm levels 11-15 (theme `deadwood`): the dead woods and the Whispering Willow
+- Theme `deadwood`: black-brown rough rock (`"style": "stone"`), rust-orange tops, red sap `~`, `"dark": true`, scenery
+  `deadwood` (bare willows far off, some with a faint orange face; hanging dead branches and falling red leaves near).
+  Normal shadow-level layout (2-row ceiling, floor at row 18, pits fall out of the map). Levels 11-14 reuse old things
+  (crumbling logs `X` over sap, snakes, zombies, witches, thorns, jump pads, a soul vent, watchers, shades, lamps); they
+  were laid out with a small python block generator (kept only in /tmp).
+- `$` the Whispering Willow (`whispering_willow.gd`, `draw_willow`, `draw_scare_face`; shots in `willow_shot.gd`: "sap",
+  "spin", "leaf", "ivy", "spore"). elias's design: a big bare tree with maniacal orange eyes and smile, red with a
+  red/yellow face when FERTILIZED (at `FERTILIZE_AT` 3 HP, the RAGE state), 6 HP, every `ATTACKS_PER_SYPHON` (5) attacks
+  SYPHON (souls fly into her mouth, she bends down: `_sag`): the only stompable state; any other time her top bounces you
+  off and her bark hurts. `position` = the bottom of her trunk on the floor; `_top()` is the stomp height (`TRUNK_H` 128,
+  `SAG_H` 92). Phase 1 rounds = `PHASE_1` shuffled (UPROOT, LEAF_PIT, TREE_JUMP, SAP, LEAF_SPIN), fertilized = `PHASE_2`
+  (VINE, TERROR, IVY, FERTILIZE, SPORES); SHUFFLE (she walks on her roots) moves her away from a close skull first.
+  Roots, leaf pits, sap puddles (per floor column, `SAP_TIME` 4 s: `player.stick(STICK_TIME 3)` + `player.slow(0.5)`) and
+  the scream's floor wave are drawn and checked by the boss itself, and lit through `lights()`. VINE: coil, strike at
+  where the skull was, `player.held` while it reels the skull to her mouth (`_reel`, 4.5-8 s); `_read_escape` reads
+  `KEYS` (LEFT, RIGHT, DOWN, JUMP, DASH) in the order shown on her `Overlay` (a CanvasLayer at layer 12, over the HUD);
+  a wrong press = a new sequence. TERROR: pushes a skull within 7 tiles back; the wave hitting it = jumpscare
+  (`SCARE_TIME`) + `player.hex(HEX_TIME 8 s)`. FERTILIZE adds a `stacks` buff (max 3): `_m()` ×1.15 each, syphon
+  `SYPHON_CUT` shorter. A bot fight with a stomp at every syphon took ~105 s (`BOSS_TIME` 110).
+- `player.gd`: `slowed`/`slow_mul` (`slow()`), `stuck` (`stick()`: no running, jumping or dashing), `hexed` (`hex()`:
+  `_update_abilities` ends every active ability and skips keys and Jhon's rifle, `_max_air_jumps` ignores skin perks;
+  `pet.gd` and `pet_ally.gd` stop attacking). Skull's `no_slow` ignores sap and ivy unless hexed.
+- `darkness.gd` also takes `lights()` (an Array of `Vector3`) from an object, for things that shine in several places.
+
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
   builds `levels/horde.txt` (`Game.HORDE_ARENA`, not a `level_XX` file, so it's on no level list)
@@ -714,7 +739,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
 - `Game.start_rush(levels, key)` → `Game.mode == "rush"`, `rush_levels`/`rush_stage`/`rush_time`;
   `rush_key` = the picked worlds ("0", "0,1"), `iron_best[key]` = best time (saved in `[progress]`).
   `restart_level()` always starts from the first boss.
-- `level.gd` in a rush: the map loses `IronHeart.SKIP` (`Y Z r q & $`: chases, the Reaper's fight,
+- `level.gd` in a rush: the map loses `IronHeart.SKIP` (`Y Z r q &`: chases, the Reaper's fight,
   Alexandra's cages, story people), the skull starts `START_IN` tiles in from the arena's left wall on the
   boss's row (`IronHeart.arena_start`), the clock starts at `Game.rush_time`, and `scripts/iron_heart.gd`
   is added: `player.stay_dead` (one life; Sam's hearts don't count), `boss_down()` from
@@ -903,7 +928,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BUILD paints the brush, a press on a placed object drags it (dropping it on the palette deletes it,
   a tap on a sign edits its words), ERASE, MOVE pans (right/middle drag, arrows/WASD, wheel zoom too).
   Every stroke is one undo step (a snapshot of the grid and settings) and saves the file. Rules kept by
-  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p ( `` ` ``), one `Y`/`Z`, two
+  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p ( _ `` ` `` \ $`), one `Y`/`Z`, two
   portals per letter, signs numbered 1-9. Building near the right end adds 20 columns; SETTINGS
   changes name, theme, abilities, height (20-40, rows added at the top) and the start banner.
 - PLAY saves, keeps the camera in `Game.editor_view`, and calls `Game.play_custom()`: `Game.mode` is

@@ -188,6 +188,11 @@ func _physics_process(delta: float) -> void:
 		level._puff(center(), Color(Pets.rarity_color(id), 0.8))
 		_snap()
 	_move(delta)
+	if float(player.get("hexed")) > 0.0:
+		# the Whispering Willow's Terror: pets are too scared to do anything
+		_state = "follow"
+		_hunt = null
+		return
 	match id:
 		"sheep": _sheep()
 		"robot": _robot()
