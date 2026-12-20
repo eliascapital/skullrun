@@ -1,9 +1,15 @@
 name: Moon Base
 theme: lunar
-about: The Reaper's moon base: keys, doors and levers
+about: A moon base full of keys, doors and levers
 abilities: jump double dash wall slam
 s_time: 22.5
 gravity: 0.6
+guide: griselda
+sign1: Grab the key up high and take it to the door!
+sign2: Touch the lever to swap the red and blue blocks!
+sign3: Another lever! Which colour do you need?
+sign4: Carrying a key? No double jump or dash, or you drop it!
+sign5: The exit is close. Mind the skeleton!
 banner: MOON BASE\nOne moon jump reaches keys up high,\neven without a double jump.
 ; Map key:  . air   # ground   - ledge   X crumbling   I moon ice   ^ v spikes   ~ moon acid   o soul gem
 ;           P start   E exit   C checkpoint   J jump pad   W soul vent   B bat   G ghost   S skeleton   " watcher
@@ -32,7 +38,7 @@ banner: MOON BASE\nOne moon jump reaches keys up high,\neven without a double ju
 ....................................###.
 ....................................###.
 ........o...o.......................###.
-..P...........................[.....###.
+..P.......1...................[.....###.
 ########################################
 ########################################
 
@@ -57,7 +63,7 @@ banner: MOON BASE\nOne moon jump reaches keys up high,\neven without a double ju
 ...............{{.......................
 ...............{{.......................
 ......o..o.....{{.......................
-..]........../.{{...o...o...o...o.....C.
+..].......2../.{{...o...o...o...o.....C.
 #################}}}}}}}}}}}}}}}}}}}####
 #################~~~~~~~~~~~~~~~~~~~####
 
@@ -82,7 +88,7 @@ banner: MOON BASE\nOne moon jump reaches keys up high,\neven without a double ju
 ..........}}...{{{..........{{{.........
 ..........}}............................
 ..........}}............................
-......../.}}............................
+.....3../.}}......................4.....
 ###########.~~~~~~~~~~~~~~~~~~~~~#######
 ###########.############################
 
@@ -157,7 +163,7 @@ o......o......{{........................
 ..................###...................
 ........................................
 .........o....................o.........
-....C..............................S....
+....C..5...........................S....
 }###########~~~~~~~~~~~~~~~#############
 ~#######################################
 

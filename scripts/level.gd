@@ -24,6 +24,7 @@ const CrumbleBlock = preload("res://scripts/objects/crumble_block.gd")
 const JumpPad = preload("res://scripts/objects/jump_pad.gd")
 const Hazard = preload("res://scripts/objects/hazard.gd")
 const HintSign = preload("res://scripts/objects/hint_sign.gd")
+const GriseldaGuide = preload("res://scripts/objects/griselda_guide.gd")
 const BoneKing = preload("res://scripts/objects/bone_king.gd")
 const SoulVent = preload("res://scripts/objects/soul_vent.gd")
 const Wraith = preload("res://scripts/objects/wraith.gd")
@@ -52,6 +53,7 @@ const Darkness = preload("res://scripts/darkness.gd")
 const PhantomRider = preload("res://scripts/objects/phantom_rider.gd")
 const SkeletonCommander = preload("res://scripts/objects/skeleton_commander.gd")
 const WhisperingWillow = preload("res://scripts/objects/whispering_willow.gd")
+const Lunox = preload("res://scripts/objects/lunox.gd")
 const Charlotte = preload("res://scripts/objects/charlotte.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
@@ -141,6 +143,8 @@ var horde: Horde  # THE HORDE game mode (Game.mode == "horde"): the arena's wave
 var horde_spawns: Array = []  # `@` spots the horde climbs out of
 var iron: IronHeart  # IRON HEART (Game.mode == "rush", scripts/iron_heart.gd): the boss rush
 var speedrun: Speedrun  # SPEEDRUN (Game.mode == "speedrun", scripts/speedrun.gd): timer, ghost, medals
+var guide: Node2D  # Griselda flying along on the moon (a `guide: griselda` level, griselda_guide.gd)
+var _guide_points: Array = []
 var race: Race  # multiplayer (Game.mode == "race", scripts/net.gd): the other skulls
 var _stunned := {}  # enemy -> [seconds left, its process mode before] (Goat Bleat, Troll Thump)
 var _stun_stars: Node2D
@@ -272,7 +276,9 @@ func _ready() -> void:
 		if speedrun:
 			world_tag = "SPEEDRUN  •  " + world_tag
 		hud.show_banner("%sLEVEL %d\n%s" % [world_tag, Game.level_number(index), (data["name"] as String).to_upper()], 2.0, 30)
-	if not (data["banner"] as String).is_empty():
+	if guide and not guide.intro.is_empty():
+		guide.banner = data["banner"]  # shown when Griselda has finished talking
+	elif not (data["banner"] as String).is_empty():
 		create_tween().tween_callback(hud.show_banner.bind(data["banner"], 4.5, 22)).set_delay(3.4)
 
 
@@ -500,6 +506,8 @@ func _build_objects() -> Vector2:
 	objects.name = "Objects"
 	add_child(objects)
 	var signs: Dictionary = data["signs"]
+	var guide_on := str(data.get("guide", "")) == "griselda" and Game.mode != "rush"
+	_guide_points = []
 	for row in grid:
 		if (row as String).contains("{") or (row as String).contains("}") or (row as String).contains("/"):
 			switch_blocks = SwitchBlocks.new()
@@ -551,7 +559,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_", "`", "\\", "$":
+				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_", "`", "\\", "$", "☾":
 					boss_home = center
 					if c == "K":
 						boss = BoneKing.new()
@@ -589,6 +597,10 @@ func _build_objects() -> Vector2:
 						boss = SkeletonCommander.new()
 						boss.position = center + Vector2(0, 16.0)
 						boss_name = SkeletonCommander.BOSS_NAME
+					elif c == Lunox.MAP_CHAR:
+						boss = Lunox.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = Lunox.BOSS_NAME
 					elif c == "$":
 						boss = WhisperingWillow.new()
 						boss.position = center + Vector2(0, 16.0)
@@ -859,7 +871,9 @@ func _build_objects() -> Vector2:
 					objects.add_child(cg)
 					cogs.append(cg)
 				_:
-					if c.is_valid_int() and c != "0":
+					if c.is_valid_int() and c != "0" and guide_on:
+						_guide_points.append([center.x, center.y, signs.get(c, "")])  # Griselda says it instead
+					elif c.is_valid_int() and c != "0":
 						var s := HintSign.new()
 						s.text = signs.get(c, "")
 						s.position = center
@@ -871,6 +885,12 @@ func _build_objects() -> Vector2:
 				objects.get_child(i).set_meta("map_run", run)
 			x += run
 	_build_gravity_zones(objects)
+	if guide_on:
+		guide = GriseldaGuide.new()
+		guide.points = _guide_points
+		if Game.mode != "race":
+			guide.intro = data.get("guide_intro", [])
+		objects.add_child(guide)
 	var has_fake := false
 	var has_vanish := false
 	for row in grid:
@@ -978,6 +998,9 @@ func _build_player(start: Vector2) -> void:
 			Game.save_progress()
 	)
 	add_child(player)
+	if guide:
+		guide.player = player
+		guide.level = self
 	if boss:
 		player.respawned.connect(boss.reset)
 	for sp in spitters:

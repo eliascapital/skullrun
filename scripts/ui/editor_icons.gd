@@ -48,15 +48,16 @@ const EditGod = preload("res://scripts/objects/edit_god.gd")
 const GlitchBlocks = preload("res://scripts/objects/glitch_blocks.gd")
 const SkeletonCommander = preload("res://scripts/objects/skeleton_commander.gd")
 const WhisperingWillow = preload("res://scripts/objects/whispering_willow.gd")
+const Lunox = preload("res://scripts/objects/lunox.gd")
 const Charlotte = preload("res://scripts/objects/charlotte.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
 
 const TILE_CHARS := "#-I=m"
 const CELL_CHARS := "%?*:XH^v~FMVx{}|,"
-const BOSS_CHARS := "KLAOunjp(_`\\$"
+const BOSS_CHARS := "KLAOunjp(_`\\$☾"
 ## Only one of each of these in a level (all the bosses count as one).
-const UNIQUE_CHARS := "PEYZKLAOunjp(_`\\$"
+const UNIQUE_CHARS := "PEYZKLAOunjp(_`\\$☾"
 const SIGN := "1"  # the palette's sign: placing it picks the next free number
 
 ## The warp portal colours (the same as level.gd's WARP_COLORS).
@@ -153,6 +154,7 @@ const TABS := [
 		["`", "THE EDIT GOD", "Turns into every boss! Room 32 wide, ceiling 12 up. Jump on him when he crashes."],
 		["_", "COMMANDER", "The Skeleton Commander! Room 30 wide, ceiling 10 up. Jump on him when he's dizzy after a charge."],
 		["$", "THE WILLOW", "The Whispering Willow! Room 32 wide, ceiling 12 up. Jump on her when she syphons souls."],
+		["☾", "LUNOX", "The Moon Golem! Room 32 wide, ceiling 13 up. Jump on him when he sits down to recharge."],
 		["\\", "CHARLOTTE", "The Music Goddess! Room 32 wide, ceiling 12 up. Jump on her when she loses her voice."],
 		["Y", "REAPER CHASE", "The Reaper starts chasing you here!"],
 		["Z", "CHASE END", "The Reaper stops chasing you here."],
@@ -218,6 +220,8 @@ static func offset(ch: String) -> Vector2:
 			return Vector2(0, 16)  # his feet on the floor
 		"$":
 			return Vector2(0, 16)  # her trunk on the floor
+		"☾":
+			return Vector2(0, 16)  # his feet on the floor
 		"\\":
 			return Vector2(0, 16)  # her feet on the floor
 		"0":
@@ -263,6 +267,8 @@ static func bounds(ch: String) -> Rect2:
 			return Rect2(-40, -110, 90, 126)
 		"$":
 			return Rect2(-100, -236, 200, 252)
+		"☾":
+			return Rect2(-96, -134, 192, 134)
 		"\\":
 			return Rect2(-40, -118, 80, 134)
 		")":
@@ -533,6 +539,10 @@ static func draw_object(ci: CanvasItem, ch: String, colors: Dictionary) -> void:
 			SkeletonCommander.draw_commander(ci, Vector2.ZERO, -1.0, 0.0, -0.7, 0)
 		"$":
 			WhisperingWillow.draw_willow(ci, Vector2.ZERO, -1.0, 0.0, 0.0, 0.25)
+		"☾":
+			Lunox.draw_lunox(ci, Vector2.ZERO, -1.0, 0.0)
+			Lunox.draw_fist(ci, Vector2(-70, -62), -1.0, 0.0)
+			Lunox.draw_fist(ci, Vector2(70, -62), 1.0, 0.0)
 		"\\":
 			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))
 			Charlotte.draw_charlotte(ci, Vector2.ZERO, 0.0)

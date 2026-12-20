@@ -6,10 +6,10 @@ const MIN_HEIGHT := 20  # levels shorter than this get empty sky added on top
 
 ## Map characters that are a boss (a level with one is a boss level, for
 ## ACHIEVEMENTS). Add a new boss here too. `r` is the Reaper's fight.
-const BOSS_CHARS := "KLAOunjp(_`\\$"
+const BOSS_CHARS := "KLAOunjp(_`\\$☾"
 const REAPER_FIGHT := "r"
 
-const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*+[]z@inswjxy0123456789/{}l|p\"()'_,`\\$ "
+const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*+[]z@inswjxy0123456789/{}l|p\"()'_,`\\$☾ "
 
 
 static func list_level_files(dir: String = Config.LEVELS_DIR) -> PackedStringArray:
@@ -137,8 +137,10 @@ static func _parse_header_line(line: String, info: Dictionary) -> void:
 		if not info.has("signs"):
 			info["signs"] = {}
 		info["signs"][key[4]] = value.replace("\\n", "\n")
-	elif key in ["name", "theme", "abilities", "banner"]:
+	elif key in ["name", "theme", "abilities", "banner", "guide"]:
 		info[key] = value.replace("\\n", "\n")
+	elif key == "guide_intro":
+		info[key] = value.split("|", false)
 	elif key in ["beat", "gravity"] and value.is_valid_float():
 		info[key] = value.to_float()
 	elif key == "s_time" and value.is_valid_float():
@@ -161,6 +163,8 @@ static func to_text(info: Dictionary, grid: Array) -> String:
 	nums.sort()
 	for n in nums:
 		lines.append("sign%s: %s" % [n, _one_line(str(signs[n]))])
+	if str(info.get("guide", "")) != "":
+		lines.append("guide: " + str(info["guide"]))  # Griselda on the moon (Master Builder copies keep her)
 	lines.append("---")
 	for row in grid:
 		lines.append(row)

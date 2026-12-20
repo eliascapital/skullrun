@@ -40,7 +40,7 @@ func _draw() -> void:
 		draw_circle(m + Vector2(-10, -6), 7.0, Config.COLOR_BONE.lerp(top, 0.3))
 		draw_circle(m + Vector2(9, 10), 5.0, Config.COLOR_BONE.lerp(top, 0.3))
 	if colors.get("planet", false):
-		# the Reaper's Moon: the world the skull came from, hanging in the sky
+		# the moon: the world the skull came from, hanging in the sky
 		var c := Vector2(size.x * 0.76, size.y * 0.24)
 		for i in 5:
 			draw_circle(c, 92.0 - i * 9.0, Color(0.4, 0.7, 1.0, 0.02 + i * 0.01))
