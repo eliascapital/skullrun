@@ -308,7 +308,7 @@ static func _draw_stage_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vecto
 		ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, 1)), Color(neon.lightened(0.5), alpha))
 
 
-## The Reaper's Moon (levels 101-110): grey moon rock with little craters
+## The moon (levels 101-110): grey moon rock with little craters
 ## (a dark dent with a bright lip under it), dusty pale tops with pebbles,
 ## and a few glowing crystals. Deep rock is plain (rects only, it stays cheap).
 static func _draw_moon_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,

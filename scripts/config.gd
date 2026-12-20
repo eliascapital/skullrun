@@ -275,8 +275,8 @@ const THEMES := {
 		"hazard": Color("f0e6ff"), "liquid": Color("39e6ff"),
 		"moon": false, "scenery": "stage", "style": "stage",
 	},
-	# The Reaper's Moon (levels 101-110): Charlotte's encore blasts the skull up
-	# here. Grey moon rock with craters ("style": "moon"), a black starry sky with
+	# The moon (levels 101-110): the skull came out the other side of the earth
+	# and fell up here. Grey moon rock with craters ("style": "moon"), a black starry sky with
 	# a big planet in it ("planet"), glowing green moon acid. The levels use a
 	# `gravity:` header, so every jump floats higher.
 	"lunar": {

@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 110 levels, SHADOW REALM: 15 so far), thirteen bosses (plus the Reaper fight),
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 110 levels, SHADOW REALM: 15 so far), fourteen bosses (plus the Reaper fight),
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` ``, `\` and `$`)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` ``, `\`, `$` and `☾`)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,7 +28,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess, the Skeleton Commander and the Whispering Willow as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess, the Skeleton Commander, the Whispering Willow and Lunox the Moon Golem as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -159,7 +159,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   give it an `s_time:` line (the rank's S time, see "Ranks" below).
 - Also update the level table in `README.md`, and hint signs that name keys should
   mention the touch controls too ("SPACE (or the jump button)").
-- **No hint signs after level 38.** The story: Griselda (`&`, the witch who puts up the signs) is
+- **No hint signs after level 38** (except Griselda talking on the moon, see levels 101-110). The story: Griselda (`&`, the witch who puts up the signs) is
   caught hammering in her last sign at the end of level 38 and is too scared to go deeper into
   the Reaper's lands. Later levels teach new things with their `banner:` line instead. Don't add
   signs to levels 39+.
@@ -626,18 +626,36 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   skull within 6 tiles before an attack. A test fight with a stomp at every chance takes ~150 s (`BOSS_TIME`).
   Level 100's arena: 32 wide, ceiling 12 up, entered through a gap in the left wall 5 tiles over the floor.
 
-### Levels 101–110 (theme `lunar`: the Reaper's Moon, after Charlotte's concert hall)
+### Levels 101–110 (theme `lunar`: the moon, after Charlotte's concert hall)
+- Story (elias): the skull dug so far underground that it came out the other side of the earth and fell onto the
+  moon (level 101 starts high up, so it falls in). **No Reaper on the moon** (elias: "just no reaper"): no Reaper
+  names, banners or scenery there.
 - Theme `lunar`: grey moon rock (`"style": "moon"`, `TileChunk._draw_moon_block`: craters, dusty tops, rects and one
   small polygon), green moon acid `~`, `"moon": false` but `"planet": true` (`sky.gd` draws a big ringed planet),
-  scenery `moon` (mountains and the Reaper's moon tower far off; crater rims, antennas and a skull flag near). Open sky
-  (no ceiling), floor at the map's bottom two rows; maps are 24 tall (104: 30, 110: 26). No boss, no new map characters
-  (every free one is taken): levels remix ice, `?`, keys/doors, levers, cogs, spiders, `J`, `W`, `!`, `F`, witches.
+  scenery `moon` (mountains and an old rocket far off; crater rims, antennas and a skull flag near). Open sky
+  (no ceiling), floor at the map's bottom two rows; maps are 24 tall (104: 30, 110: 26). Levels remix ice, `?`,
+  keys/doors, levers, cogs, spiders, `J`, `W`, `!`, `F`, witches.
 - **Low gravity**: a `gravity:` header line (`LevelData` → `data["gravity"]` → `player.gravity_scale`, clamped 0.3-1.5)
   scales the skull's gravity, and its top falling speed by the square root (`player._fall`). Enemies keep theirs.
   0.7 (101-103), 0.6 (104-108), 0.55 (109), 0.5 (110). At 0.6 a jump is ~6.7 tiles high and ~9 across, a double
   ~12 high, a jump pad ~15. `check_level.py`/`s_times.py` read it (`set_gravity`) and add later double jumps and
   dashes to their programs (`programs(key_mode, floaty)`). The level editor doesn't write `gravity:`.
   The moon levels were laid out with a small python canvas generator (not kept).
+- **Griselda guides** (elias's idea; the one exception to "no signs after 38"): a `guide: griselda` header line makes
+  `level.gd` add `griselda_guide.gd` (`level.guide`) instead of hint signs: every `1`-`9` cell becomes a talk point
+  and she says that `signN:` text in a speech bubble when the skull's x gets within `REACH` (1.5 tiles), while she
+  follows the skull on her broom (`FOLLOW`, higher `BOSS_FOLLOW` in a boss fight). `guide_intro:` (lines split by `|`)
+  is a scene once the skull first lands: the skull is frozen, `level.cutscene` stops the clock, JUMP skips a line;
+  the level's `banner:` waits until it's over. Not in IRON HEART; no intro in races. Every moon level has it.
+- `☾` Lunox the Moon Golem (`lunox.gd`, `draw_lunox`, `draw_fist`, `draw_meteor`; Claude's design, elias asked for a
+  boss on 110). A unicode map character because no free ASCII one was left (every tool reads levels as UTF-8).
+  `position` = his feet on the floor; arena found from the walls on his row (`_left`/`_right`) and the roof (`_top_y`).
+  6 HP, `ANGRY_AT` 3 (orange eyes, `_m()` speeds up). Rounds of METEORS (floor marks, then rocks fall), FIST (follows the
+  skull, slams, `BossShockwave`s), LEAP (lands near the skull, shockwaves) and ORBIT (a ring of rocks with a gap spreads
+  out and back) shuffled, plus BLACK when angry (`player.drift` pull + spat rocks), then RECHARGE (`RECHARGE_TIME`
+  3.2 s): the only stompable state; any other time his top bounces you off and touching him hurts. A bot fight with a
+  stomp at every recharge took ~137 s (`BOSS_TIME` 130). Level 110's arena: 34 wide, roof 13 up, entered through a
+  gap in the left wall from a ledge with a checkpoint.
 
 ### Worlds (title screen → WORLDS: CLASSIC or SHADOW REALM) and the Shadow Realm (theme `shadow`)
 - elias: the Shadow Realm is NOT levels 81+: it's its own world, picked with the WORLDS button on the home
@@ -941,7 +959,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BUILD paints the brush, a press on a placed object drags it (dropping it on the palette deletes it,
   a tap on a sign edits its words), ERASE, MOVE pans (right/middle drag, arrows/WASD, wheel zoom too).
   Every stroke is one undo step (a snapshot of the grid and settings) and saves the file. Rules kept by
-  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p ( _ `` ` `` \ $`), one `Y`/`Z`, two
+  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p ( _ `` ` `` \ $ ☾`), one `Y`/`Z`, two
   portals per letter, signs numbered 1-9. Building near the right end adds 20 columns; SETTINGS
   changes name, theme, abilities, height (20-40, rows added at the top) and the start banner.
 - PLAY saves, keeps the camera in `Game.editor_view`, and calls `Game.play_custom()`: `Game.mode` is

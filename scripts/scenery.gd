@@ -587,8 +587,8 @@ func _draw() -> void:
 						draw_rect(Rect2(x, ground - 60 - k * 56, 70, 54), color)
 						draw_arc(Vector2(x + 35, ground - 33 - k * 56), 16.0, 0.0, TAU, 16, color.lightened(0.08), 3.0)
 		"moon":
-			# the Reaper's Moon: big craters and jagged mountains far off, with
-			# the Reaper's lunar tower; moon rocks, antennas and a flag up close
+			# the moon: big craters and jagged mountains far off, with an old
+			# rocket standing on its fins; moon rocks, antennas and a flag up close
 			if depth < 0.5:
 				for i in 5:
 					var x := rng.randf_range(0, SEGMENT)
@@ -597,12 +597,17 @@ func _draw() -> void:
 					draw_colored_polygon(PackedVector2Array([Vector2(x - mw, ground), Vector2(x - mw * 0.3, ground - mh * 0.7),
 						Vector2(x, ground - mh), Vector2(x + mw * 0.4, ground - mh * 0.6), Vector2(x + mw, ground)]), color)
 					draw_line(Vector2(x - mw * 0.3, ground - mh * 0.7), Vector2(x, ground - mh), color.lightened(0.12), 3.0)
-				# the Reaper's tower on the moon
+				# an old rocket on its fins, far away
 				var tx := rng.randf_range(200, SEGMENT - 200)
-				draw_rect(Rect2(tx - 14, ground - 230, 28, 240), color.darkened(0.2))
-				draw_colored_polygon(PackedVector2Array([Vector2(tx - 22, ground - 230), Vector2(tx, ground - 290),
-					Vector2(tx + 22, ground - 230)]), color.darkened(0.2))
-				draw_rect(Rect2(tx - 4, ground - 200, 8, 12), Color(Color("6dff9a"), 0.4))
+				var rc := color.darkened(0.2)
+				draw_rect(Rect2(tx - 14, ground - 190, 28, 170), rc)
+				draw_colored_polygon(PackedVector2Array([Vector2(tx - 14, ground - 190), Vector2(tx, ground - 240),
+					Vector2(tx + 14, ground - 190)]), rc)
+				draw_colored_polygon(PackedVector2Array([Vector2(tx - 14, ground - 70), Vector2(tx - 32, ground),
+					Vector2(tx - 14, ground - 20)]), rc)
+				draw_colored_polygon(PackedVector2Array([Vector2(tx + 14, ground - 70), Vector2(tx + 32, ground),
+					Vector2(tx + 14, ground - 20)]), rc)
+				draw_rect(Rect2(tx - 6, ground - 160, 12, 12), Color(Color("ffd25a"), 0.35))
 			else:
 				for i in 4:
 					# a crater rim: a low bump with a dark bowl

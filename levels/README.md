@@ -24,6 +24,8 @@ gravity: 0.6                     <- optional: how strong gravity is (1 = normal;
                                     so every jump floats higher)
 s_time: 45.5                     <- seconds for an S rank (tools/s_times.py works it out: run it after changing the map)
 banner: NEW POWER: DOUBLE JUMP!  <- optional message shown at the start
+guide: griselda                  <- optional: Griselda follows the skull and says each sign's words instead of a sign (moon levels)
+guide_intro: Line one|Line two   <- optional, with guide: she flies in and says these when the skull first lands
 sign1: Text for sign 1\nUse \n for a new line
 sign2: ...
 ---                              <- everything below this line is the map
@@ -118,7 +120,8 @@ that their bottoms line up.
 | `_`  | the Skeleton Commander (one boss per level, Shadow Realm). Put him on the floor of an arena with a wall at each end, about 30 tiles wide with the ceiling 10+ tiles up. He calls up skeletons and guards (in weird colours), rains arrows on red marks, sends bone spikes along the floor and charges with his shield; when he crashes into a wall he's dizzy, and that's the only time jumping on him hurts him. 6 hits, furious at 3. The exit `E` stays hidden until he's beaten |
 | `$`  | the Whispering Willow (one boss per level, Shadow Realm). Put her on the floor of an arena with a wall at each end, about 32 tiles wide with the ceiling 12 tiles up. She attacks with roots, leaf pits, sap, leaf tornadoes and jumps (red and fertilized at 3 hits: a grabbing vine, a scream, poison ivy, spores); every 5 attacks she syphons souls, and that's the only time jumping on her hurts her. 6 hits. The exit `E` stays hidden until she's beaten |
 | `@`  | horde spot (only in `horde.txt`, THE HORDE's arena): skeletons and zombies climb out of the ground here. Put it in the cell right above ground or a wooden ledge |
-| `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead) |
+| `☾`  | Lunox the Moon Golem (one boss per level, level 110). Put him on the floor of an arena with a wall at each end, about 32 tiles wide with the ceiling 13 tiles up. Meteors, fist slams, leaps and a ring of rocks (angry at 3 hits: a black moon that pulls you in); after every round he sits down to recharge, and that's the only time jumping on him hurts him. 6 hits. The exit `E` stays hidden until he's beaten. (It's a unicode character: every free ASCII one is taken) |
+| `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead. On the moon she's back: with `guide: griselda` she flies along and says the sign's words when the skull gets there, instead of a sign) |
 
 Put things that stand on the ground (`P`, `E`, `C`, `S`, `J`, signs) in the row
 directly above a `#`. Lava `~` usually goes in the top ground row, with `#` underneath it.

@@ -1,9 +1,15 @@
 name: Spider Station
 theme: lunar
-about: Spiders, witch trampolines and a wraith on the Reaper's moon station
+about: Spiders, witch trampolines and a wraith on a moon station
 abilities: jump double dash wall slam
 s_time: 30.0
 gravity: 0.55
+guide: griselda
+sign1: Spiders zip up and down. Run past when the way is clear!
+sign2: Bounce on the witches to cross the acid!
+sign3: A wraith flies by those ledges. Be quick!
+sign4: A spider tunnel! Wait for a gap, then run.
+sign5: One more wraith, then the exit!
 banner: SPIDER STATION\nThe spiders zip up and down.\nRun past when the way is clear!
 ; Map key:  . air   # ground   - ledge   X crumbling   I moon ice   ^ v spikes   ~ moon acid   o soul gem
 ;           P start   E exit   C checkpoint   J jump pad   W soul vent   B bat   G ghost   S skeleton   " watcher
@@ -32,7 +38,7 @@ banner: SPIDER STATION\nThe spiders zip up and down.\nRun past when the way is c
 ........................................
 ........................................
 ......o..o..........o.....o.....o.....o.
-..P.....................................
+..P.........1..........................2
 ########################################
 ########################################
 
@@ -78,7 +84,7 @@ banner: SPIDER STATION\nThe spiders zip up and down.\nRun past when the way is c
 ........o..................############.
 .......----................############.
 ...........................############.
-................R..........############.
+..3.............R..........############.
 #####......................############.
 #####......................############.
 #####......................############.
@@ -107,7 +113,7 @@ banner: SPIDER STATION\nThe spiders zip up and down.\nRun past when the way is c
 ...............................s........
 ........................................
 ..................o..s.o....o....o....o.
-..C.....................................
+..C....4................................
 ########################################
 ########################################
 
@@ -153,7 +159,7 @@ banner: SPIDER STATION\nThe spiders zip up and down.\nRun past when the way is c
 ........................----............
 .................o..............o.......
 ................----...........----.....
-........C...............................
+........C..5............................
 .############..........R................
 .############...........................
 .############..........................o
