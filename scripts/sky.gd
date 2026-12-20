@@ -39,3 +39,20 @@ func _draw() -> void:
 		draw_circle(m, 34.0, Config.COLOR_BONE.lerp(top, 0.15))
 		draw_circle(m + Vector2(-10, -6), 7.0, Config.COLOR_BONE.lerp(top, 0.3))
 		draw_circle(m + Vector2(9, 10), 5.0, Config.COLOR_BONE.lerp(top, 0.3))
+	if colors.get("planet", false):
+		# the Reaper's Moon: the world the skull came from, hanging in the sky
+		var c := Vector2(size.x * 0.76, size.y * 0.24)
+		for i in 5:
+			draw_circle(c, 92.0 - i * 9.0, Color(0.4, 0.7, 1.0, 0.02 + i * 0.01))
+		draw_circle(c, 52.0, Color("2f6fd6"))
+		draw_circle(c + Vector2(-16, -10), 16.0, Color("3fae5a"))
+		draw_circle(c + Vector2(14, 14), 12.0, Color("3fae5a"))
+		draw_circle(c + Vector2(22, -22), 8.0, Color("3fae5a"))
+		draw_arc(c, 52.0, -0.6, 2.2, 24, Color(1, 1, 1, 0.25), 6.0)
+		draw_arc(c, 50.0, 2.6, 5.4, 24, Color(0, 0, 0, 0.3), 10.0)
+		# a thin ring round it
+		var pts := PackedVector2Array()
+		for i in 33:
+			var a := TAU * i / 32.0
+			pts.append(c + Vector2(cos(a) * 86.0, sin(a) * 18.0).rotated(-0.25))
+		draw_polyline(pts, Color(0.85, 0.8, 1.0, 0.45), 3.0)

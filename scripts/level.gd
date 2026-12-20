@@ -958,6 +958,7 @@ func _build_player(start: Vector2) -> void:
 	player.add_to_group("player")
 	player.position = start
 	var abilities: String = data["abilities"]
+	player.gravity_scale = clampf(data.get("gravity", 1.0), 0.3, 1.5)
 	player.can_double_jump = abilities.contains("double")
 	player.can_dash = abilities.contains("dash")
 	player.can_wall_jump = abilities.contains("wall")

@@ -20,6 +20,7 @@ THEME_COLORS = {
     "dungeon": "#8fc46a", "sewer": "#5ad8b0", "nest": "#d9d4e8",
     "clockwork": "#e0a050", "void": "#c38cff", "shadow": "#a855ff", "glitch": "#5ff2ff",
     "stage": "#ff4fd8",
+    "lunar": "#c3c7d4",
 }
 
 

@@ -88,6 +88,9 @@ var can_slam := true
 
 ## 1 = normal gravity, -1 = upside down (inside a reverse-gravity zone).
 var gravity_dir := 1.0
+## How strong gravity is in this level (a `gravity:` header line; the moon
+## levels 101-110 use about 0.6, so every jump goes higher and falls are floaty).
+var gravity_scale := 1.0
 ## Set by the level: called with the feet position when a slam lands;
 ## returns true if it smashed a block (the slam then keeps going).
 var on_slam: Callable
@@ -1140,8 +1143,10 @@ func _banner(text: String) -> void:
 
 
 func _fall(delta: float, g: float) -> void:
-	velocity.y += GRAVITY * g * delta
+	velocity.y += GRAVITY * gravity_scale * g * delta
 	var most := MAX_FALL_SPEED if _float_time <= 0.0 else FLOAT_FALL
+	if gravity_scale < 1.0:
+		most *= sqrt(gravity_scale)
 	if velocity.y * g > most:
 		velocity.y = most * g
 

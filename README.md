@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 100 classic levels and the dark Shadow Realm,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 110 classic levels and the dark Shadow Realm,
 collect soul gems, face eight bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
@@ -156,6 +156,16 @@ menu (it asks first).
 | 98 | Disco on Ice | A slippery dance floor (ice), cannons over electric pools and beat blocks |
 | 99 | Soundcheck | Everything in the concert hall one last time: shafts, portals, rides, witches, beat climbs, cannons |
 | 100 | Char's Big Show | **Boss**: **Charlotte the Music Goddess**. She drops mics from the ceiling, fires finger lasers, throws bouncing CDs and glowsticks. After 5 attacks she **loses her voice**: jump on her then! 6 hits, and at 3 she goes into **DISCO FRENZY** (laser lightshow, subwoofer smash, rap battle, beat drop, ENCORE!) |
+| 101 | Moonfall | Onto **the Reaper's Moon**: **low gravity** (a `gravity:` line), so every jump floats higher. Wide acid pits, tall moon steps, bats, skeletons |
+| 102 | Crater Hop | Spiky craters with crumbling stepping stones, and hanging moon rocks with spikes underneath: a jump that's too big hits them |
+| 103 | Moon Ice | Icy moon rocks: slide off the end and double jump in the air over the acid, past ghosts |
+| 104 | Lunar Launch | Jump pads throw you twice as high on the moon, soul vents in acid pools, a tall climb (taller map) |
+| 105 | The Dark Side | Vanishing-block paths over long acid pools, with watchers to bounce on |
+| 106 | Moon Base | Keys up high that one moon jump reaches (no double jump needed), locked doors, levers and red/blue bridges |
+| 107 | Orbit Station | Moving platforms, and cogs orbiting floating moon rocks, under a ceiling of spikes |
+| 108 | Meteor Caves | Caves under the moon: falling rocks to run under, rocket flames from the floor and the ceiling |
+| 109 | Spider Station | Spider gates, witch trampolines over the acid, and a wraith on ledges |
+| 110 | The Far Side | The lowest gravity yet: spike craters, moon ice, vanishing rocks, spiders, a jump pad cliff and cog islands, all at once |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -343,9 +353,19 @@ At 3 hits left she goes into **DISCO FRENZY** ("ALL RIGHT! A real challenge! IT'
 - **ENCORE!**: the lights go down and a spotlight shines on her: she dashes madly across the stage
   (double jump over her), leaving confetti that explodes into lasers shooting straight up.
 
+### The Reaper's Moon (levels 101–110)
+
+Theme `lunar`: Charlotte's encore blasts the skull up to the Reaper's Moon. Grey moon rock with
+craters and dusty tops, a black starry sky with a big ringed planet in it, mountains and the Reaper's
+moon tower far off, antennas and a skull flag close by, and glowing green moon acid. These levels
+have **low gravity**: a level's `gravity:` header line (1 = normal) makes the skull's gravity weaker
+(0.7 down to 0.5 on level 110), so every jump floats higher and further, and falls are slower. No new
+map characters: the moon remixes old things (ice, vanishing blocks, keys, levers, cogs, spiders,
+jump pads, falling rocks) with jumps you could never make on the ground.
+
 ### Worlds, and the Shadow Realm
 
-The main menu's **WORLDS** button picks a world: **CLASSIC** (the 100 levels above) or the
+The main menu's **WORLDS** button picks a world: **CLASSIC** (the 110 levels above) or the
 **SHADOW REALM**, a new world with its own levels, numbered from 1, and its own level menu.
 The Shadow Realm stays locked until you beat William the Warp Demon (classic level 80; CLASSIC goes on after him the normal way, and each world keeps its own progress). When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
 strange dark portal. Everything goes black ("You are faced with a choice...") and you're back on the
