@@ -102,6 +102,9 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 	if colors.get("style", "") == "stage":
 		_draw_stage_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		return
+	if colors.get("style", "") == "moon":
+		_draw_moon_block(ci, g, x, y, p, colors, exposed_top, alpha)
+		return
 	if colors.get("style", "") == "web":
 		_draw_stone_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		_draw_webbing(ci, g, x, y, p, colors, exposed_top, alpha)
@@ -303,6 +306,61 @@ static func _draw_stage_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vecto
 		ci.draw_rect(Rect2(p, Vector2(T, 6)), Color(dark.darkened(0.4), alpha))
 		ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, 4)), Color(neon, alpha))
 		ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, 1)), Color(neon.lightened(0.5), alpha))
+
+
+## The Reaper's Moon (levels 101-110): grey moon rock with little craters
+## (a dark dent with a bright lip under it), dusty pale tops with pebbles,
+## and a few glowing crystals. Deep rock is plain (rects only, it stays cheap).
+static func _draw_moon_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,
+		exposed_top: bool, alpha: float) -> void:
+	var tile: Color = colors["tile"]
+	var dark: Color = colors["tile_dark"]
+	var light: Color = colors["tile_light"]
+	var top: Color = colors["tile_top"]
+	var glow: Color = colors["liquid"]
+	var h := cell_hash(x, y)
+	var open_l := not is_solid_cell(g, x - 1, y)
+	var open_r := not is_solid_cell(g, x + 1, y)
+	var open_b := not is_solid_cell(g, x, y + 1)
+	var near := exposed_top or open_l or open_r or open_b or not is_solid_cell(g, x, y - 2)
+	if not near:
+		ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark, alpha))
+		if h % 5 == 0:
+			ci.draw_rect(Rect2(p + Vector2(6 + h % 16, 8 + (h / 5) % 14), Vector2(5, 3)), Color(dark.darkened(0.25), alpha))
+		return
+	ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark.darkened(0.15), alpha))
+	ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, T - 2)), Color(tile, alpha))
+	# a crater or two: a dark dent with a bright lip along its bottom
+	var cx := 4.0 + h % 14
+	var cy := 9.0 + (h / 3) % 12
+	var cw := 8.0 + h % 6
+	ci.draw_rect(Rect2(p + Vector2(cx, cy), Vector2(cw, 5)), Color(dark, alpha))
+	ci.draw_rect(Rect2(p + Vector2(cx + 2, cy - 1), Vector2(cw - 4, 1)), Color(dark, alpha))
+	ci.draw_rect(Rect2(p + Vector2(cx + 1, cy + 5), Vector2(cw - 2, 2)), Color(light, alpha))
+	if h % 3 == 0:
+		var dx := 3.0 + (h / 7) % 22
+		var dy := 22.0 + h % 5
+		ci.draw_rect(Rect2(p + Vector2(dx, dy), Vector2(5, 3)), Color(dark, alpha))
+		ci.draw_rect(Rect2(p + Vector2(dx, dy + 3), Vector2(5, 1)), Color(light, alpha))
+	if h % 11 == 4:
+		# a little glowing crystal poking out
+		ci.draw_colored_polygon(PackedVector2Array([p + Vector2(20, 18), p + Vector2(23, 10), p + Vector2(26, 18)]),
+			Color(glow, 0.85 * alpha))
+		ci.draw_rect(Rect2(p + Vector2(22, 12), Vector2(1, 4)), Color(1, 1, 1, 0.7 * alpha))
+	if open_l:
+		ci.draw_rect(Rect2(p, Vector2(3, T)), Color(light, alpha))
+	if open_r:
+		ci.draw_rect(Rect2(p + Vector2(T - 3, 0), Vector2(3, T)), Color(dark.darkened(0.3), alpha))
+	if open_b:
+		ci.draw_rect(Rect2(p + Vector2(0, T - 3), Vector2(T, 3)), Color(dark.darkened(0.3), alpha))
+	if exposed_top:
+		ci.draw_rect(Rect2(p, Vector2(T, 6)), Color(top.darkened(0.15), alpha))
+		ci.draw_rect(Rect2(p, Vector2(T, 4)), Color(top, alpha))
+		ci.draw_rect(Rect2(p, Vector2(T, 1)), Color(top.lightened(0.4), alpha))
+		# pebbles of moon dust
+		ci.draw_rect(Rect2(p + Vector2(3 + h % 12, -2), Vector2(4, 2)), Color(top, alpha))
+		if h % 2 == 0:
+			ci.draw_rect(Rect2(p + Vector2(18 + h % 9, -1), Vector2(3, 1)), Color(top.lightened(0.2), alpha))
 
 
 static func _draw_metal_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,

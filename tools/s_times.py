@@ -99,7 +99,7 @@ def make_programs(abilities, key_mode):
     """check_level's programs, without the moves this level doesn't have,
     plus running with dash spammed."""
     out = []
-    for name, d, prog in cl.programs(key_mode):
+    for name, d, prog in cl.programs(key_mode, cl.G < 1800.0):
         if name in ("double", "double-back") and "double" not in abilities:
             continue
         if name in ("dash", "rundash") and "dash" not in abilities:
@@ -249,6 +249,7 @@ def s_time(path, verbose=False):
     Sim.can_wall = "wall" in abilities
     lv = cl.Level(cl.load(path))
     lv.beat = cl.header_beat(path)
+    cl.set_gravity(path)
     lv.cannons = True
     progs = make_programs(abilities, False)
     kprogs = make_programs(abilities, True)

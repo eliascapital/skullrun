@@ -16,10 +16,12 @@ theme: graveyard                 <- crypt, graveyard, bonecaves, forge, tower,
                                     frost, wells, ossuary, throne, abyss, keep,
                                     bog, cauldron, circus, serpent, olive,
                                     cave, hollow, plains, castle, dungeon,
-                                    sewer, nest, clockwork, void, shadow
-                                    or deadwood
+                                    sewer, nest, clockwork, void, glitch,
+                                    stage, lunar, shadow or deadwood
 about: Double jump, skeletons     <- short description for the website's level list
 abilities: jump double           <- any of: jump double dash wall slam (leave it out for all of them)
+gravity: 0.6                     <- optional: how strong gravity is (1 = normal; the moon levels use 0.5-0.7,
+                                    so every jump floats higher)
 s_time: 45.5                     <- seconds for an S rank (tools/s_times.py works it out: run it after changing the map)
 banner: NEW POWER: DOUBLE JUMP!  <- optional message shown at the start
 sign1: Text for sign 1\nUse \n for a new line

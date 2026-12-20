@@ -34,18 +34,35 @@ HW, HH = 10.0, 13.0  # half size of the skull
 SOLID = set("#Im?=*HX,")  # glitch blocks `,` count as solid (wait for them to blink on)
 
 
-def header_beat(path):
-    """The level's `beat:` (seconds between red/blue swaps, 0 = levers only)."""
+def header_value(path, key, default):
+    """A number from the level's header (`beat:`, `gravity:`)."""
     for raw in open(path, encoding="utf-8"):
         line = raw.strip()
         if line == "---":
             break
-        if line.lower().startswith("beat:"):
+        if line.lower().startswith(key + ":"):
             try:
                 return float(line.split(":", 1)[1])
             except ValueError:
-                return 0.0
-    return 0.0
+                return default
+    return default
+
+
+def header_beat(path):
+    """The level's `beat:` (seconds between red/blue swaps, 0 = levers only)."""
+    return header_value(path, "beat", 0.0)
+
+
+def set_gravity(path):
+    """`gravity:` levels (the moon, 101-110) scale the skull's gravity, and its
+    top falling speed by the square root (like player.gd)."""
+    global G, MAXF
+    k = min(1.5, max(0.3, header_value(path, "gravity", 1.0)))
+    G = 1800.0 * k
+    MAXF = 900.0 * (math.sqrt(k) if k < 1.0 else 1.0)
+    if k < 1.0:
+        PROGS[False] = programs(False, True)
+        PROGS[True] = programs(True, True)
 
 
 def load(path):
@@ -435,8 +452,10 @@ class Sim:
             self.dead = True
 
 
-def programs(key_mode):
-    """Input programs: each is a function(frame, sim) -> inputs."""
+def programs(key_mode, floaty=False):
+    """Input programs: each is a function(frame, sim) -> inputs. `floaty`
+    (low-gravity levels) adds later double jumps and dashes, since every jump
+    lasts longer there."""
     progs = []
     for d in (-1, 1, 0):
         progs.append(("walk", d, lambda f, s, d=d: (d, False, False, False, False)))
@@ -452,7 +471,7 @@ def programs(key_mode):
             progs.append(("jump-back", d, lambda f, s, d=d: (d if f < 12 else -d, f == 0, f < 40, False, False)))
             progs.append(("jump-late", d, lambda f, s, d=d: (d if f > 8 else 0, f == 0, f < 40, False, False)))
         if not key_mode:
-            for t2 in (10, 20, 30):
+            for t2 in ((10, 20, 30, 40, 50) if floaty else (10, 20, 30)):
                 def p(f, s, d=d, t2=t2):
                     return (d, f == 0 or f == t2, f < 30 or (t2 < f < t2 + 30), False, False)
                 progs.append(("double", d, p))
@@ -462,8 +481,8 @@ def programs(key_mode):
                         return (dd, f == 0 or f == t2, f < 30 or (t2 < f < t2 + 30), False, False)
                     progs.append(("double-back", d, p2))
             if d != 0:
-                for td in (8, 24):
-                    for t2 in (None, 16):
+                for td in ((8, 24, 40, 60) if floaty else (8, 24)):
+                    for t2 in ((None, 16, 30) if floaty else (None, 16)):
                         def p(f, s, d=d, td=td, t2=t2):
                             return (d, f == 0 or f == t2, f < 40, f == td, False)
                         progs.append(("dash", d, p))
@@ -578,6 +597,7 @@ def main():
     verbose = "-v" in sys.argv
     lv = Level(load(path))
     lv.beat = header_beat(path)
+    set_gravity(path)
     p = find(lv, "P")[0]
     start = (p[0] * T + 16, p[1] * T + 16 + 2)
     # settle the start onto the ground

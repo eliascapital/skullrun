@@ -139,7 +139,7 @@ static func _parse_header_line(line: String, info: Dictionary) -> void:
 		info["signs"][key[4]] = value.replace("\\n", "\n")
 	elif key in ["name", "theme", "abilities", "banner"]:
 		info[key] = value.replace("\\n", "\n")
-	elif key == "beat" and value.is_valid_float():
+	elif key in ["beat", "gravity"] and value.is_valid_float():
 		info[key] = value.to_float()
 	elif key == "s_time" and value.is_valid_float():
 		info[key] = value.to_float()

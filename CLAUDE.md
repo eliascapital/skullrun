@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 100 levels, SHADOW REALM: 15 so far), thirteen bosses (plus the Reaper fight),
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 110 levels, SHADOW REALM: 15 so far), thirteen bosses (plus the Reaper fight),
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -625,6 +625,19 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   (beams, faders, confetti, spotlights) are drawn by the `_fx` child in world coordinates. MOVE struts away from a
   skull within 6 tiles before an attack. A test fight with a stomp at every chance takes ~150 s (`BOSS_TIME`).
   Level 100's arena: 32 wide, ceiling 12 up, entered through a gap in the left wall 5 tiles over the floor.
+
+### Levels 101–110 (theme `lunar`: the Reaper's Moon, after Charlotte's concert hall)
+- Theme `lunar`: grey moon rock (`"style": "moon"`, `TileChunk._draw_moon_block`: craters, dusty tops, rects and one
+  small polygon), green moon acid `~`, `"moon": false` but `"planet": true` (`sky.gd` draws a big ringed planet),
+  scenery `moon` (mountains and the Reaper's moon tower far off; crater rims, antennas and a skull flag near). Open sky
+  (no ceiling), floor at the map's bottom two rows; maps are 24 tall (104: 30, 110: 26). No boss, no new map characters
+  (every free one is taken): levels remix ice, `?`, keys/doors, levers, cogs, spiders, `J`, `W`, `!`, `F`, witches.
+- **Low gravity**: a `gravity:` header line (`LevelData` → `data["gravity"]` → `player.gravity_scale`, clamped 0.3-1.5)
+  scales the skull's gravity, and its top falling speed by the square root (`player._fall`). Enemies keep theirs.
+  0.7 (101-103), 0.6 (104-108), 0.55 (109), 0.5 (110). At 0.6 a jump is ~6.7 tiles high and ~9 across, a double
+  ~12 high, a jump pad ~15. `check_level.py`/`s_times.py` read it (`set_gravity`) and add later double jumps and
+  dashes to their programs (`programs(key_mode, floaty)`). The level editor doesn't write `gravity:`.
+  The moon levels were laid out with a small python canvas generator (not kept).
 
 ### Worlds (title screen → WORLDS: CLASSIC or SHADOW REALM) and the Shadow Realm (theme `shadow`)
 - elias: the Shadow Realm is NOT levels 81+: it's its own world, picked with the WORLDS button on the home
