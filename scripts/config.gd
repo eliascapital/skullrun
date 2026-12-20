@@ -298,6 +298,15 @@ const THEMES := {
 		"hazard": Color("e0c0ff"), "liquid": Color("7a22d6"),
 		"moon": false, "scenery": "shadow", "style": "void", "dark": true,
 	},
+	"deadwood": {
+		# the Shadow Realm's dead forest, where the Whispering Willow grows
+		"sky_top": Color("040102"), "sky_bottom": Color("1c0806"),
+		"far": Color("140504"), "near": Color("1a0806"),
+		"tile": Color("2a1712"), "tile_dark": Color("150a08"), "tile_light": Color("4a2a1e"),
+		"tile_top": Color("d2552a"), "platform": Color("5a3220"),
+		"hazard": Color("e8c8a0"), "liquid": Color("c8281e"),
+		"moon": false, "scenery": "deadwood", "style": "stone", "dark": true,
+	},
 }
 
 const DEFAULT_THEME := "crypt"

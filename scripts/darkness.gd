@@ -67,15 +67,19 @@ func _process(delta: float) -> void:
 	for o in level.objects.get_children():
 		if lights.size() >= MAX_LIGHTS:
 			break
-		if not o.has_method("light") or not (o as CanvasItem).is_visible_in_tree():
+		if not (o.has_method("light") or o.has_method("lights")) or not (o as CanvasItem).is_visible_in_tree():
 			continue
-		var l: Vector3 = o.light()
-		if l.z <= 0.0:
-			continue
-		var c: Vector2 = xf * Vector2(l.x, l.y)
-		var r := l.z * zoom
-		if view.grow(r).has_point(c):
-			lights.append(Vector3(c.x, c.y, r))
+		# `lights()` = several lights from one thing (the Whispering Willow's roots, pits and sap)
+		var ls: Array = o.lights() if o.has_method("lights") else []
+		if o.has_method("light"):
+			ls.push_front(o.light())
+		for l: Vector3 in ls:
+			if l.z <= 0.0 or lights.size() >= MAX_LIGHTS:
+				continue
+			var c: Vector2 = xf * Vector2(l.x, l.y)
+			var r := l.z * zoom
+			if view.grow(r).has_point(c):
+				lights.append(Vector3(c.x, c.y, r))
 	var pad := lights.size()
 	lights.resize(MAX_LIGHTS)
 	_mat.set_shader_parameter("view_size", size)

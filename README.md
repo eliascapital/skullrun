@@ -383,6 +383,11 @@ title screen: **NEW WORLD UNLOCKED! SHADOW REALM** (GO IN starts its first level
 | 8 | Fort of Flames | Flame jets in the yard, a shadow-flame corridor with soldiers, watchers over a gap, an armoury of skeletons and guards, a crumbling climb |
 | 9 | The Army Marches | The whole army: skeleton riders on the road, a crumbling bridge under a watcher, guards on the steps, a dark hall with a shade, riders and flames |
 | 10 | The Skeleton Commander | **Boss**: **the Skeleton Commander** calls up skeletons and guards in weird colours, rains bone arrows, sends bone spikes along the floor and charges with his shield. When he crashes into the wall he's dizzy: jump on him! 6 hits, furious at 3 |
+| 11 | The Whispering Woods | **The dead woods**: a new dark forest of bare trees, red sap and falling leaves. Branches over drops, snake hollows, a tall dead tree to climb |
+| 12 | Rotten Logs | Rotten logs crumble over pools of red sap, zombies shuffle through the woods, stepping logs and high logs |
+| 13 | Witch Hollow | Witches throw potions in a dark hollow: jump on them over the drops for a big bounce. Thorny steps and a cauldron pit |
+| 14 | Thorn Thicket | Thorns everywhere, a jump pad over a thorn bed, a soul vent pit, thorn walls and watchers |
+| 15 | The Whispering Willow | **Boss**: **the Whispering Willow**, a giant dead tree with a maniacal orange face. Roots, leaf pits, a sap stream, leaf tornadoes and a tree jump. At 3 hearts she's **fertilized** and turns red: a vine that grabs you (press the buttons shown to escape!), a scream with a jumpscare, poison ivy, whispering spores. Every 5 attacks she syphons souls: jump on her then! 6 hits |
 
 The Shadow Realm is all purple and black, and **so dark** you only see about two blocks round the
 skull. Glowing things shine through the dark: gems (follow them!), lanterns, portals, fire and enemies'
@@ -409,6 +414,25 @@ you (jump it), and every round ends with a **shield charge** (jump over him). Wh
 wall he sits down dizzy: that's the only time jumping on him hurts him (his helmet bounces you off any
 other time). A hit clears his soldiers away. 6 hits; at 3 he gets **furious**: faster, more soldiers,
 two volleys, two spike lines, and a charge across, back and across again before he crashes.
+
+Past the army lie **the dead woods** (theme `deadwood`): bare black trees, red sap instead of goo,
+falling red leaves, and faces in the far-off trees. At the end grows **the Whispering Willow** (elias's
+design): a giant leafless willow with maniacal orange eyes and a jagged grin. She can't be hurt while
+she attacks: every **5 attacks** she has to **syphon souls** out of the ground (she bends down, her
+eyes go dim and souls fly into her mouth), and that's the only time jumping on her hurts her.
+Her attacks: **Uproot** (a strained face, then roots burst out of the floor and both walls),
+**Leaf Pit** (piles of autumn leaves on the floor: step on one and you fall in), **Tree Jump** (she
+stands up on her roots and jumps at you), **Sap Spit** (a long fat stream of sap that kills; where it
+lands it leaves sticky sap for 4 s that glues you for 3 s and slows you by half) and **Leaf Spin** (red
+tornadoes of leaves that burst into leaves when they hit). At 3 hearts she's **fertilized** and turns
+red with a red and yellow face: **Vine Cling** (a red vine coils like a snake and strikes; if it grabs
+you it reels you into her mouth, unless you press the buttons shown in order: one wrong press and you
+get a new set), **Terror** (she screams and a red wave runs along the floor: if it hits you a giant red
+smile jumps at the screen and your skin powers, team skin abilities and pets are off for 8 s; close to
+her the scream pushes you back too), **Poison Ivy** (4 razor leaves: a hit kills, and near them you're
+70% slower), **Fertilize** (she gets faster and her syphon gets shorter, up to 3 times) and
+**Whispering Spores** (spores that drift after you and burst into red smoke after 5 s, swapping LEFT
+and RIGHT: jump on them to pop them).
 
 ### THE HORDE (GAMEMODE on the title screen)
 

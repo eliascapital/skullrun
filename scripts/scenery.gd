@@ -646,6 +646,50 @@ func _draw() -> void:
 					for k in int(l / 30.0):
 						var ty := 10.0 + k * 30.0
 						draw_colored_polygon(PackedVector2Array([Vector2(x - 2, ty), Vector2(x + 9, ty + 4), Vector2(x - 2, ty + 7)]), color)
+		"deadwood":
+			# the dead forest: big bare willows far off, some with a faint orange
+			# face in the bark; drooping dead branches and falling red leaves near
+			if depth < 0.5:
+				for i in 5:
+					var y := rng.randf_range(h * 0.3, h * 0.85)
+					draw_rect(Rect2(0, y, SEGMENT, rng.randf_range(12, 34)), Color(Color("c8281e"), 0.04))
+				for i in 5:
+					var x := (i + 0.5) * SEGMENT / 5.0 + rng.randf_range(-60, 60)
+					var th := rng.randf_range(170, 280)
+					var tw := rng.randf_range(16, 26)
+					draw_colored_polygon(PackedVector2Array([Vector2(x - tw * 1.8, ground + 10), Vector2(x - tw * 0.5, ground - th),
+						Vector2(x + tw * 0.5, ground - th), Vector2(x + tw * 1.8, ground + 10)]), color)
+					for k in 7:
+						# drooping willow strands
+						var bx := x + (k - 3) * tw * 0.9
+						var top := ground - th - rng.randf_range(0, 30)
+						var hang := rng.randf_range(80, 170)
+						draw_line(Vector2(x, ground - th + 10), Vector2(bx + (k - 3) * 10.0, top), color, 4.0)
+						draw_line(Vector2(bx + (k - 3) * 10.0, top), Vector2(bx + (k - 3) * 16.0, top + hang), color, 2.0)
+					if i % 2 == 0:
+						var fy := ground - th * 0.55
+						var eye := Color(Color("ff8a2a"), 0.22)
+						draw_colored_polygon(PackedVector2Array([Vector2(x - 12, fy - 4), Vector2(x - 3, fy), Vector2(x - 11, fy + 2)]), eye)
+						draw_colored_polygon(PackedVector2Array([Vector2(x + 12, fy - 4), Vector2(x + 3, fy), Vector2(x + 11, fy + 2)]), eye)
+						draw_polyline(PackedVector2Array([Vector2(x - 10, fy + 12), Vector2(x - 4, fy + 16), Vector2(x, fy + 13),
+							Vector2(x + 4, fy + 16), Vector2(x + 10, fy + 12)]), eye, 2.0)
+			else:
+				for i in 6:
+					# a dead branch hanging down from the canopy
+					var x := rng.randf_range(0, SEGMENT)
+					var l := rng.randf_range(90, 230)
+					var bend := rng.randf_range(-30, 30)
+					draw_polyline(PackedVector2Array([Vector2(x, -10), Vector2(x + bend * 0.4, l * 0.5), Vector2(x + bend, l)]), color, 3.0)
+					for k in int(l / 40.0):
+						var ty := 20.0 + k * 40.0
+						var s := -1.0 if k % 2 == 0 else 1.0
+						draw_line(Vector2(x + bend * ty / l, ty), Vector2(x + bend * ty / l + s * 14.0, ty + 16.0), color, 2.0)
+				for i in 18:
+					# falling red and orange leaves
+					var lp := Vector2(rng.randf_range(0, SEGMENT), rng.randf_range(0, h * 0.85))
+					var lc: Color = [Color("c8281e"), Color("e0662a"), Color("a8341a")][i % 3]
+					draw_colored_polygon(PackedVector2Array([lp, lp + Vector2(5, -3), lp + Vector2(10, 0), lp + Vector2(5, 3)]),
+						Color(lc, 0.35))
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)

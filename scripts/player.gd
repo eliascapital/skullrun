@@ -163,6 +163,14 @@ var unseen := false
 var webbed := 0.0
 ## King Goliath's hyperbeam: seconds left with LEFT and RIGHT swapped.
 var confused := 0.0
+## The Whispering Willow (whispering_willow.gd): `slowed` seconds left running
+## at `slow_mul` of your speed (sticky sap, poison ivy), `stuck` seconds left
+## glued in sap (can't move), `hexed` seconds left with skin powers, team skin
+## abilities and pets switched off (her Terror scream).
+var slowed := 0.0
+var slow_mul := 1.0
+var stuck := 0.0
+var hexed := 0.0
 ## A sideways pull for this frame (William's black holes set it every frame;
 ## it's added to the skull's own speed for the move, then cleared).
 var drift := Vector2.ZERO
@@ -337,6 +345,16 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
+	slowed -= delta
+	hexed -= delta
+	if stuck > 0.0:
+		# glued in the Whispering Willow's sap: no running, jumping or dashing
+		stuck -= delta
+		velocity.x = move_toward(velocity.x, 0.0, GROUND_FRICTION * delta)
+		_dash_time = 0.0
+		_fall(delta, g)
+		move_and_slide()
+		return
 	var dir := Input.get_axis("move_left", "move_right")
 	if confused > 0.0:
 		confused -= delta
@@ -450,9 +468,9 @@ func _physics_process(delta: float) -> void:
 			if is_zero_approx(dir) and on_floor:
 				accel = GROUND_FRICTION
 			var top := RUN_SPEED * _speed * (WEB_SLOW if webbed > 0.0 else 1.0) \
-				* (CLOAK_SLOW if active.has("invis") else 1.0)
+				* (CLOAK_SLOW if active.has("invis") else 1.0) * (slow_mul if slowed > 0.0 else 1.0)
 			velocity.x = move_toward(velocity.x, dir * top, accel * _speed * delta)
-			if webbed > 0.0:
+			if webbed > 0.0 or slowed > 0.0:
 				velocity.x = clampf(velocity.x, -top, top)
 		# fall (slowly, if you're pressing into a wall) - or float up a soul vent
 		if _wind_time > 0.0:
@@ -555,6 +573,8 @@ func _set_abilities() -> void:
 ## on levels that have it, 2 for Pepe's "triple" (a triple jump), 0 without.
 ## Tim the Frog's "air_jumps" (4) work on every level.
 func _max_air_jumps() -> int:
+	if hexed > 0.0:
+		return 1 if can_double_jump else 0  # the Willow's Terror: no skin perks
 	if _skin.has("air_jumps"):
 		return int(_skin["air_jumps"])
 	if not can_double_jump:
@@ -602,6 +622,11 @@ func _update_abilities(delta: float, dir: float, g: float) -> void:
 	_zip_time -= delta
 	_chomp = maxf(0.0, _chomp - delta * 4.0)
 	_dice_show -= delta
+	if hexed > 0.0:
+		# the Whispering Willow's Terror: every skin power and ability is off
+		for id in active.keys():
+			_end_ability(id)
+		return
 	if _mouth > 0.0:
 		_mouth -= delta
 		if _mouth <= 0.0:
@@ -1279,6 +1304,35 @@ func is_webbed() -> bool:
 	return webbed > 0.0
 
 
+## The Whispering Willow's sap and poison ivy: run at `mul` of your speed for
+## at least `seconds` (the slowest slow wins while two overlap).
+func slow(mul: float, seconds: float) -> void:
+	if _no_slow and hexed <= 0.0:
+		return  # nothing slows Skull down
+	if slowed <= 0.0 or mul < slow_mul:
+		slow_mul = mul
+	slowed = maxf(slowed, seconds)
+
+
+## The Whispering Willow's sap: glued to the spot for `seconds`.
+func stick(seconds: float) -> void:
+	if _no_slow and hexed <= 0.0:
+		return
+	if stuck <= 0.0:
+		Sfx.play("glug", 0.6)
+		_dash_time = 0.0
+		_rolling = false
+		_slamming = false
+	stuck = maxf(stuck, seconds)
+
+
+## The Whispering Willow's Terror: skin powers, abilities and pets off.
+func hex(seconds: float) -> void:
+	hexed = maxf(hexed, seconds)
+	for id in active.keys():
+		_end_ability(id)
+
+
 ## King Goliath's hyperbeam: LEFT and RIGHT are swapped for `seconds`.
 func confuse(seconds: float) -> void:
 	if confused <= 0.0:
@@ -1388,6 +1442,9 @@ func die(fell: bool = false) -> void:
 	_float_time = 0.0
 	webbed = 0.0
 	confused = 0.0
+	slowed = 0.0
+	stuck = 0.0
+	hexed = 0.0
 	velocity = Vector2.ZERO
 	_dash_time = 0.0
 	_slamming = false
@@ -1480,6 +1537,9 @@ func respawn() -> void:
 	_safe_time = RESPAWN_SAFE_TIME
 	webbed = 0.0
 	confused = 0.0
+	slowed = 0.0
+	stuck = 0.0
+	hexed = 0.0
 	camera.reset_smoothing()
 	respawned.emit()
 
@@ -1634,6 +1694,20 @@ func _draw() -> void:
 	_draw_sniper_fx()
 	if webbed > 0.0:
 		draw_web_wrap(self, Vector2.ZERO, _time, minf(webbed / 0.4, 1.0))
+	if stuck > 0.0 or (slowed > 0.0 and slow_mul <= 0.5):
+		# blobs of the Willow's red sap stuck on the skull
+		var sap := Color(Color("c8281e"), 0.85 if stuck > 0.0 else 0.5)
+		for k in 5:
+			var a := k * 1.3 + 0.4
+			draw_circle(Vector2(cos(a) * 11.0, 6.0 + sin(a) * 6.0), 4.0 + (k % 2) * 2.0, sap)
+		if stuck > 0.0:
+			draw_rect(Rect2(-12, 8, 24, 6), sap)
+	if hexed > 0.0:
+		# a little red grin floating over the skull: powers are off
+		var ha := 0.55 + 0.25 * sin(_time * 5.0)
+		var grin := Color(Color("ff2a1e"), ha)
+		draw_polyline(PackedVector2Array([Vector2(-8, -30), Vector2(-4, -26), Vector2(0, -28), Vector2(4, -26),
+			Vector2(8, -30)]), grin, 2.0)
 	if confused > 0.0:
 		# a red swirl and swapped arrows over the skull
 		var a := 1.0 if confused > 1.0 else 0.5 + 0.5 * sin(_time * 20.0)
