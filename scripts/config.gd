@@ -275,6 +275,18 @@ const THEMES := {
 		"hazard": Color("f0e6ff"), "liquid": Color("39e6ff"),
 		"moon": false, "scenery": "stage", "style": "stage",
 	},
+	# The Reaper's Moon (levels 101-110): Charlotte's encore blasts the skull up
+	# here. Grey moon rock with craters ("style": "moon"), a black starry sky with
+	# a big planet in it ("planet"), glowing green moon acid. The levels use a
+	# `gravity:` header, so every jump floats higher.
+	"lunar": {
+		"sky_top": Color("02030a"), "sky_bottom": Color("111a33"),
+		"far": Color("1a2034"), "near": Color("262c40"),
+		"tile": Color("8a8fa0"), "tile_dark": Color("4c5062"), "tile_light": Color("c3c7d4"),
+		"tile_top": Color("e4e6ee"), "platform": Color("7b84a8"),
+		"hazard": Color("f2f4ff"), "liquid": Color("6dff9a"),
+		"moon": false, "planet": true, "scenery": "moon", "style": "moon",
+	},
 	# The Shadow Realm (its own world, levels/shadow/, opened by the portal after William):
 	# all purple and black, and so dark you only see a little way round the
 	# skull ("dark": scripts/darkness.gd). Lamps `)` light the way.

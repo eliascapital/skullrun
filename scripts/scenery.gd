@@ -586,6 +586,43 @@ func _draw() -> void:
 					for k in 3:
 						draw_rect(Rect2(x, ground - 60 - k * 56, 70, 54), color)
 						draw_arc(Vector2(x + 35, ground - 33 - k * 56), 16.0, 0.0, TAU, 16, color.lightened(0.08), 3.0)
+		"moon":
+			# the Reaper's Moon: big craters and jagged mountains far off, with
+			# the Reaper's lunar tower; moon rocks, antennas and a flag up close
+			if depth < 0.5:
+				for i in 5:
+					var x := rng.randf_range(0, SEGMENT)
+					var mh := rng.randf_range(90, 190)
+					var mw := rng.randf_range(80, 150)
+					draw_colored_polygon(PackedVector2Array([Vector2(x - mw, ground), Vector2(x - mw * 0.3, ground - mh * 0.7),
+						Vector2(x, ground - mh), Vector2(x + mw * 0.4, ground - mh * 0.6), Vector2(x + mw, ground)]), color)
+					draw_line(Vector2(x - mw * 0.3, ground - mh * 0.7), Vector2(x, ground - mh), color.lightened(0.12), 3.0)
+				# the Reaper's tower on the moon
+				var tx := rng.randf_range(200, SEGMENT - 200)
+				draw_rect(Rect2(tx - 14, ground - 230, 28, 240), color.darkened(0.2))
+				draw_colored_polygon(PackedVector2Array([Vector2(tx - 22, ground - 230), Vector2(tx, ground - 290),
+					Vector2(tx + 22, ground - 230)]), color.darkened(0.2))
+				draw_rect(Rect2(tx - 4, ground - 200, 8, 12), Color(Color("6dff9a"), 0.4))
+			else:
+				for i in 4:
+					# a crater rim: a low bump with a dark bowl
+					var x := rng.randf_range(0, SEGMENT - 120)
+					var w := rng.randf_range(80, 160)
+					draw_colored_polygon(PackedVector2Array([Vector2(x, ground - 20), Vector2(x + w * 0.2, ground - 42),
+						Vector2(x + w * 0.8, ground - 42), Vector2(x + w, ground - 20)]), color)
+					draw_rect(Rect2(x + w * 0.25, ground - 40, w * 0.5, 6), color.darkened(0.25))
+				for i in 2:
+					# an antenna with a blinking tip
+					var x := rng.randf_range(0, SEGMENT)
+					draw_rect(Rect2(x - 2, ground - 150, 4, 130), color)
+					draw_line(Vector2(x, ground - 120), Vector2(x - 20, ground - 30), color, 3.0)
+					draw_line(Vector2(x, ground - 120), Vector2(x + 20, ground - 30), color, 3.0)
+					draw_rect(Rect2(x - 3, ground - 156, 6, 6), Color(Color("ff5a5a"), 0.5))
+				# a little skull flag
+				var fx := rng.randf_range(100, SEGMENT - 100)
+				draw_rect(Rect2(fx, ground - 110, 3, 90), color)
+				draw_rect(Rect2(fx + 3, ground - 110, 40, 24), color.lightened(0.1))
+				draw_circle(Vector2(fx + 23, ground - 99), 6.0, color.darkened(0.2))
 		"shadow":
 			# the Shadow Realm: purple mist, thorny black trees far off;
 			# thorn vines hanging down close by
