@@ -17,6 +17,9 @@ func _draw() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var ground := h - 40.0 + depth * 30.0
+	if kind == "space":
+		_space(rng, h)
+		return
 	# rolling base
 	var pts := PackedVector2Array()
 	for i in 17:
@@ -790,3 +793,47 @@ func _tree(x: float, base: float, rng: RandomNumberGenerator) -> void:
 		var y := base - th * rng.randf_range(0.4, 1.0)
 		var dir := -1.0 if i % 2 == 0 else 1.0
 		draw_line(Vector2(x + 4, y), Vector2(x + 4 + dir * rng.randf_range(25, 55), y - rng.randf_range(15, 40)), color, 4.0)
+
+
+## Space (levels 111-120): no ground, just floating asteroids (far), and
+## rocks, a satellite and the old rocket drifting by (near).
+func _space(rng: RandomNumberGenerator, h: float) -> void:
+	var n := 7 if depth < 0.5 else 4
+	for i in n:
+		var x := rng.randf_range(0, SEGMENT)
+		var y := rng.randf_range(h * 0.15, h * 0.95)
+		var r := rng.randf_range(14, 40) * (0.6 + depth * 0.8)
+		var pts := PackedVector2Array()
+		for k in 9:
+			var a := TAU * k / 9.0
+			pts.append(Vector2(x, y) + Vector2(cos(a), sin(a)) * r * (0.75 + 0.25 * sin(a * 3.0 + i)))
+		draw_colored_polygon(pts, color)
+		draw_rect(Rect2(x - r * 0.3, y - r * 0.2, r * 0.3, r * 0.2), color.darkened(0.25))
+		draw_rect(Rect2(x - r * 0.5, y - r * 0.6, r * 0.4, 3), color.lightened(0.12))
+	if depth < 0.5:
+		return
+	# a satellite with solar panels and a blinking light
+	var sx := rng.randf_range(100, SEGMENT - 100)
+	var sy := rng.randf_range(h * 0.2, h * 0.5)
+	draw_rect(Rect2(sx - 10, sy - 8, 20, 16), color.lightened(0.1))
+	for d in [-1.0, 1.0]:
+		draw_rect(Rect2(sx + d * 14 - (30 if d < 0 else 0), sy - 6, 30, 12), color.lightened(0.05))
+		for k in 3:
+			draw_line(Vector2(sx + d * 14 + d * k * 10, sy - 6), Vector2(sx + d * 14 + d * k * 10, sy + 6), color.darkened(0.2), 1.0)
+	draw_line(Vector2(sx, sy - 8), Vector2(sx, sy - 20), color.lightened(0.1), 2.0)
+	draw_rect(Rect2(sx - 2, sy - 23, 4, 4), Color(Color("ff5a5a"), 0.5))
+	# the old moon rocket, out of fuel, tumbling slowly far behind
+	var rx := rng.randf_range(200, SEGMENT - 200)
+	var ry := rng.randf_range(h * 0.55, h * 0.8)
+	var rot := rng.randf_range(-0.8, 0.8)
+	var body := [Vector2(-10, -40), Vector2(10, -40), Vector2(10, 30), Vector2(-10, 30)]
+	var pts := PackedVector2Array()
+	for v in body:
+		pts.append(Vector2(rx, ry) + (v as Vector2).rotated(rot))
+	draw_colored_polygon(pts, color.lightened(0.08))
+	draw_colored_polygon(PackedVector2Array([Vector2(rx, ry) + Vector2(-10, -40).rotated(rot),
+		Vector2(rx, ry) + Vector2(0, -62).rotated(rot), Vector2(rx, ry) + Vector2(10, -40).rotated(rot)]), color.lightened(0.08))
+	for d in [-1.0, 1.0]:
+		draw_colored_polygon(PackedVector2Array([Vector2(rx, ry) + Vector2(d * 10, 10).rotated(rot),
+			Vector2(rx, ry) + Vector2(d * 22, 34).rotated(rot), Vector2(rx, ry) + Vector2(d * 10, 30).rotated(rot)]), color)
+	draw_circle(Vector2(rx, ry) + Vector2(0, -16).rotated(rot), 5.0, Color(Color("ffd25a"), 0.35))

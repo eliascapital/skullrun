@@ -1,7 +1,7 @@
 # SKULLRUN
 
 A spooky 2D platformer made with **Godot 4.3**. You play a runaway skull that
-escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 110 classic levels and the dark Shadow Realm,
+escapes a haunted crypt. You run, jump, double jump, dash, wall jump and ground slam through 120 classic levels and the dark Shadow Realm,
 collect soul gems, face eight bosses, fall upward through the Abyss, and find hidden keys in the
 Reaper's zombie-filled dungeons.
 Spend your gems in the skin shop, or save up 500,000 of them to make your own skull.
@@ -166,6 +166,16 @@ menu (it asks first).
 | 108 | Meteor Caves | Caves under the moon: falling rocks to run under, rocket flames from the floor and the ceiling |
 | 109 | Spider Station | Spider gates, witch trampolines over the acid, and a wraith on ledges |
 | 110 | The Far Side | The lowest gravity yet: spike craters, moon ice, vanishing rocks, spiders, a jump pad cliff and cog islands. Then the **boss**: **Lunox the Moon Golem**, a giant moon rock with two floating fists. Meteors, fist slams, sky-high leaps and a spinning ring of rocks; at 3 hearts he gets angry and adds a black moon that pulls you in. After every round he sits down to recharge: jump on him then! 6 hits |
+| 111 | Out of Fuel | The skull takes the old rocket off the moon, but it runs dry in an **asteroid field** (theme `space`). New: **star shards** (`✦`): touch one in the air and you get your double jump and dash back, so a row of stars is a path of jumps across the void. Star gaps, a star climb up a cliff, skeletons and bats. No floor in space: fall and you float away |
+| 112 | Crumbling Rocks | Crumbling asteroids over the void, a crumbling staircase up to the stars, ghosts |
+| 113 | Comet Cannons | Cannons fling you across space like a comet, watchers, long star chains |
+| 114 | Star Bridge | Asteroids that vanish as you come near, between chains of stars |
+| 115 | Space Junk | Drifting platforms, and cogs rolling round little islands of floating space junk |
+| 116 | Satellite Station | A space station: a key behind a fake wall, a key up a wall-jump shaft, doors through walls too tall to climb, and levers that swap red and blue bridges |
+| 117 | Warp Nebula | Warp portals over walls and long voids, and witch trampolines in a glowing nebula |
+| 118 | Starbeat | Red and blue rocks that swap on the beat (`beat: 2.0`), spiders running up to the stars |
+| 119 | Meteor Storm | Jump pads on floating rocks, soul vents that catch you in the pits, rocket flames, a wraith and watchers |
+| 120 | Zorb's Hideout | A space pirate's asteroid hideout. Then the **boss**: **Captain Zorb the Space Pirate**, a little green alien in a flying saucer, guarding the rocket fuel. Star cannonballs, a zap beam, space mines and a swinging anchor; at 3 hearts he gets angry and fires rows of lasers (jump the low ones, stay down for the high ones). After every round his engine overheats and the saucer crashes: jump on him then! 6 hits |
 
 The first time you press PLAY, a short story plays (a man walking to work, the
 Reaper's army taking over the world, and a skull waking up in a sealed tomb).
@@ -377,9 +387,33 @@ you, then slams down with shockwaves), **leap** (he jumps sky high and lands nea
 towards him and spits rocks. After every round he sits down to **recharge**: that's when you jump
 on him. 6 hits.
 
+### Space (levels 111–120)
+
+Theme `space`: after beating Lunox, the skull climbs into the old rocket on the moon and flies off
+towards home... but it runs out of fuel in an asteroid field. Brown asteroid rock with metal flecks
+and glowing cyan crystals, a purple nebula sky with the sun and the earth far away, floating rocks, a
+satellite and the empty rocket drifting by. There's no floor in space: fall between the asteroids and
+you float away. Normal gravity again (the asteroids are heavy).
+
+**Star shards** (`✦`, `scripts/objects/star_shard.gd`) float in the void. Touch one in the air while
+your double jump or dash is used up and you get them back (`player.recharge()`), then it fades and
+grows back 2 seconds later. Touching it with nothing to give back leaves it there. Stars every 5
+tiles at the same height make a path: jump, double jump to the first star, then jump again at each
+star. `tools/check_level.py` knows about them (and treats the bottom of the map as a pit now).
+
+At the end of level 120 waits **Captain Zorb the Space Pirate** (`☠`, `captain_zorb.gd`), a little
+green alien in a pirate hat and an eye patch, flying a saucer with a cannon underneath. He guards the
+rocket fuel the skull needs to get home. Rounds of four attacks in a shuffled order: **cannonballs**
+(lobbed at you, they burst where they land), **zap beam** (a thin line, then a beam under the saucer
+as it follows you), **space mines** (they drop onto the floor, blink and blow up) and **anchor** (he
+flies across with his anchor swinging low: jump it). At 3 hearts he gets **angry** (faster) and adds
+a **broadside**: rows of laser bolts from one side, low (jump) and high (stay down). After every round
+his engine **overheats**, the saucer crashes down and the dome pops open: that's when you jump on him.
+6 hits.
+
 ### Worlds, and the Shadow Realm
 
-The main menu's **WORLDS** button picks a world: **CLASSIC** (the 110 levels above) or the
+The main menu's **WORLDS** button picks a world: **CLASSIC** (the 120 levels above) or the
 **SHADOW REALM**, a new world with its own levels, numbered from 1, and its own level menu.
 The Shadow Realm stays locked until you beat William the Warp Demon (classic level 80; CLASSIC goes on after him the normal way, and each world keeps its own progress). When you beat William the Warp Demon, the skull looks at its two ways out: the normal way, and a
 strange dark portal. Everything goes black ("You are faced with a choice...") and you're back on the

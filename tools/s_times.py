@@ -67,6 +67,7 @@ BOSS_TIME = {
     "_": 90.0,  # the Skeleton Commander: 6 hits, each after a round of 4 attacks and a shield charge
     "$": 110.0,  # the Whispering Willow: 6 hits, each after 5 attacks and the start of her soul syphon
     "☾": 130.0,  # Lunox: 6 hits, one each recharge (a bot fight with a stomp at every chance took ~137 s)
+    "☠": 120.0,  # Captain Zorb: 6 hits, one each time his saucer overheats and lands
 }
 # Bosses that move the skull somewhere else when they're done (no walking):
 # the Reaper throws you to Jett's arena; Alexandra zaps you to hers.
@@ -106,6 +107,8 @@ def make_programs(abilities, key_mode):
         if name in ("dash", "rundash") and "dash" not in abilities:
             continue
         if name in ("slam", "dropslam") and "slam" not in abilities:
+            continue
+        if name == "star" and ("double" not in abilities or "dash" not in abilities):
             continue
         if name == "climb" and "wall" not in abilities:
             continue
@@ -251,6 +254,7 @@ def s_time(path, verbose=False):
     lv = cl.Level(cl.load(path))
     lv.beat = cl.header_beat(path)
     cl.set_gravity(path)
+    cl.set_stars(lv)
     lv.cannons = True
     progs = make_programs(abilities, False)
     kprogs = make_programs(abilities, True)
@@ -260,7 +264,7 @@ def s_time(path, verbose=False):
 
     # the route: P, then each boss (or the cages before Alexandra), then E
     stops = [("P", find("P")[0])]
-    for c in "qKLAruOnjp(_`\\$☾":
+    for c in "qKLAruOnjp(_`\\$☾☠":
         cells = find(c)
         if cells:
             stops.append((c, cells[0]))

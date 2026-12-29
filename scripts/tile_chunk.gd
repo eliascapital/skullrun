@@ -105,6 +105,9 @@ static func draw_block(ci: CanvasItem, g: Array, x: int, y: int, colors: Diction
 	if colors.get("style", "") == "moon":
 		_draw_moon_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		return
+	if colors.get("style", "") == "asteroid":
+		_draw_asteroid_block(ci, g, x, y, p, colors, exposed_top, alpha)
+		return
 	if colors.get("style", "") == "web":
 		_draw_stone_block(ci, g, x, y, p, colors, exposed_top, alpha)
 		_draw_webbing(ci, g, x, y, p, colors, exposed_top, alpha)
@@ -306,6 +309,56 @@ static func _draw_stage_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vecto
 		ci.draw_rect(Rect2(p, Vector2(T, 6)), Color(dark.darkened(0.4), alpha))
 		ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, 4)), Color(neon, alpha))
 		ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, 1)), Color(neon.lightened(0.5), alpha))
+
+
+## Space (levels 111-120): brown asteroid rock, speckled with metal flecks,
+## with little glowing cyan crystals and a crystal-dust top. Rects and one
+## small polygon only (tile drawing must stay cheap).
+static func _draw_asteroid_block(ci: CanvasItem, g: Array, x: int, y: int, p: Vector2, colors: Dictionary,
+		exposed_top: bool, alpha: float) -> void:
+	var tile: Color = colors["tile"]
+	var dark: Color = colors["tile_dark"]
+	var light: Color = colors["tile_light"]
+	var top: Color = colors["tile_top"]
+	var h := cell_hash(x, y)
+	var open_l := not is_solid_cell(g, x - 1, y)
+	var open_r := not is_solid_cell(g, x + 1, y)
+	var open_b := not is_solid_cell(g, x, y + 1)
+	var near := exposed_top or open_l or open_r or open_b or not is_solid_cell(g, x, y - 2)
+	if not near:
+		ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark, alpha))
+		if h % 4 == 0:
+			ci.draw_rect(Rect2(p + Vector2(5 + h % 18, 6 + (h / 4) % 18), Vector2(3, 3)), Color(light.darkened(0.3), alpha))
+		return
+	ci.draw_rect(Rect2(p, Vector2(T, T)), Color(dark.darkened(0.2), alpha))
+	ci.draw_rect(Rect2(p + Vector2(1, 1), Vector2(T - 2, T - 2)), Color(tile, alpha))
+	# lumpy darker patches
+	ci.draw_rect(Rect2(p + Vector2(2 + h % 10, 12 + (h / 3) % 10), Vector2(10 + h % 7, 7)), Color(tile.darkened(0.18), alpha))
+	ci.draw_rect(Rect2(p + Vector2(16 - h % 8, 4 + (h / 5) % 6), Vector2(9, 5)), Color(tile.darkened(0.1), alpha))
+	# metal flecks
+	for i in 3:
+		var fx := 3.0 + ((h >> (i * 3)) % 24)
+		var fy := 6.0 + ((h >> (i * 2 + 1)) % 22)
+		ci.draw_rect(Rect2(p + Vector2(fx, fy), Vector2(2, 2)), Color(light, alpha))
+	if h % 9 == 2:
+		# a glowing crystal poking out
+		ci.draw_colored_polygon(PackedVector2Array([p + Vector2(8, 22), p + Vector2(12, 11), p + Vector2(16, 22)]),
+			Color(top, 0.85 * alpha))
+		ci.draw_rect(Rect2(p + Vector2(11, 14), Vector2(1, 5)), Color(1, 1, 1, 0.8 * alpha))
+	if open_l:
+		ci.draw_rect(Rect2(p, Vector2(3, T)), Color(light, alpha))
+	if open_r:
+		ci.draw_rect(Rect2(p + Vector2(T - 3, 0), Vector2(3, T)), Color(dark.darkened(0.3), alpha))
+	if open_b:
+		ci.draw_rect(Rect2(p + Vector2(0, T - 4), Vector2(T, 4)), Color(dark.darkened(0.35), alpha))
+		if h % 3 == 0:
+			ci.draw_rect(Rect2(p + Vector2(6 + h % 14, T), Vector2(6, 3)), Color(dark.darkened(0.35), alpha))
+	if exposed_top:
+		ci.draw_rect(Rect2(p, Vector2(T, 5)), Color(top.darkened(0.45), alpha))
+		ci.draw_rect(Rect2(p, Vector2(T, 3)), Color(top.darkened(0.15), alpha))
+		ci.draw_rect(Rect2(p, Vector2(T, 1)), Color(top.lightened(0.4), alpha))
+		if h % 2 == 0:
+			ci.draw_rect(Rect2(p + Vector2(4 + h % 18, -2), Vector2(3, 2)), Color(top, alpha))
 
 
 ## The moon (levels 101-110): grey moon rock with little craters
