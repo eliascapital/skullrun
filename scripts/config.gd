@@ -323,4 +323,8 @@ const DEFAULT_THEME := "crypt"
 
 
 func get_theme_colors(theme_name: String) -> Dictionary:
+	if not THEMES.has(theme_name):
+		var packed: Dictionary = preload("res://scripts/level_pack.gd").theme(theme_name)
+		if not packed.is_empty():
+			return packed
 	return THEMES.get(theme_name, THEMES[DEFAULT_THEME])

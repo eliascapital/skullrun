@@ -176,6 +176,8 @@ static func slots(list: Array) -> Dictionary:
 static func mob_kind(node: Object) -> String:
 	if node == null or not is_instance_valid(node) or node.get_script() == null:
 		return ""
+	if node.has_meta("mob_kind"):
+		return str(node.get_meta("mob_kind")) if MOBS.has(str(node.get_meta("mob_kind"))) else ""
 	var kind: String = (node.get_script() as Script).resource_path.get_file().get_basename()
 	return kind if MOBS.has(kind) else ""
 
