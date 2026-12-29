@@ -2,17 +2,22 @@ extends RefCounted
 ## Reads a level text file (see levels/README.md for the format) and turns
 ## it into a grid of characters plus some settings.
 
+const LevelPack = preload("res://scripts/level_pack.gd")
+
 const MIN_HEIGHT := 20  # levels shorter than this get empty sky added on top
 
 ## Map characters that are a boss (a level with one is a boss level, for
 ## ACHIEVEMENTS). Add a new boss here too. `r` is the Reaper's fight.
-const BOSS_CHARS := "KLAOunjp(_`\\$☾☠"
+const BOSS_CHARS := "KLAOunjp(_`\\$☾☠❄"
 const REAPER_FIGHT := "r"
 
-const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*+[]z@inswjxy0123456789/{}l|p\"()'_,`\\$☾☠✦ "
+const KNOWN_CHARS := ".#-X^v~IoPECGBSMVJKLWRHTFYZabcdefgh:mQ<>DANU%t!Or&k?=qu*+[]z@inswjxy0123456789/{}l|p\"()'_,`\\$☾☠✦❄ "
 
 
 static func list_level_files(dir: String = Config.LEVELS_DIR) -> PackedStringArray:
+	var packed := LevelPack.level_paths(dir)
+	if not packed.is_empty():
+		return packed
 	var files := PackedStringArray()
 	for f in DirAccess.get_files_at(dir):
 		# In exported games files can show up with a ".remap" suffix.
@@ -28,18 +33,25 @@ static func list_level_files(dir: String = Config.LEVELS_DIR) -> PackedStringArr
 	return paths
 
 
+## A level file's text (some levels are packed into the game: scripts/level_pack.gd).
+static func read_text(path: String) -> String:
+	var packed := LevelPack.text_of(path)
+	return packed if not packed.is_empty() else FileAccess.get_file_as_string(path)
+
+
 ## Reads the settings at the top of the file (fast, for the level menu), and
 ## looks through the map for a boss: "boss" / "reaper" are true if there is one.
 static func read_header(path: String) -> Dictionary:
 	var info := {"name": path.get_file().get_basename(), "theme": Config.DEFAULT_THEME}
-	var text := FileAccess.get_file_as_string(path)
+	var text := read_text(path)
 	var in_map := false
+	var bosses := BOSS_CHARS + LevelPack.boss_chars()
 	for raw in text.split("\n"):
 		var line := raw.strip_edges()
 		if in_map:
 			if line.begins_with(";"):
 				continue
-			for ch in BOSS_CHARS:
+			for ch in bosses:
 				if line.contains(ch):
 					info["boss"] = true
 			if line.contains(REAPER_FIGHT):
@@ -62,7 +74,7 @@ static func load_level(path: String) -> Dictionary:
 		"width": 0,
 		"height": 0,
 	}
-	var text := FileAccess.get_file_as_string(path)
+	var text := read_text(path)
 	if text.is_empty():
 		push_error("Could not read level file: " + path)
 		return data
@@ -119,7 +131,7 @@ static func load_level(path: String) -> Dictionary:
 	for y in height:
 		grid[y] = (grid[y] as String).rpad(width, ".")
 		for c in grid[y]:
-			if not KNOWN_CHARS.contains(c):
+			if not KNOWN_CHARS.contains(c) and not LevelPack.chars().has(c):
 				push_warning("%s: unknown map character '%s' (treated as empty)" % [path.get_file(), c])
 
 	data["grid"] = grid

@@ -698,6 +698,38 @@ func _draw() -> void:
 					var lc: Color = [Color("c8281e"), Color("e0662a"), Color("a8341a")][i % 3]
 					draw_colored_polygon(PackedVector2Array([lp, lp + Vector2(5, -3), lp + Vector2(10, 0), lp + Vector2(5, 3)]),
 						Color(lc, 0.35))
+		"blackice":
+			# the frozen black lake: ice peaks far off with faint green-blue
+			# aurora bands over them; icicles hanging from the roof and drifting
+			# snowflakes near
+			if depth < 0.5:
+				for i in 3:
+					var y := rng.randf_range(h * 0.12, h * 0.4)
+					var band := PackedVector2Array()
+					for k in 9:
+						band.append(Vector2(SEGMENT * k / 8.0, y + sin(k * 1.3 + i) * 26.0))
+					draw_polyline(band, Color(Color("5fffd0") if i % 2 == 0 else Color("6fa8ff"), 0.07), 18.0)
+				for i in 6:
+					var x := rng.randf_range(-100, SEGMENT)
+					var ph := rng.randf_range(150, 290)
+					var pw := rng.randf_range(110, 210)
+					var tip := Vector2(x + pw * 0.5, ground - ph)
+					draw_colored_polygon(PackedVector2Array([Vector2(x, ground + 20), tip, Vector2(x + pw, ground + 20)]), color)
+					draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(pw * 0.12, ph * 0.2),
+						tip + Vector2(0, ph * 0.13), tip + Vector2(-pw * 0.12, ph * 0.2)]), Color(Color("bfe8ff"), 0.12))
+			else:
+				for i in 14:
+					# icicles hanging from the roof
+					var x := rng.randf_range(0, SEGMENT)
+					var l := rng.randf_range(30, 120)
+					var w := rng.randf_range(5, 12)
+					draw_colored_polygon(PackedVector2Array([Vector2(x - w, -10), Vector2(x + w, -10), Vector2(x, l)]), color)
+					draw_line(Vector2(x - w * 0.4, 0), Vector2(x - 1, l * 0.7), Color(Color("bfe8ff"), 0.12), 1.5)
+				for i in 26:
+					# snowflakes
+					var sp := Vector2(rng.randf_range(0, SEGMENT), rng.randf_range(0, h * 0.9))
+					var r := rng.randf_range(1.5, 3.0)
+					draw_rect(Rect2(sp - Vector2(r, r) * 0.5, Vector2(r, r)), Color(Color("d8f4ff"), 0.25))
 		"spires":
 			for i in 8:
 				var x := rng.randf_range(0, SEGMENT - 60)

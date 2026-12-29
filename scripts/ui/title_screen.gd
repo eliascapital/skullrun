@@ -8,6 +8,8 @@ const MenuBackground = preload("res://scripts/ui/menu_background.gd")
 const Skins = preload("res://scripts/skins.gd")
 const DailyWheel = preload("res://scripts/ui/daily_wheel.gd")
 const IronHeart = preload("res://scripts/iron_heart.gd")
+const LevelData = preload("res://scripts/level_data.gd")
+const LevelPack = preload("res://scripts/level_pack.gd")
 
 var _title: Label
 var _help_layer: Control
@@ -167,11 +169,12 @@ func _show_world_news(w: int) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
-	box.add_child(UI.make_title("NEW WORLD UNLOCKED!", 50))
+	var news: Dictionary = Game.WORLDS[w].get("news", {})
+	box.add_child(UI.make_title(news.get("title", "NEW WORLD UNLOCKED!"), 50))
 	var name := UI.make_title(Game.world_label(w), 40)
-	name.add_theme_color_override("font_color", Color("c38cff"))
+	name.add_theme_color_override("font_color", (Game.WORLDS[w]["color"] as Color).lightened(0.3) if not news.is_empty() else Color("c38cff"))
 	box.add_child(name)
-	var text := UI.make_label("A strange portal opened...\nIt's very dark in there. Stay close to the light!\nFind it any time with the WORLDS button.", 17, Config.COLOR_MUTED)
+	var text := UI.make_label(news.get("text", "A strange portal opened...\nIt's very dark in there. Stay close to the light!\nFind it any time with the WORLDS button."), 17, Config.COLOR_MUTED)
 	box.add_child(text)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -756,7 +759,7 @@ func _iron_text(b: Button, w: Dictionary) -> void:
 ## The boss of a level, by its map character (IronHeart.BOSSES).
 func _boss_of(index: int) -> String:
 	var path: String = Game.level_paths[index]
-	var text := FileAccess.get_file_as_string(path)
+	var text := LevelData.read_text(path)
 	var map := text.substr(text.find("\n---"))
 	for line in map.split("\n"):
 		if line.begins_with(";"):
@@ -764,6 +767,9 @@ func _boss_of(index: int) -> String:
 		for ch in IronHeart.BOSSES:
 			if line.contains(ch):
 				return IronHeart.BOSSES[ch]
+		for ch in LevelPack.boss_chars():
+			if line.contains(ch):
+				return LevelPack.boss_name(ch)
 	return Game.level_name(index).to_upper()
 
 
@@ -811,7 +817,9 @@ func _play_text() -> String:
 	var i := Game.continue_level()
 	if Game.world_of(i) == 0:
 		return "CONTINUE  •  LEVEL %d" % Game.level_number(i)
-	return "CONTINUE  •  SHADOW %d" % Game.level_number(i)
+	if Game.world_of(i) == 1:
+		return "CONTINUE  •  SHADOW %d" % Game.level_number(i)
+	return "CONTINUE  •  %s %d" % [Game.world_label(Game.world_of(i)), Game.level_number(i)]
 
 
 # ---------------------------------------------------------------------
@@ -825,7 +833,11 @@ func _build_worlds() -> void:
 	add_child(_worlds_layer)
 	var center := UI.make_center()
 	_worlds_layer.add_child(center)
-	var panel := UI.make_panel(640)
+	var shown: Array = []
+	for w in Game.world_count():
+		if not Game.world_hidden(w) or Game.world_unlocked(w):
+			shown.append(w)
+	var panel := UI.make_panel(maxi(640, 64 + 276 * shown.size()))
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -835,7 +847,7 @@ func _build_worlds() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
-	for w in Game.world_count():
+	for w in shown:
 		var open := Game.world_unlocked(w)
 		var card := VBoxContainer.new()
 		card.custom_minimum_size = Vector2(260, 0)

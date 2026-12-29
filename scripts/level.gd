@@ -56,6 +56,7 @@ const WhisperingWillow = preload("res://scripts/objects/whispering_willow.gd")
 const Lunox = preload("res://scripts/objects/lunox.gd")
 const StarShard = preload("res://scripts/objects/star_shard.gd")
 const CaptainZorb = preload("res://scripts/objects/captain_zorb.gd")
+const Frostfang = preload("res://scripts/objects/frostfang.gd")
 const Charlotte = preload("res://scripts/objects/charlotte.gd")
 const ShadowLamp = preload("res://scripts/objects/shadow_lamp.gd")
 const Shade = preload("res://scripts/objects/shade.gd")
@@ -64,6 +65,7 @@ const VanishBlock = preload("res://scripts/objects/vanish_block.gd")
 const UnicornCage = preload("res://scripts/objects/unicorn_cage.gd")
 const Alexandra = preload("res://scripts/objects/alexandra.gd")
 const KeyItem = preload("res://scripts/objects/key.gd")
+const LevelPack = preload("res://scripts/level_pack.gd")
 const KeyDoor = preload("res://scripts/objects/key_door.gd")
 const Zombie = preload("res://scripts/objects/zombie.gd")
 const Gremlin = preload("res://scripts/objects/gremlin.gd")
@@ -117,6 +119,7 @@ var spitters: Array = []
 var flame_jets: Array = []
 var witches: Array = []
 var watchers: Array = []  # watchers `"` from the map (they come back when the skull respawns)
+var packed_objects: Array = []  # things for map characters from scripts/level_pack.gd
 var magma: Array = []
 var guards: Array = []
 var critters: Array = []  # snakes, olives and horse riders (they need to know where the player is)
@@ -228,7 +231,7 @@ func _ready() -> void:
 			Net.levels.size(), data["name"]])
 	else:
 		var tag := "%d" % Game.level_number(index) if Game.world_of(index) == 0 \
-			else "SHADOW REALM %d" % Game.level_number(index)
+			else "%s %d" % [Game.world_label(Game.world_of(index)), Game.level_number(index)]
 		hud.set_level_name("%s  •  %s" % [tag, data["name"]])
 	hud.restart_requested.connect(Game.restart_level)
 	hud.next_requested.connect(Game.next_level)
@@ -245,6 +248,7 @@ func _ready() -> void:
 	touch.editing_finished.connect(hud.controls_moved)
 	add_child(touch)
 	_add_pet()
+	LevelPack.level_ready(self)
 	if is_horde:
 		_start_horde()
 		return
@@ -502,6 +506,25 @@ func _cover_hidden_things() -> void:
 
 
 ## Places everything that isn't plain ground. Returns the start position.
+## A thing for one of LevelPack's map characters (a boss, if it says so).
+func _build_packed(c: String, center: Vector2) -> void:
+	var o := LevelPack.make(c)
+	if o == null:
+		return
+	o.position = center
+	if "level" in o:
+		o.level = self
+	if "is_solid" in o:
+		o.is_solid = is_solid_at
+	if LevelPack.boss_name(c) != "":
+		boss_home = center
+		boss = o
+		boss_name = LevelPack.boss_name(c)
+		boss.defeated.connect(_on_boss_defeated)
+	objects.add_child(o)
+	packed_objects.append(o)
+
+
 func _build_objects() -> Vector2:
 	var start := Vector2(2 * T, (height - 3) * T)
 	objects = Node2D.new()
@@ -561,7 +584,7 @@ func _build_objects() -> Vector2:
 					exit_portal.position = center
 					exit_portal.reached.connect(_on_exit_reached)
 					objects.add_child(exit_portal)
-				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_", "`", "\\", "$", "☾", "☠":
+				"K", "L", "A", "O", "u", "n", "j", "p", "(", "_", "`", "\\", "$", "☾", "☠", "❄":
 					boss_home = center
 					if c == "K":
 						boss = BoneKing.new()
@@ -607,6 +630,10 @@ func _build_objects() -> Vector2:
 						boss = Lunox.new()
 						boss.position = center + Vector2(0, 16.0)
 						boss_name = Lunox.BOSS_NAME
+					elif c == Frostfang.MAP_CHAR:
+						boss = Frostfang.new()
+						boss.position = center + Vector2(0, 16.0)
+						boss_name = Frostfang.BOSS_NAME
 					elif c == "$":
 						boss = WhisperingWillow.new()
 						boss.position = center + Vector2(0, 16.0)
@@ -882,7 +909,9 @@ func _build_objects() -> Vector2:
 					objects.add_child(cg)
 					cogs.append(cg)
 				_:
-					if c.is_valid_int() and c != "0" and guide_on:
+					if LevelPack.chars().has(c):
+						_build_packed(c, center)
+					elif c.is_valid_int() and c != "0" and guide_on:
 						_guide_points.append([center.x, center.y, signs.get(c, "")])  # Griselda says it instead
 					elif c.is_valid_int() and c != "0":
 						var s := HintSign.new()
@@ -1024,6 +1053,11 @@ func _build_player(start: Vector2) -> void:
 	for wa in watchers:
 		wa.player = player
 		player.respawned.connect(wa.reset)
+	for po in packed_objects:
+		if "player" in po:
+			po.player = player
+		if po != boss and po.has_method("reset"):
+			player.respawned.connect(po.reset)
 	for mb in magma:
 		mb.player = player
 	for sg in guards:

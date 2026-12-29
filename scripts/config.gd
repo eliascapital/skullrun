@@ -319,10 +319,24 @@ const THEMES := {
 		"hazard": Color("e8c8a0"), "liquid": Color("c8281e"),
 		"moon": false, "scenery": "deadwood", "style": "stone", "dark": true,
 	},
+	"blackice": {
+		# the Shadow Realm's frozen black lake and icicle caves, past the dead
+		# woods, where Frostfang the Ice Dragon sleeps (Shadow Realm 16-20)
+		"sky_top": Color("01030a"), "sky_bottom": Color("08182c"),
+		"far": Color("061224"), "near": Color("0a1a30"),
+		"tile": Color("1c2a3e"), "tile_dark": Color("0e1624"), "tile_light": Color("34506e"),
+		"tile_top": Color("bfe8ff"), "platform": Color("3a5a7a"),
+		"hazard": Color("d8f4ff"), "liquid": Color("2a8ad8"),
+		"moon": false, "scenery": "blackice", "style": "stone", "dark": true,
+	},
 }
 
 const DEFAULT_THEME := "crypt"
 
 
 func get_theme_colors(theme_name: String) -> Dictionary:
+	if not THEMES.has(theme_name):
+		var packed: Dictionary = preload("res://scripts/level_pack.gd").theme(theme_name)
+		if not packed.is_empty():
+			return packed
 	return THEMES.get(theme_name, THEMES[DEFAULT_THEME])

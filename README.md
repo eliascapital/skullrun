@@ -436,6 +436,11 @@ title screen: **NEW WORLD UNLOCKED! SHADOW REALM** (GO IN starts its first level
 | 13 | Witch Hollow | Witches throw potions in a dark hollow: jump on them over the drops for a big bounce. Thorny steps and a cauldron pit |
 | 14 | Thorn Thicket | Thorns everywhere, a jump pad over a thorn bed, a soul vent pit, thorn walls and watchers |
 | 15 | The Whispering Willow | **Boss**: **the Whispering Willow**, a giant dead tree with a maniacal orange face. Roots, leaf pits, a sap stream, leaf tornadoes and a tree jump. At 3 hearts she's **fertilized** and turns red: a vine that grabs you (press the buttons shown to escape!), a scream with a jumpscare, poison ivy, whispering spores. Every 5 attacks she syphons souls: jump on her then! 6 hits |
+| 16 | Black Ice | **The black ice**: the Shadow Realm frozen solid. Slippery ice (no jumping until you slide off), icicles over the ice, thin ice over freezing water, icy steps and a long slide to a spike jump |
+| 17 | Icicle Caves | Icicles fall when you run under them (don't stop!), trolls that shake them loose, a frozen wall-jump shaft, bats over ice spikes |
+| 18 | The Frozen Lake | Thin ice cracks over a freezing lake, witches to bounce on over the water, stepping stones, an ice slide to a soul vent |
+| 19 | Frozen Gates | Keys hidden in the ice open frozen gates, vanishing ice blocks you only see from far away, shades on the ice |
+| 20 | Frostfang | **Boss**: **Frostfang the Ice Dragon** breathes fans of ice shards, drops icicles on blue marks, slams his tail (shockwaves) and dives from the roof. At 3 hearts he gets angry: a blizzard that blows you back with snowballs (jump the low ones, stay under the high ones). After every round he freezes himself solid: jump on him then! 6 hits |
 
 The Shadow Realm is all purple and black, and **so dark** you only see about two blocks round the
 skull. Glowing things shine through the dark: gems (follow them!), lanterns, portals, fire and enemies'
@@ -481,6 +486,17 @@ her the scream pushes you back too), **Poison Ivy** (4 razor leaves: a hit kills
 70% slower), **Fertilize** (she gets faster and her syphon gets shorter, up to 3 times) and
 **Whispering Spores** (spores that drift after you and burst into red smoke after 5 s, swapping LEFT
 and RIGHT: jump on them to pop them).
+
+Past the woods the Shadow Realm freezes over: **the black ice** (theme `blackice`), a frozen black lake
+and icicle caves under green and blue lights in the sky. On ice you can't jump or turn (slide to the
+end first), thin ice cracks under you, and icicles drop when you run under them. In a cave at the end
+sleeps **Frostfang the Ice Dragon** (Claude's design): a big pale-blue dragon with ice crystals down
+his back and glowing cyan eyes. He breathes **fans of ice shards** (slip through the gaps), roars until
+**icicles** crash down on blue marks, turns round and **slams his tail** (shockwaves both ways), and
+**flies up under the roof** to follow you and dive (move!). After every round his own frost catches up
+with him and he **freezes solid** in a block of ice: that's the only time jumping on him hurts him (his
+icy back bounces you off any other time). 6 hits; at 3 he gets **angry** (purple eyes): faster, more
+icicles, three tail slams, two dives, and a **blizzard** that blows you away from him with snowballs.
 
 ### THE HORDE (GAMEMODE on the title screen)
 
