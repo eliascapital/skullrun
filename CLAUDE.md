@@ -666,9 +666,12 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   `world_end(w)`, `world_unlocked(w)` (= `unlocked > world_first(w)`), `world_label(w)`, `level_number(i)` (1-based
   inside its world), `level_tag(i)` ("12" or "S3", used by the multiplayer lobby). `Game.world` is the picked world
   (saved in `[settings]` "world"; `set_world`); the level menu, PLAY/CONTINUE and `next_level` stay inside it
-  (`is_last_level` = last of its world). **Adding classic levels moves every Shadow Realm index**: the save keeps
-  `classic_count`, and `Game._load_opened` shifts `best_times`/`best_gems` keys and the `flawless`/`all_gems` stat
-  lists past the old count by the number of new levels, so nothing else is needed.
+  (`is_last_level` = last of its world). **Adding levels to a world moves every later world's indices**: the save keeps
+  `world_sizes` (older saves: `classic_count`), and `Game._load_opened` moves `best_times`/`best_gems` keys and the
+  `flawless`/`all_gems` stat lists to where each level is now, so nothing else is needed. `Game.WORLDS` is
+  `BASE_WORLDS` plus any worlds packed in `scripts/level_pack.gd` (packed levels are read through
+  `LevelData.read_text`; use it instead of `FileAccess` for level files). A world with `"hidden"` stays off the
+  WORLDS screen, the IRON HEART picker and codes until `Game.find_world(w)`.
 - Progress is per world: `Game.opened[w]` = how many of world w's levels you can play (0 = locked; saved as
   `opened`, older saves' single `unlocked` count is moved over). Use `Game.is_unlocked(i)`, `world_unlocked(w)`,
   `open_count(w)`, `has_progress()`, never a global count. A world opens when its `"gate"` (in `Game.WORLDS`: the

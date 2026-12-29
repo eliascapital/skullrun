@@ -121,10 +121,12 @@ func _ready() -> void:
 	_setup_input()
 	level_paths = PackedStringArray()
 	_world_firsts.clear()
+	WORLDS = BASE_WORLDS.duplicate(true)
+	WORLDS.append_array(LevelData.LevelPack.worlds())
 	for w in WORLDS:
 		var paths := LevelData.list_level_files(w["dir"])
 		if paths.is_empty() and not _world_firsts.is_empty():
-			continue
+			break
 		_world_firsts.append(level_paths.size())
 		level_paths.append_array(paths)
 	for p in level_paths:
@@ -178,7 +180,7 @@ func is_last_level(index: int) -> bool:
 #  (scripts/objects/world_choice.gd) that sends you back here with world_news set.
 # ---------------------------------------------------------------------
 ## name, the folder of its level files, and its colour on the WORLDS screen.
-const WORLDS := [
+const BASE_WORLDS := [
 	{"name": "CLASSIC", "dir": Config.LEVELS_DIR, "color": Color("e63946"),
 		"text": "Escape the Reaper,\nall the way down to\nthe Edit God!"},
 	# "gate": the CLASSIC level number whose boss opens this world (with the
@@ -186,6 +188,10 @@ const WORLDS := [
 	{"name": "SHADOW REALM", "dir": "res://levels/shadow", "color": Color("a855ff"), "gate": 80,
 		"text": "So dark you only see\na little way... and an\narmy of skeletons waits!"},
 ]
+## BASE_WORLDS plus any packed into the game (scripts/level_pack.gd). A world
+## with "hidden" set isn't on the WORLDS screen (or opened by codes) until it's
+## opened with find_world(); "tag" is its letter on level buttons.
+var WORLDS: Array = BASE_WORLDS.duplicate(true)
 var _world_firsts: Array = []  # each world's first index in level_paths
 ## The world the PLAY button and the level menu are on (saved in [settings]).
 var world := 0
@@ -260,10 +266,26 @@ func world_gated_by(index: int) -> int:
 	return -1
 
 
-## Opens every level of every world (a secret code).
+## Opens every level of every world (a secret code); a hidden world only once
+## it's been found.
 func _open_everything() -> void:
 	for w in world_count():
-		_open_levels(w, world_size(w))
+		if not world_hidden(w) or world_unlocked(w):
+			_open_levels(w, world_size(w))
+
+
+## True for a world that stays off the WORLDS screen until it's found.
+func world_hidden(w: int) -> bool:
+	return w < WORLDS.size() and bool(WORLDS[w].get("hidden", false))
+
+
+## Opens a hidden world (shown once on the title screen, like a gate's world).
+func find_world(w: int) -> void:
+	if w <= 0 or w >= world_count() or world_unlocked(w):
+		return
+	_open_levels(w, 1)
+	world_news = w
+	save_progress()
 
 
 func world_label(w: int) -> String:
@@ -278,7 +300,8 @@ func level_number(index: int) -> int:
 ## A short tag for buttons: "12" in CLASSIC, "S3" in the Shadow Realm.
 func level_tag(index: int) -> String:
 	var n := level_number(index)
-	return str(n) if world_of(index) == 0 else "S%d" % n
+	var w := world_of(index)
+	return str(n) if w == 0 else "%s%d" % [WORLDS[w].get("tag", "S"), n]
 
 
 func set_world(w: int) -> void:
@@ -367,6 +390,8 @@ var iron_best := {}  # rush_key -> the fastest finished rush (saved)
 func rush_worlds() -> Array:
 	var out: Array = []
 	for w in world_count():
+		if world_hidden(w) and not world_unlocked(w):
+			continue
 		var levels: Array = []
 		for i in range(world_first(w), world_end(w)):
 			if is_unlocked(i) and i < level_headers.size() and level_headers[i].get("boss", false):
@@ -1573,6 +1598,10 @@ func save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("progress", "opened", opened)
 	cfg.set_value("progress", "classic_count", world_size(0))
+	var sizes: Array = []
+	for w in world_count():
+		sizes.append(world_size(w))
+	cfg.set_value("progress", "world_sizes", sizes)
 	cfg.set_value("progress", "best_times", best_times)
 	cfg.set_value("progress", "code_best", code_best)
 	cfg.set_value("settings", "show_code_scores", show_code_scores)
@@ -1732,12 +1761,11 @@ func _revoke_skins(done: int) -> bool:
 ## Reads which levels are open, and moves older saves over:
 ##  - saves from before per-world progress kept one "unlocked" count over the
 ##    whole list (classic, then the Shadow Realm);
-##  - every Shadow Realm level's index moves when CLASSIC gets new levels, so
-##    best times, gems and achievement lists past the old CLASSIC count are
-##    shifted by the number of new levels ("classic_count" is saved).
+##  - a world's level indices move when a world before it gets new levels, so
+##    best times, gems and achievement lists are moved to where their level is
+##    now ("world_sizes" is saved; older saves only had "classic_count").
 func _load_opened(cfg: ConfigFile) -> void:
 	var old_classic := int(cfg.get_value("progress", "classic_count", 80))
-	var new_classic := world_size(0)
 	opened = [1]
 	var saved = cfg.get_value("progress", "opened", []) if cfg.has_section_key("progress", "opened") else null
 	if typeof(saved) == TYPE_ARRAY:
@@ -1748,17 +1776,30 @@ func _load_opened(cfg: ConfigFile) -> void:
 		_open_levels(0, mini(u, old_classic))
 		if u > old_classic:
 			_open_levels(1, u - old_classic)
-	if new_classic != old_classic:
-		var shift := new_classic - old_classic
-		best_times = _shift_keys(best_times, old_classic, shift)
-		best_gems = _shift_keys(best_gems, old_classic, shift)
+	# where each world started in the old save ("world_sizes"; older saves only
+	# kept the classic count, and had nothing past the Shadow Realm)
+	var old_sizes: Array = cfg.get_value("progress", "world_sizes", [old_classic, 1 << 20])
+	var old_firsts: Array = []
+	var at := 0
+	for n in old_sizes:
+		old_firsts.append(at)
+		at += int(n)
+	var moved := false
+	for w in mini(old_firsts.size(), world_count()):
+		if int(old_firsts[w]) != world_first(w):
+			moved = true
+	if moved:
+		best_times = _move_keys(best_times, old_firsts, old_sizes)
+		best_gems = _move_keys(best_gems, old_firsts, old_sizes)
 		for list_name in ["flawless", "all_gems"]:
 			var lst = stats.get(list_name, null)
 			if typeof(lst) == TYPE_ARRAY:
-				var moved: Array = []
+				var out: Array = []
 				for i in lst:
-					moved.append(int(i) + shift if int(i) >= old_classic else int(i))
-				stats[list_name] = moved
+					var j := _moved_index(int(i), old_firsts, old_sizes)
+					if j >= 0:
+						out.append(j)
+				stats[list_name] = out
 	# a beaten level always opens the one after it (so new levels after the
 	# last one you beat open up), and its gate opens its world
 	for key in best_times.keys():
@@ -1771,11 +1812,23 @@ func _load_opened(cfg: ConfigFile) -> void:
 		_open_everything()  # a code opens every level, new ones too
 
 
-static func _shift_keys(d: Dictionary, from: int, shift: int) -> Dictionary:
+## An old save's level index, moved to where that level is now (-1 if its
+## world is gone).
+func _moved_index(i: int, old_firsts: Array, old_sizes: Array) -> int:
+	for w in range(old_firsts.size() - 1, -1, -1):
+		if i >= int(old_firsts[w]):
+			if w >= world_count():
+				return -1
+			return world_first(w) + (i - int(old_firsts[w]))
+	return i
+
+
+func _move_keys(d: Dictionary, old_firsts: Array, old_sizes: Array) -> Dictionary:
 	var out := {}
 	for key in d.keys():
-		var i := int(key)
-		out[str(i + shift) if i >= from else str(key)] = d[key]
+		var j := _moved_index(int(key), old_firsts, old_sizes)
+		if j >= 0:
+			out[str(j)] = d[key]
 	return out
 
 
