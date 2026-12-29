@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 110 levels, SHADOW REALM: 15 so far), fourteen bosses (plus the Reaper fight),
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 110 levels, SHADOW REALM: 20 so far), fifteen bosses (plus the Reaper fight),
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` ``, `\`, `$` and `☾`)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` ``, `\`, `$`, `☾` and `❄`)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,7 +28,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess, the Skeleton Commander, the Whispering Willow and Lunox the Moon Golem as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess, the Skeleton Commander, the Whispering Willow, Lunox the Moon Golem and Frostfang the Ice Dragon as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -741,6 +741,23 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   `pet.gd` and `pet_ally.gd` stop attacking). Skull's `no_slow` ignores sap and ivy unless hexed.
 - `darkness.gd` also takes `lights()` (an Array of `Vector3`) from an object, for things that shine in several places.
 
+### Shadow Realm levels 16-20 (theme `blackice`): the black ice and Frostfang the Ice Dragon
+- Theme `blackice`: blue-black rough rock (`"style": "stone"`), pale ice-blue tops, freezing water `~`, `"dark": true`,
+  scenery `blackice` (ice peaks under faint aurora bands far off; icicles and snowflakes near). Normal shadow-level
+  layout (2-row ceiling, floor at row 18, pits fall out of the map). No new map characters besides the boss: thin ice is
+  `X`, icicles are `!`; levels use ice `I`, trolls, bats, witches, keys/doors, `?`, shades, watchers, lamps. Laid out with a
+  small python canvas generator (kept only in /tmp). Routes never need a witch bounce (stepping stones under them).
+- `❄` Frostfang the Ice Dragon (`frostfang.gd`, `draw_frostfang`, `draw_icicle`, `draw_shard`; Claude's design, a unicode
+  map character like `☾`). A Node2D, `position` = his feet; arena from the walls on his row and the roof (`_top_y`).
+  6 HP, `ANGRY_AT` 3 (purple eyes, `_m()` faster). WAIT (asleep, curled, Z's) → INTRO (lifts the dark to `LIFT`) → rounds of
+  BREATH (fans of 5 ice shards at the skull), ICICLES (floor marks, then icicles fall from the roof), TAIL (turns his tail to
+  the skull, slams: `BossShockwave`s), DIVE (flies up under the roof, follows the skull, dives: shockwaves) shuffled, plus
+  BLIZZARD when angry (`player.drift` wind + low/high snowballs), then FROZEN (`FROZEN_TIME` 3.2 s, an ice block
+  `ICE_BACK`/`ICE_FRONT` wide, `ICE_TOP` tall): the only stompable state; its sides push the skull out harmlessly. Any other
+  time his back bounces you off and touching him (or his head) hurts. `light()`/`lights()` for the dark. A bot fight with a
+  stomp at every freeze took ~108 s (`BOSS_TIME` 110). Level 20's arena: 34 wide, roof 12 up, entered through a gap in the
+  left wall from a ledge with a checkpoint.
+
 ### THE HORDE game mode (title screen → GAMEMODE → CLASSIC or THE HORDE)
 - `Game.mode` is `"classic"` or `"horde"`; `Game.start_horde()` loads the level scene, which then
   builds `levels/horde.txt` (`Game.HORDE_ARENA`, not a `level_XX` file, so it's on no level list)
@@ -962,7 +979,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BUILD paints the brush, a press on a placed object drags it (dropping it on the palette deletes it,
   a tap on a sign edits its words), ERASE, MOVE pans (right/middle drag, arrows/WASD, wheel zoom too).
   Every stroke is one undo step (a snapshot of the grid and settings) and saves the file. Rules kept by
-  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p ( _ `` ` `` \ $ ☾`), one `Y`/`Z`, two
+  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p ( _ `` ` `` \ $ ☾ ❄`), one `Y`/`Z`, two
   portals per letter, signs numbered 1-9. Building near the right end adds 20 columns; SETTINGS
   changes name, theme, abilities, height (20-40, rows added at the top) and the start banner.
 - PLAY saves, keeps the camera in `Game.editor_view`, and calls `Game.play_custom()`: `Game.mode` is

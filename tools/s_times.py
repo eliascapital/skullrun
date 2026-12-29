@@ -67,6 +67,7 @@ BOSS_TIME = {
     "_": 90.0,  # the Skeleton Commander: 6 hits, each after a round of 4 attacks and a shield charge
     "$": 110.0,  # the Whispering Willow: 6 hits, each after 5 attacks and the start of her soul syphon
     "☾": 130.0,  # Lunox: 6 hits, one each recharge (a bot fight with a stomp at every chance took ~137 s)
+    "❄": 110.0,  # Frostfang: 6 hits, one each time he freezes after a round of 4-5 attacks
 }
 # Bosses that move the skull somewhere else when they're done (no walking):
 # the Reaper throws you to Jett's arena; Alexandra zaps you to hers.
@@ -260,7 +261,7 @@ def s_time(path, verbose=False):
 
     # the route: P, then each boss (or the cages before Alexandra), then E
     stops = [("P", find("P")[0])]
-    for c in "qKLAruOnjp(_`\\$☾":
+    for c in "qKLAruOnjp(_`\\$☾❄":
         cells = find(c)
         if cells:
             stops.append((c, cells[0]))

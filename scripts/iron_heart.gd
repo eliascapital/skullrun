@@ -26,6 +26,7 @@ const BOSSES := {
 	"\\": "CHARLOTTE THE MUSIC GODDESS",
 	"$": "THE WHISPERING WILLOW",
 	"☾": "LUNOX THE MOON GOLEM",
+	"❄": "FROSTFANG THE ICE DRAGON",
 }
 
 var level: Node
