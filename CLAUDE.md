@@ -1,6 +1,6 @@
 # SKULLRUN — notes for Claude
 
-A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 110 levels, SHADOW REALM: 20 so far), fifteen bosses (plus the Reaper fight),
+A Godot 4.3 platformer about a cursed skull escaping the Reaper. two worlds (CLASSIC: 120 levels, SHADOW REALM: 20 so far), sixteen bosses (plus the Reaper fight),
 playable in the browser (also on phones). Levels are text files in `levels/` (format in
 `levels/README.md`). The website (`website/`) is published to GitHub Pages by
 `.github/workflows/website.yml` on every push to `main`.
@@ -15,7 +15,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
 - **New level:** give the level file an `about:` line. The website's level list and level
   count are generated from the level files at build time (`website/gen_levels.py`),
   so nothing else is needed. A new theme also needs its colour in `THEME_COLORS` there,
-  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` ``, `\`, `$`, `☾` and `❄`)
+  and a new boss character needs adding to its boss detection (it looks for `K`, `L`, `A`, `O`, `u`, `n`, `j`, `p`, `(`, `_`, `` ` ``, `\`, `$`, `☾`, `☠` and `❄`)
   and to `LevelData.BOSS_CHARS` (the achievements count boss levels with it).
 - **New power/ability:** add a card to the `#powers` section of `website/index.html`
   (icon, name, one-line description, the level it unlocks in), and add it to the
@@ -28,7 +28,7 @@ The owner wants the website to grow with the game, with no empty placeholder slo
   keep the rows full, or the last row has a hole. Cards with class `wide` (the witch, the
   Reaper, the troll and the first four bosses) fill 2 columns, so count them as 2 (it's 24 now: 6 small + 9 wide;
   keep the small ones even too, for the 2-column phone layout). A card with class `full` (the skeleton
-  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess, the Skeleton Commander, the Whispering Willow, Lunox the Moon Golem and Frostfang the Ice Dragon as `full boss-card`s) fills a whole row on its own (picture left,
+  rider, the zombie, the gremlin, the spider, the black widow, the cog, the watcher, the shade, and Alexandra the Unicorn, Ben the Zombie, King Goliath, William the Warp Demon, the Edit God, the Phantom Rider, Charlotte the Music Goddess, the Skeleton Commander, the Whispering Willow, Lunox the Moon Golem, Captain Zorb and Frostfang the Ice Dragon as `full boss-card`s) fills a whole row on its own (picture left,
   words right), so it never leaves a hole.
 - **New skin:** add it to `SKINS` in `scripts/skins.gd` and re-render `website/img/skins.webp`
   (the shop grid is 6 wide and the picture shows 6 per row, so add skins in sixes; the custom
@@ -657,6 +657,31 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   stomp at every recharge took ~137 s (`BOSS_TIME` 130). Level 110's arena: 34 wide, roof 13 up, entered through a
   gap in the left wall from a ledge with a checkpoint.
 
+### Levels 111–120 (theme `space`: the asteroid field, after the moon)
+- Story: after Lunox the skull flies the old moon rocket (the one in the moon scenery) towards home, runs out of fuel
+  in an asteroid field and hops from rock to rock; Captain Zorb guards the rocket fuel on 120. No Griselda guide here
+  (her exception is the moon), so new things are taught by `banner:` lines. Normal gravity (no `gravity:` line).
+- Theme `space`: brown asteroid rock (`"style": "asteroid"`, `TileChunk._draw_asteroid_block`, rects + one small
+  polygon), cyan crystal tops, orange `~` (unused so far), `"nebula": true` (`sky.gd`: nebula clouds, a sun, the earth
+  and the moon), scenery `space` (`Scenery._space`: no ground line, floating rocks far off; a satellite and the empty
+  rocket near). No floor or ceiling: open void, pits fall out of the bottom of the map. Maps are 24 tall, ground top at
+  row 22. Laid out with a small python builder (copy in the project files folder, `levels-111-120/gen.py`).
+- `✦` star shard (`star_shard.gd`, `draw_star`; unicode because no ASCII char is free): touched in the air while the
+  double jump or dash is used up → `player.recharge()` gives both back (false = nothing to give, the star stays), it
+  fades and regrows after `REGROW` (2 s). Pattern: stars every 5 tiles at the same height, the first ~7 tiles out from
+  the edge and 6 rows over the ground top (jump, double jump, then jump at each star). One star crosses a ~16 gap.
+  `check_level.py` models them (`STAR_R`, `STAR_REGROW`, the "star" programs that jump/dash again after a refill) and
+  treats rows under the map as air (pits), so its old "solid under the map" gaps are gone. `-c` turns cannons on.
+- `☠` Captain Zorb the Space Pirate (`captain_zorb.gd`, `draw_zorb`, `draw_cannonball`, `draw_mine`, `draw_anchor`;
+  Claude's design). The node's `position` follows the saucer's middle (`_pos`; `_floor_y` is the floor), so pets and
+  Thomas's train aim at the saucer. Arena from the walls on his row; level 120's is 30 wide (one screen) with the roof
+  13 up, entered through a gap in the left wall from a ledge with a checkpoint. 6 HP, `ANGRY_AT` 3. Rounds of CANNON
+  (lobs aimed at the skull, `BOOM_R` bursts), BEAM (warning line, then a zap beam as the saucer follows the skull), MINES,
+  ANCHOR (flies across with the anchor swinging low) shuffled, + BROADSIDE when angry (low/high laser bolts), then
+  OVERHEAT (drifts half way to the skull and lands, dome open, `OVERHEAT_TIME` 3.2 s): the only stompable state; any
+  other time his dome bounces you off and touching the saucer hurts. A bot fight with a stomp at every chance took
+  ~126 s (`BOSS_TIME` 120).
+
 ### Worlds (title screen → WORLDS: CLASSIC or SHADOW REALM) and the Shadow Realm (theme `shadow`)
 - elias: the Shadow Realm is NOT levels 81+: it's its own world, picked with the WORLDS button on the home
   screen, with its own level numbers (1, 2, 3...) and level menu. Files: classic levels in `levels/level_XX.txt`,
@@ -979,7 +1004,7 @@ Walls 10+ tiles tall are used in levels as "can't climb this".
   BUILD paints the brush, a press on a placed object drags it (dropping it on the palette deletes it,
   a tap on a sign edits its words), ERASE, MOVE pans (right/middle drag, arrows/WASD, wheel zoom too).
   Every stroke is one undo step (a snapshot of the grid and settings) and saves the file. Rules kept by
-  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p ( _ `` ` `` \ $ ☾ ❄`), one `Y`/`Z`, two
+  `_place()`: one `P` (can't be erased, only moved), one `E`, one boss (`K L A O u n j p ( _ `` ` `` \ $ ☾ ☠ ❄`), one `Y`/`Z`, two
   portals per letter, signs numbered 1-9. Building near the right end adds 20 columns; SETTINGS
   changes name, theme, abilities, height (20-40, rows added at the top) and the start banner.
 - PLAY saves, keeps the camera in `Game.editor_view`, and calls `Game.play_custom()`: `Game.mode` is

@@ -21,6 +21,7 @@ THEME_COLORS = {
     "clockwork": "#e0a050", "void": "#c38cff", "shadow": "#a855ff", "deadwood": "#d2552a", "blackice": "#bfe8ff", "glitch": "#5ff2ff",
     "stage": "#ff4fd8",
     "lunar": "#c3c7d4",
+    "space": "#8ff3ff",
 }
 
 
@@ -40,7 +41,7 @@ def read_level(path):
             in_map = True
             continue
         if in_map:
-            if not line.startswith(";") and any(b in line for b in "KLAOunjp(_`\\$☾❄"):  # the bosses
+            if not line.startswith(";") and any(b in line for b in "KLAOunjp(_`\\$☾☠❄"):  # the bosses
                 is_boss = True
         elif ":" in line and not line.startswith(";"):
             key, value = line.split(":", 1)

@@ -1278,6 +1278,17 @@ func _jump(v: float) -> void:
 		_squash = Vector2(1.35, 0.7)  # crouch first, the stretch comes as the squash springs back
 
 
+## Called by star shards `✦`: gives back the double jump and dash in mid-air.
+## Returns false (the star stays) when there's nothing to give back.
+func recharge() -> bool:
+	if is_on_floor() or (_air_jumps >= _max_air_jumps() and (_dash_ready or not can_dash)):
+		return false
+	_air_jumps = _max_air_jumps()
+	_dash_ready = true
+	_squash = Vector2(1.2, 0.85)
+	return true
+
+
 ## Called by jump pads.
 func launch(v: float) -> void:
 	velocity.y = v

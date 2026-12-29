@@ -17,7 +17,7 @@ theme: graveyard                 <- crypt, graveyard, bonecaves, forge, tower,
                                     bog, cauldron, circus, serpent, olive,
                                     cave, hollow, plains, castle, dungeon,
                                     sewer, nest, clockwork, void, glitch,
-                                    stage, lunar, shadow, deadwood
+                                    stage, lunar, space, shadow, deadwood
                                     or blackice
 about: Double jump, skeletons     <- short description for the website's level list
 abilities: jump double           <- any of: jump double dash wall slam (leave it out for all of them)
@@ -123,6 +123,8 @@ that their bottoms line up.
 | `❄`  | Frostfang the Ice Dragon (one boss per level, Shadow Realm). Put him on the floor of an arena with a wall at each end, about 32 tiles wide with the ceiling 12 tiles up. He breathes ice shards, drops icicles on marks, slams his tail (shockwaves) and dives from the roof (angry at 3 hits: a blizzard); after every round he freezes himself solid, and that's the only time jumping on him hurts him. 6 hits. The exit `E` stays hidden until he's beaten. (A unicode character, like `☾`) |
 | `@`  | horde spot (only in `horde.txt`, THE HORDE's arena): skeletons and zombies climb out of the ground here. Put it in the cell right above ground or a wooden ledge |
 | `☾`  | Lunox the Moon Golem (one boss per level, level 110). Put him on the floor of an arena with a wall at each end, about 32 tiles wide with the ceiling 13 tiles up. Meteors, fist slams, leaps and a ring of rocks (angry at 3 hits: a black moon that pulls you in); after every round he sits down to recharge, and that's the only time jumping on him hurts him. 6 hits. The exit `E` stays hidden until he's beaten. (It's a unicode character: every free ASCII one is taken) |
+| `✦`  | star shard (levels 111-120): a little star floating in the air. Touch it while your double jump or dash is used up and you get them back, then it fades and grows back 2 seconds later (touching it with nothing to give back leaves it there). Put stars every 5 tiles at the same height to make a path across the void: jump, double jump to the first star, then jump again at each star. (Unicode, like `☾`) |
+| `☠`  | Captain Zorb the Space Pirate (one boss per level, level 120). Put him on the floor of an arena with a wall at each end, about 30 tiles wide (one screen) with the ceiling 12+ tiles up: his saucer flies about 6 tiles over the floor. Cannonballs, a zap beam, space mines and a swinging anchor (angry at 3 hits: rows of laser bolts); after every round his saucer overheats and lands, and that's the only time jumping on him hurts him. 6 hits. The exit `E` stays hidden until he's beaten |
 | `1`–`9` | hint sign that shows the matching `signN:` text. (Since Griselda left at the end of level 38 there are no more signs after it, so later levels teach with their `banner:` instead. On the moon she's back: with `guide: griselda` she flies along and says the sign's words when the skull gets there, instead of a sign) |
 
 Put things that stand on the ground (`P`, `E`, `C`, `S`, `J`, signs) in the row

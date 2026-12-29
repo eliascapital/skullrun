@@ -56,3 +56,33 @@ func _draw() -> void:
 			var a := TAU * i / 32.0
 			pts.append(c + Vector2(cos(a) * 86.0, sin(a) * 18.0).rotated(-0.25))
 		draw_polyline(pts, Color(0.85, 0.8, 1.0, 0.45), 3.0)
+	if colors.get("nebula", false):
+		# space: soft clouds of a nebula, a far sun and the earth, where the skull wants to go
+		var neb := [[Vector2(0.18, 0.3), 220.0, Color(0.75, 0.25, 0.9)], [Vector2(0.45, 0.62), 260.0, Color(0.2, 0.45, 0.95)],
+			[Vector2(0.86, 0.5), 200.0, Color(0.95, 0.3, 0.55)]]
+		for n in neb:
+			var nc := Vector2((n[0] as Vector2).x * size.x, (n[0] as Vector2).y * size.y)
+			for i in 7:
+				draw_circle(nc + Vector2(sin(i * 1.7) * 50.0, cos(i * 2.3) * 26.0), float(n[1]) * (1.0 - i * 0.12),
+					Color(n[2], 0.016))
+		var sun := Vector2(size.x * 0.1, size.y * 0.14)
+		for i in 4:
+			draw_circle(sun, 40.0 - i * 8.0, Color(1.0, 0.85, 0.5, 0.05 + i * 0.03))
+		draw_circle(sun, 12.0, Color(1.0, 0.95, 0.8))
+		var e := Vector2(size.x * 0.74, size.y * 0.22)
+		for i in 5:
+			draw_circle(e, 62.0 - i * 6.0, Color(0.4, 0.7, 1.0, 0.02 + i * 0.012))
+		draw_circle(e, 34.0, Color("2f6fd6"))
+		draw_circle(e + Vector2(-10, -7), 11.0, Color("3fae5a"))
+		draw_circle(e + Vector2(10, 9), 8.0, Color("3fae5a"))
+		draw_arc(e, 34.0, -0.6, 2.2, 20, Color(1, 1, 1, 0.3), 4.0)
+		draw_arc(e, 33.0, 2.6, 5.4, 20, Color(0, 0, 0, 0.3), 7.0)
+		# the little grey moon the skull left behind
+		draw_circle(e + Vector2(58, 26), 8.0, Color("aeb2c0"))
+		draw_circle(e + Vector2(56, 24), 2.0, Color("7d8192"))
+		# a shooting star now and then
+		var k := fmod(_t * 0.25, 1.0)
+		if k < 0.12:
+			var a := k / 0.12
+			var sp := Vector2(size.x * (0.3 + a * 0.3), size.y * (0.08 + a * 0.12))
+			draw_line(sp, sp - Vector2(60, 24), Color(1, 1, 1, 0.5 * (1.0 - a)), 2.0)

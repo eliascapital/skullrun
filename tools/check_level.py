@@ -1,6 +1,8 @@
 """Rough reachability check for SKULLRUN levels, simulating the skull's physics.
 
-python3 tools/check_level.py levels/level_51.txt [-v]
+python3 tools/check_level.py levels/level_51.txt [-v] [-c]
+
+-c lets cannons `<` `>` fire (off by default: they're rough to simulate).
 
 From P it tries runs, falls, jumps (short/full, with or without a double jump
 or dash at a few moments), wall-jump climbs and slams from every place the
@@ -13,6 +15,9 @@ whole stretch of sludge it drifts down (rough: its back is really 11 px lower).
 Red `{` and blue `}` blocks: each skull remembers which colour is solid
 (red at the start) and running into a lever `/` swaps it, so every standing
 spot is searched once per colour. Cogs `l` are ignored like the other enemies.
+Star shards `✦` (levels 111-120) give back the double jump and dash in mid-air
+(and grow back after STAR_REGROW s); levels with stars get extra programs that
+jump or dash again right after touching one.
 """
 import math
 import sys
@@ -30,6 +35,10 @@ WLOCK = 0.16
 SLAM = 1100.0
 PAD = -1000.0
 HW, HH = 10.0, 13.0  # half size of the skull
+STAR_R = 20.0  # star_shard.gd RADIUS
+STAR_REGROW = 2.0
+FLOATY = False  # low gravity (more double jump / dash moments)
+STARS = False  # the level has star shards
 
 SOLID = set("#Im?=*HX,")  # glitch blocks `,` count as solid (wait for them to blink on)
 
@@ -60,9 +69,21 @@ def set_gravity(path):
     k = min(1.5, max(0.3, header_value(path, "gravity", 1.0)))
     G = 1800.0 * k
     MAXF = 900.0 * (math.sqrt(k) if k < 1.0 else 1.0)
-    if k < 1.0:
-        PROGS[False] = programs(False, True)
-        PROGS[True] = programs(True, True)
+    global FLOATY
+    FLOATY = k < 1.0
+    rebuild_programs()
+
+
+def set_stars(lv):
+    """Levels with star shards `✦` get the star programs too."""
+    global STARS
+    STARS = bool(lv.stars)
+    rebuild_programs()
+
+
+def rebuild_programs():
+    PROGS[False] = programs(False, FLOATY)
+    PROGS[True] = programs(True, FLOATY)
 
 
 def load(path):
@@ -133,6 +154,12 @@ class Level:
                         self.plats.add((cx, y))
                     self.duck_rides.append((xx - x) * T)
                 x += 1
+        self.pits = not any(":" in "".join(r) for r in self.g)
+        self.stars = set()  # star shard cells
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.g[y][x] == "✦":
+                    self.stars.add((x, y))
         self.warps = {}
         for y in range(self.h):
             for x in range(self.w):
@@ -149,7 +176,10 @@ class Level:
         if y < 0:
             return "."
         if y >= self.h:
-            return "#"
+            # pits fall out of the bottom of the map; levels with gravity zones
+            # `:` (which this can't simulate) keep a floor under the map, so a
+            # zone over a pit doesn't look like a dead end
+            return "." if self.pits else "#"
         return self.g[y][x]
 
     def solid(self, x, y, slamming=False, flip=False):
@@ -215,6 +245,8 @@ class Sim:
         self.jump_held = False
         self.slammed_h = set()
         self.blast = 0.0  # flying out of a cannon
+        self.star_used = {}  # star cell -> time it was taken
+        self.star_hit = False  # set for one frame when a star refills
 
     def wall_side(self, d):
         sides = [d, -d] if d else [1, -1]
@@ -448,6 +480,16 @@ class Sim:
                     self.x, self.y = other[0] * T + 16, other[1] * T + 16
                     self.warp_cool = 0.7
                     return
+        if lv.stars and not self.on_floor and not self.key and (self.air < 1 or not self.dash_ready):
+            cx0, cy0 = int(self.x // T), int(self.y // T)
+            for cy in (cy0 - 1, cy0, cy0 + 1):
+                for cx in (cx0 - 1, cx0, cx0 + 1):
+                    if (cx, cy) in lv.stars and self.time - self.star_used.get((cx, cy), -99.0) >= STAR_REGROW:
+                        if math.hypot(self.x - (cx * T + 16), self.y - (cy * T + 16)) < STAR_R:
+                            self.star_used[(cx, cy)] = self.time
+                            self.air = 1
+                            self.dash_ready = True
+                            self.star_hit = True
         if lv.deadly(l, t, r, b) or self.y > lv.h * T + 64:
             self.dead = True
 
@@ -490,6 +532,22 @@ def programs(key_mode, floaty=False):
         for ts in (10, 22):
             progs.append(("slam", d, lambda f, s, d=d, ts=ts: (d if f < ts else 0, f == 0, f < 20, False, f == ts)))
         progs.append(("dropslam", d, lambda f, s, d=d: (d, False, False, False, f > 3)))
+    if STARS and not key_mode:
+        # star shards: jump (or dash, or both) again right after touching one
+        for d in (-1, 1, 0):
+            for t2 in (None, 12, 24):
+                for delay in (2, 10):
+                    for act in (("jump",) if d == 0 else ("jump", "dash", "both")):
+                        def p(f, s, d=d, t2=t2, delay=delay, act=act):
+                            if f == 0:
+                                s.sq = -100
+                            if s.star_hit:
+                                s.star_hit = False
+                                s.sq = f + delay
+                            jp = f == 0 or f == t2 or (f == s.sq and act != "dash")
+                            dp = (f == s.sq and act == "dash") or (f == s.sq + 14 and act == "both")
+                            return (d, jp, True, dp, False)
+                        progs.append(("star", d, p))
     # wall-jump climbing: hold towards a wall, kick whenever touching one
     for d in (-1, 1):
         for delay in (0, 8):
@@ -597,7 +655,9 @@ def main():
     verbose = "-v" in sys.argv
     lv = Level(load(path))
     lv.beat = header_beat(path)
+    lv.cannons = "-c" in sys.argv
     set_gravity(path)
+    set_stars(lv)
     p = find(lv, "P")[0]
     start = (p[0] * T + 16, p[1] * T + 16 + 2)
     # settle the start onto the ground

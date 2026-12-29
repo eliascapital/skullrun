@@ -287,6 +287,18 @@ const THEMES := {
 		"hazard": Color("f2f4ff"), "liquid": Color("6dff9a"),
 		"moon": false, "planet": true, "scenery": "moon", "style": "moon",
 	},
+	# Space (levels 111-120): the skull flies the old moon rocket home, runs out
+	# of fuel in an asteroid field and hops from rock to rock. Brown asteroid
+	# rock with glowing crystals ("style": "asteroid"), a purple nebula sky with
+	# the earth far away ("nebula"), floating rocks and satellites ("space").
+	"space": {
+		"sky_top": Color("04020c"), "sky_bottom": Color("1e0b3c"),
+		"far": Color("1a1232"), "near": Color("261a44"),
+		"tile": Color("7a6252"), "tile_dark": Color("3e302b"), "tile_light": Color("b0937a"),
+		"tile_top": Color("8ff3ff"), "platform": Color("8a7cc8"),
+		"hazard": Color("eef4ff"), "liquid": Color("ff8a3c"),
+		"moon": false, "nebula": true, "scenery": "space", "style": "asteroid",
+	},
 	# The Shadow Realm (its own world, levels/shadow/, opened by the portal after William):
 	# all purple and black, and so dark you only see a little way round the
 	# skull ("dark": scripts/darkness.gd). Lamps `)` light the way.
